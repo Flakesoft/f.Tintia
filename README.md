@@ -53,6 +53,7 @@ Version 1.2
 - Color palette
 - Color history
 - Advanced settings!
+- UI tweaks
 
 ## Contributing
 
