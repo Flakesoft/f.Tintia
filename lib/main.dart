@@ -35,6 +35,12 @@ class FTintraApp extends StatelessWidget {
             return MaterialApp(
               title: 'f.Tintia',
               debugShowCheckedModeBanner: false,
+              builder: (context, child) {
+                // ignore: deprecated_member_use
+                return MaterialUiCompatibilityBridge(
+                  child: child!,
+                );
+              },
 
               themeMode: settings.themeMode,
 
@@ -64,22 +70,19 @@ class FTintraApp extends StatelessWidget {
     required dynamic dynamicScheme,
     required Brightness brightness,
   }) {
-    final colorScheme = dynamicScheme ??
-        ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-          brightness: brightness,
-        );
+    final seedColor = dynamicScheme == null
+        ? Colors.blue
+        : Color(dynamicScheme.primary.toARGB32());
 
-    final baseTheme = ThemeData(
-      colorScheme: colorScheme,
-      useMaterial3: true,
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: brightness,
     );
 
-    return baseTheme.copyWith(
-      textTheme:
-          GoogleFonts.poppinsTextTheme(
-        baseTheme.textTheme as dynamic,
-      ) as dynamic,
+    return ThemeData(
+      colorScheme: colorScheme,
+      useMaterial3: true,
+      fontFamily: GoogleFonts.poppins().fontFamily,
     );
   }
 }
