@@ -17,6 +17,12 @@ class MobileHomeLayout extends StatelessWidget {
 
   final VoidCallback onSelectImage;
 
+  final List<Color> palette;
+
+  final bool isPaletteLoading;
+
+  final VoidCallback onOpenPalette;
+
   const MobileHomeLayout({
     super.key,
     required this.imageState,
@@ -25,6 +31,9 @@ class MobileHomeLayout extends StatelessWidget {
     required this.transformationController,
     required this.onImageTap,
     required this.onSelectImage,
+    required this.palette,
+    required this.isPaletteLoading,
+    required this.onOpenPalette,
   });
 
   @override
@@ -54,6 +63,14 @@ class MobileHomeLayout extends StatelessWidget {
 
             onSelectImage:
                 onSelectImage,
+
+            palette: palette,
+
+            isPaletteLoading:
+                isPaletteLoading,
+
+            onOpenPalette:
+                onOpenPalette,
           ),
         ),
       ),

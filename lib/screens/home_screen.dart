@@ -265,6 +265,9 @@ class _HomeScreenState extends State<HomeScreen> {
             _transformationController,
         onImageTap: _onImageTap,
         onSelectImage: _selectImage,
+        palette: palette,
+        isPaletteLoading: isPaletteLoading,
+        onOpenPalette: () => _selectPage(2),
       );
     }
 
@@ -276,6 +279,9 @@ class _HomeScreenState extends State<HomeScreen> {
           _transformationController,
       onImageTap: _onImageTap,
       onSelectImage: _selectImage,
+      palette: palette,
+      isPaletteLoading: isPaletteLoading,
+      onOpenPalette: () => _selectPage(2),
     );
   }
 

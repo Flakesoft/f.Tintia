@@ -17,6 +17,12 @@ class TabletHomeLayout extends StatelessWidget {
 
   final VoidCallback onSelectImage;
 
+  final List<Color> palette;
+
+  final bool isPaletteLoading;
+
+  final VoidCallback onOpenPalette;
+
   const TabletHomeLayout({
     super.key,
     required this.imageState,
@@ -25,6 +31,9 @@ class TabletHomeLayout extends StatelessWidget {
     required this.transformationController,
     required this.onImageTap,
     required this.onSelectImage,
+    required this.palette,
+    required this.isPaletteLoading,
+    required this.onOpenPalette,
   });
 
   @override
@@ -52,6 +61,14 @@ class TabletHomeLayout extends StatelessWidget {
 
             onSelectImage:
                 onSelectImage,
+
+            palette: palette,
+
+            isPaletteLoading:
+                isPaletteLoading,
+
+            onOpenPalette:
+                onOpenPalette,
           ),
         ),
       ),
