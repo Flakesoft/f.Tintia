@@ -51,8 +51,8 @@ Version 1.2
 - Windows port
 - Eyedropper
 - Color palette
-- Color history
-- Advanced settings!
+- Saved colours
+- Advanced settings
 - UI tweaks
 
 ## Contributing
