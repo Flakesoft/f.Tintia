@@ -2,11 +2,13 @@
 
 #define IDR_FONT_REGULAR 101
 #define IDR_FONT_SEMIBOLD 102
+#define IDR_LOGO 103
 
 IDI_APP_ICON ICON "../runner/resources/app_icon.ico"
 
 IDR_FONT_REGULAR RCDATA "fonts/Poppins-Regular.ttf"
 IDR_FONT_SEMIBOLD RCDATA "fonts/Poppins-SemiBold.ttf"
+IDR_LOGO BITMAP "assets/logo.bmp"
 
 
 1 VERSIONINFO

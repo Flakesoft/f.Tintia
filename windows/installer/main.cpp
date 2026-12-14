@@ -27,11 +27,14 @@ constexpr UINT kInstallFinishedMessage = WM_APP + 1;
 // Layout was designed on a 1920 x 1080 canvas, everything is scaled from it.
 constexpr int kDesignWidth = 1920;
 constexpr int kDesignHeight = 1080;
-constexpr int kClientHeight = 648;
+constexpr int kBaseClientHeight = 648;
+constexpr DWORD kWindowStyle =
+    WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
 
 // Must match the resource ids defined in installer.rc.
 constexpr int kFontRegularResource = 101;
 constexpr int kFontSemiBoldResource = 102;
+constexpr int kLogoResource = 103;
 
 const COLORREF kAccent = RGB(0, 0, 255);
 const COLORREF kInk = RGB(0, 0, 0);
@@ -47,6 +50,7 @@ enum Page {
 HWND g_window = nullptr;
 Page g_page = PageWelcome;
 int g_clientHeight = kDesignHeight;
+int g_fontClientHeight = 0;
 
 HFONT g_headlineFont = nullptr;
 HFONT g_bodyFont = nullptr;
@@ -57,6 +61,7 @@ HFONT g_footerFont = nullptr;
 bool g_hasPoppins = false;
 std::vector<std::wstring> g_fontFiles;
 std::wstring g_installPath;
+HBITMAP g_logoBitmap = nullptr;
 
 int S(int designUnits) {
     return MulDiv(designUnits, g_clientHeight, kDesignHeight);
@@ -90,6 +95,10 @@ RECT ChangeLocationRect() {
 
 RECT PathFieldRect() {
     return R(780, 380, 1815, 430);
+}
+
+RECT LogoRect() {
+    return R(1698, 866, 1814, 982);
 }
 
 std::wstring GetInstallerDirectory() {
@@ -226,6 +235,19 @@ void UnloadBundledFonts() {
     g_fontFiles.clear();
 }
 
+void LoadLogo(HINSTANCE instance) {
+    g_logoBitmap = static_cast<HBITMAP>(
+        LoadImageW(
+            instance,
+            MAKEINTRESOURCEW(kLogoResource),
+            IMAGE_BITMAP,
+            0,
+            0,
+            LR_CREATEDIBSECTION
+        )
+    );
+}
+
 HFONT MakeFont(int designHeight, int weight) {
     return CreateFontW(
         -S(designHeight),
@@ -245,7 +267,292 @@ HFONT MakeFont(int designHeight, int weight) {
     );
 }
 
+void CreateFonts() {
+    g_headlineFont = MakeFont(128, FW_SEMIBOLD);
+    g_bodyFont = MakeFont(32, FW_NORMAL);
+    g_buttonFont = MakeFont(32, FW_NORMAL);
+    g_smallFont = MakeFont(26, FW_NORMAL);
+    g_footerFont = MakeFont(28, FW_NORMAL);
+}
+
+void DestroyFonts() {
+    if (g_headlineFont) {
+        DeleteObject(g_headlineFont);
+        g_headlineFont = nullptr;
+    }
+
+    if (g_bodyFont) {
+        DeleteObject(g_bodyFont);
+        g_bodyFont = nullptr;
+    }
+
+    if (g_buttonFont) {
+        DeleteObject(g_buttonFont);
+        g_buttonFont = nullptr;
+    }
+
+    if (g_smallFont) {
+        DeleteObject(g_smallFont);
+        g_smallFont = nullptr;
+    }
+
+    if (g_footerFont) {
+        DeleteObject(g_footerFont);
+        g_footerFont = nullptr;
+    }
+}
+
+void EnsureFonts() {
+    if (g_headlineFont && g_fontClientHeight == g_clientHeight) {
+        return;
+    }
+
+    DestroyFonts();
+    CreateFonts();
+    g_fontClientHeight = g_clientHeight;
+}
+
+int GetSystemDpi() {
+    using GetDpiForSystemFn = UINT(WINAPI*)();
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+
+    if (user32) {
+        auto getDpi = reinterpret_cast<GetDpiForSystemFn>(
+            GetProcAddress(user32, "GetDpiForSystem"));
+
+        if (getDpi) {
+            const UINT dpi = getDpi();
+
+            if (dpi >= 96) {
+                return static_cast<int>(dpi);
+            }
+        }
+    }
+
+    HDC screen = GetDC(nullptr);
+    const int dpi =
+        screen ? GetDeviceCaps(screen, LOGPIXELSY) : 96;
+
+    if (screen) {
+        ReleaseDC(nullptr, screen);
+    }
+
+    return dpi > 0 ? dpi : 96;
+}
+
+void EnableDpiAwareness() {
+    using SetContextFn = BOOL(WINAPI*)(void*);
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+
+    if (user32) {
+        auto setContext = reinterpret_cast<SetContextFn>(
+            GetProcAddress(user32, "SetProcessDpiAwarenessContext"));
+
+        if (setContext &&
+            setContext(
+                reinterpret_cast<void*>(
+                    static_cast<intptr_t>(-4)))) {
+            return;
+        }
+    }
+
+    SetProcessDPIAware();
+}
+
+void ComputeWindowSize(DWORD style, int& outerWidth, int& outerHeight) {
+    const int dpi = GetSystemDpi();
+
+    int clientHeight = MulDiv(kBaseClientHeight, dpi, 96);
+    int clientWidth = MulDiv(kDesignWidth, clientHeight, kDesignHeight);
+
+    RECT frame{0, 0, clientWidth, clientHeight};
+    AdjustWindowRect(&frame, style, FALSE);
+
+    const int frameWidth =
+        (frame.right - frame.left) - clientWidth;
+    const int frameHeight =
+        (frame.bottom - frame.top) - clientHeight;
+
+    RECT work{};
+
+    if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
+        const int margin = MulDiv(16, dpi, 96);
+        const int maxClientWidth =
+            (work.right - work.left) - frameWidth - margin * 2;
+        const int maxClientHeight =
+            (work.bottom - work.top) - frameHeight - margin * 2;
+
+        if (maxClientWidth > 0 && clientWidth > maxClientWidth) {
+            clientWidth = maxClientWidth;
+            clientHeight =
+                MulDiv(kDesignHeight, clientWidth, kDesignWidth);
+        }
+
+        if (maxClientHeight > 0 && clientHeight > maxClientHeight) {
+            clientHeight = maxClientHeight;
+            clientWidth =
+                MulDiv(kDesignWidth, clientHeight, kDesignHeight);
+        }
+    }
+
+    if (clientWidth < 320) {
+        clientWidth = 320;
+    }
+
+    if (clientHeight < 180) {
+        clientHeight = 180;
+    }
+
+    outerWidth = clientWidth + frameWidth;
+    outerHeight = clientHeight + frameHeight;
+}
+
+HFONT CloneFontAtHeight(HFONT font, int pixelHeight) {
+    LOGFONTW info{};
+
+    if (!font || pixelHeight <= 0 ||
+        GetObjectW(font, sizeof(info), &info) == 0) {
+        return nullptr;
+    }
+
+    info.lfHeight = -pixelHeight;
+
+    return CreateFontIndirectW(&info);
+}
+
 void DrawTextLine(
+    HDC device,
+    const wchar_t* text,
+    HFONT font,
+    COLORREF color,
+    RECT rect,
+    UINT format
+) {
+    const int availableWidth = rect.right - rect.left;
+    const int availableHeight = rect.bottom - rect.top;
+
+    if (!text || !*text ||
+        availableWidth <= 0 || availableHeight <= 0) {
+        return;
+    }
+
+    const UINT singleLine =
+        (format & DT_WORDBREAK) ? 0 : DT_SINGLELINE;
+
+    // Alignment flags make DT_CALCRECT report shifted rectangles, so
+    // only the wrapping and measuring flags are used while sizing.
+    const UINT measureFormat =
+        (format & ~(DT_CENTER | DT_RIGHT | DT_VCENTER | DT_BOTTOM)) |
+        singleLine | DT_NOPREFIX | DT_CALCRECT;
+
+    LOGFONTW baseInfo{};
+    int pixelHeight = 0;
+
+    if (font && GetObjectW(font, sizeof(baseInfo), &baseInfo) != 0) {
+        pixelHeight =
+            baseInfo.lfHeight < 0
+                ? -baseInfo.lfHeight
+                : baseInfo.lfHeight;
+    }
+
+    if (pixelHeight <= 0) {
+        pixelHeight = availableHeight;
+    }
+
+    HFONT drawFont = font;
+    HFONT scaledFont = nullptr;
+
+    // Shrink the font only when the text would otherwise be clipped.
+    for (int attempt = 0; attempt < 8 && pixelHeight > 8; ++attempt) {
+        RECT measure{0, 0, availableWidth, availableHeight};
+        const HGDIOBJ previous = SelectObject(device, drawFont);
+
+        DrawTextW(device, text, -1, &measure, measureFormat);
+        SelectObject(device, previous);
+
+        const int neededWidth = measure.right - measure.left;
+        const int neededHeight = measure.bottom - measure.top;
+
+        if (neededWidth <= availableWidth &&
+            neededHeight <= availableHeight) {
+            break;
+        }
+
+        double ratio = 1.0;
+
+        if (neededWidth > availableWidth && neededWidth > 0) {
+            ratio =
+                static_cast<double>(availableWidth) /
+                static_cast<double>(neededWidth);
+        }
+
+        if (neededHeight > availableHeight && neededHeight > 0) {
+            const double heightRatio =
+                static_cast<double>(availableHeight) /
+                static_cast<double>(neededHeight);
+
+            if (heightRatio < ratio) {
+                ratio = heightRatio;
+            }
+        }
+
+        ratio *= 0.97;
+
+        int smaller = static_cast<int>(
+            static_cast<double>(pixelHeight) * ratio);
+
+        if (smaller >= pixelHeight) {
+            smaller = pixelHeight - 1;
+        }
+
+        if (smaller < 8) {
+            smaller = 8;
+        }
+
+        HFONT next = CloneFontAtHeight(drawFont, smaller);
+
+        if (!next) {
+            break;
+        }
+
+        if (scaledFont) {
+            DeleteObject(scaledFont);
+        }
+
+        scaledFont = next;
+        drawFont = scaledFont;
+        pixelHeight = smaller;
+    }
+
+    const HGDIOBJ previous = SelectObject(device, drawFont);
+
+    SetBkMode(device, TRANSPARENT);
+    SetTextColor(device, color);
+
+    DrawTextW(
+        device,
+        text,
+        -1,
+        &rect,
+        format | singleLine | DT_NOPREFIX
+    );
+
+    SelectObject(device, previous);
+
+    if (scaledFont) {
+        DeleteObject(scaledFont);
+    }
+}
+
+void FillRectColor(HDC device, const RECT& rect, COLORREF color) {
+    HBRUSH brush = CreateSolidBrush(color);
+
+    FillRect(device, &rect, brush);
+
+    DeleteObject(brush);
+}
+
+void DrawTextEllipsis(
     HDC device,
     const wchar_t* text,
     HFONT font,
@@ -263,18 +570,10 @@ void DrawTextLine(
         text,
         -1,
         &rect,
-        format | DT_NOPREFIX | DT_SINGLELINE
+        format | DT_NOPREFIX | DT_SINGLELINE | DT_END_ELLIPSIS
     );
 
     SelectObject(device, previous);
-}
-
-void FillRectColor(HDC device, const RECT& rect, COLORREF color) {
-    HBRUSH brush = CreateSolidBrush(color);
-
-    FillRect(device, &rect, brush);
-
-    DeleteObject(brush);
 }
 
 void DrawButton(HDC device, const RECT& rect, const wchar_t* label) {
@@ -291,8 +590,67 @@ void DrawButton(HDC device, const RECT& rect, const wchar_t* label) {
 }
 
 void DrawLogo(HDC device) {
-    const RECT box = R(1700, 858, 1814, 982);
-    const int thickness = S(23) > 0 ? S(23) : 1;
+    const RECT box = LogoRect();
+    const int width = box.right - box.left;
+    const int height = box.bottom - box.top;
+
+    if (g_logoBitmap) {
+        BITMAP info{};
+
+        if (GetObjectW(g_logoBitmap, sizeof(info), &info) > 0 &&
+            info.bmWidth > 0 && info.bmHeight > 0) {
+            HDC source = CreateCompatibleDC(device);
+
+            if (source) {
+                const HGDIOBJ previousBitmap =
+                    SelectObject(source, g_logoBitmap);
+                const int previousMode =
+                    SetStretchBltMode(device, HALFTONE);
+                POINT previousOrigin{};
+
+                SetBrushOrgEx(device, box.left, box.top, &previousOrigin);
+
+                StretchBlt(
+                    device,
+                    box.left,
+                    box.top,
+                    width,
+                    height,
+                    source,
+                    0,
+                    0,
+                    info.bmWidth,
+                    info.bmHeight,
+                    SRCCOPY
+                );
+
+                SetBrushOrgEx(
+                    device,
+                    previousOrigin.x,
+                    previousOrigin.y,
+                    nullptr
+                );
+
+                SetStretchBltMode(device, previousMode);
+                SelectObject(source, previousBitmap);
+                DeleteDC(source);
+
+                return;
+            }
+        }
+    }
+
+    const int thickness =
+        (width * 167 + 500) / 1000 > 0
+            ? (width * 167 + 500) / 1000
+            : 1;
+
+    const int k =
+        (thickness * 354 + 500) / 1000 > 0
+            ? (thickness * 354 + 500) / 1000
+            : 1;
+
+    HBRUSH brush = CreateSolidBrush(kAccent);
 
     const RECT vertical{
         box.right - thickness,
@@ -308,27 +666,25 @@ void DrawLogo(HDC device) {
         box.bottom,
     };
 
-    FillRectColor(device, vertical, kAccent);
-    FillRectColor(device, horizontal, kAccent);
+    FillRect(device, &vertical, brush);
+    FillRect(device, &horizontal, brush);
 
-    HPEN pen = CreatePen(PS_SOLID, thickness, kAccent);
-    const HGDIOBJ previousPen = SelectObject(device, pen);
+    const POINT diagonal[4] = {
+        {box.left - k, box.top + k},
+        {box.left + k, box.top - k},
+        {box.right - thickness + k, box.bottom - thickness - k},
+        {box.right - thickness - k, box.bottom - thickness + k},
+    };
 
-    MoveToEx(
-        device,
-        box.left + thickness / 2,
-        box.top + thickness / 2,
-        nullptr
-    );
+    const HGDIOBJ previousPen =
+        SelectObject(device, GetStockObject(NULL_PEN));
+    const HGDIOBJ previousBrush = SelectObject(device, brush);
 
-    LineTo(
-        device,
-        box.right - thickness,
-        box.bottom - thickness
-    );
+    Polygon(device, diagonal, 4);
 
+    SelectObject(device, previousBrush);
     SelectObject(device, previousPen);
-    DeleteObject(pen);
+    DeleteObject(brush);
 }
 
 void DrawPathField(HDC device) {
@@ -372,7 +728,7 @@ void DrawPathField(HDC device) {
         DT_LEFT | DT_VCENTER
     );
 
-    DrawTextLine(
+    DrawTextEllipsis(
         device,
         g_installPath.c_str(),
         g_smallFont,
@@ -388,8 +744,8 @@ void PaintChrome(HDC device) {
         kLicenseLine,
         g_footerFont,
         kInk,
-        R(180, 936, 1560, 1000),
-        DT_LEFT | DT_VCENTER
+        R(180, 916, 1560, 1056),
+        DT_LEFT | DT_WORDBREAK
     );
 
     DrawLogo(device);
@@ -939,15 +1295,43 @@ LRESULT CALLBACK WindowProc(
         GetClientRect(window, &client);
 
         g_clientHeight =
-            client.bottom > 0 ? client.bottom : kDesignHeight;
+            client.bottom > 0 ? client.bottom : kBaseClientHeight;
 
-        g_headlineFont = MakeFont(128, FW_SEMIBOLD);
-        g_bodyFont = MakeFont(32, FW_NORMAL);
-        g_buttonFont = MakeFont(32, FW_NORMAL);
-        g_smallFont = MakeFont(26, FW_NORMAL);
-        g_footerFont = MakeFont(28, FW_NORMAL);
+        EnsureFonts();
 
         break;
+    }
+
+    case WM_SIZE:
+        if (wParam != SIZE_MINIMIZED) {
+            const int height = HIWORD(lParam);
+
+            if (height > 0 && height != g_clientHeight) {
+                g_clientHeight = height;
+                EnsureFonts();
+                InvalidateRect(window, nullptr, FALSE);
+            }
+        }
+
+        break;
+
+    case WM_DPICHANGED: {
+        const RECT* suggested =
+            reinterpret_cast<const RECT*>(lParam);
+
+        if (suggested) {
+            SetWindowPos(
+                window,
+                nullptr,
+                suggested->left,
+                suggested->top,
+                suggested->right - suggested->left,
+                suggested->bottom - suggested->top,
+                SWP_NOZORDER | SWP_NOACTIVATE
+            );
+        }
+
+        return 0;
     }
 
     case WM_ERASEBKGND:
@@ -1064,29 +1448,12 @@ LRESULT CALLBACK WindowProc(
         return 0;
 
     case WM_DESTROY:
-        if (g_headlineFont) {
-            DeleteObject(g_headlineFont);
-            g_headlineFont = nullptr;
-        }
+        DestroyFonts();
+        g_fontClientHeight = 0;
 
-        if (g_bodyFont) {
-            DeleteObject(g_bodyFont);
-            g_bodyFont = nullptr;
-        }
-
-        if (g_buttonFont) {
-            DeleteObject(g_buttonFont);
-            g_buttonFont = nullptr;
-        }
-
-        if (g_smallFont) {
-            DeleteObject(g_smallFont);
-            g_smallFont = nullptr;
-        }
-
-        if (g_footerFont) {
-            DeleteObject(g_footerFont);
-            g_footerFont = nullptr;
+        if (g_logoBitmap) {
+            DeleteObject(g_logoBitmap);
+            g_logoBitmap = nullptr;
         }
 
         UnloadBundledFonts();
@@ -1109,6 +1476,8 @@ int WINAPI wWinMain(
     PWSTR,
     int showCommand
 ) {
+    EnableDpiAwareness();
+
     if (FAILED(
             CoInitializeEx(
                 nullptr,
@@ -1119,6 +1488,7 @@ int WINAPI wWinMain(
     }
 
     LoadBundledFonts();
+    LoadLogo(instance);
 
     g_installPath = GetDefaultInstallPath();
 
@@ -1138,36 +1508,38 @@ int WINAPI wWinMain(
 
     RegisterClassW(&windowClass);
 
-    const DWORD style =
-        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
+    int windowWidth = 0;
+    int windowHeight = 0;
 
-    RECT windowRect{
-        0,
-        0,
-        MulDiv(kDesignWidth, kClientHeight, kDesignHeight),
-        kClientHeight,
-    };
+    ComputeWindowSize(kWindowStyle, windowWidth, windowHeight);
 
-    AdjustWindowRect(&windowRect, style, FALSE);
+    RECT workArea{};
 
-    const int windowWidth =
-        windowRect.right - windowRect.left;
-
-    const int windowHeight =
-        windowRect.bottom - windowRect.top;
+    if (!SystemParametersInfoW(
+            SPI_GETWORKAREA,
+            0,
+            &workArea,
+            0)) {
+        workArea.left = 0;
+        workArea.top = 0;
+        workArea.right = GetSystemMetrics(SM_CXSCREEN);
+        workArea.bottom = GetSystemMetrics(SM_CYSCREEN);
+    }
 
     const int windowX =
-        (GetSystemMetrics(SM_CXSCREEN) - windowWidth) / 2;
+        workArea.left +
+        ((workArea.right - workArea.left) - windowWidth) / 2;
 
     const int windowY =
-        (GetSystemMetrics(SM_CYSCREEN) - windowHeight) / 2;
+        workArea.top +
+        ((workArea.bottom - workArea.top) - windowHeight) / 2;
 
     g_window =
         CreateWindowExW(
             0,
             className,
             L"f.Tintia Setup",
-            style,
+            kWindowStyle,
             windowX,
             windowY,
             windowWidth,
@@ -1179,6 +1551,11 @@ int WINAPI wWinMain(
         );
 
     if (!g_window) {
+        if (g_logoBitmap) {
+            DeleteObject(g_logoBitmap);
+            g_logoBitmap = nullptr;
+        }
+
         UnloadBundledFonts();
         CoUninitialize();
         return 1;
