@@ -4,6 +4,7 @@
 #define IDR_FONT_SEMIBOLD 102
 #define IDR_LOGO 103
 #define IDR_SPLASH 104
+#define IDR_PAYLOAD 105
 
 IDI_APP_ICON ICON "../runner/resources/app_icon.ico"
 
@@ -11,6 +12,10 @@ IDR_FONT_REGULAR RCDATA "fonts/Poppins-Regular.ttf"
 IDR_FONT_SEMIBOLD RCDATA "fonts/Poppins-SemiBold.ttf"
 IDR_LOGO BITMAP "assets/logo.bmp"
 IDR_SPLASH RCDATA "../../assets/splash/splash.png"
+
+#ifdef INSTALLER_HAS_PAYLOAD
+IDR_PAYLOAD RCDATA "payload.zip"
+#endif
 
 
 1 VERSIONINFO

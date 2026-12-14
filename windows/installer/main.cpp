@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -37,6 +38,7 @@ constexpr int kFontRegularResource = 101;
 constexpr int kFontSemiBoldResource = 102;
 constexpr int kLogoResource = 103;
 constexpr int kSplashResource = 104;
+constexpr int kPayloadResource = 105;
 
 constexpr UINT_PTR kSplashTimerId = 1;
 constexpr UINT kSplashTimerIntervalMs = 40;
@@ -1368,6 +1370,182 @@ bool CopyDirectory(
     }
 }
 
+bool HasEmbeddedPayload() {
+    return FindResourceW(
+        GetModuleHandleW(nullptr),
+        MAKEINTRESOURCEW(kPayloadResource),
+        RT_RCDATA
+    ) != nullptr;
+}
+
+bool CreateTemporaryDirectory(std::wstring& path) {
+    wchar_t tempPath[MAX_PATH]{};
+    const DWORD tempLength = GetTempPathW(MAX_PATH, tempPath);
+
+    if (tempLength == 0 ||
+        tempLength >= static_cast<DWORD>(MAX_PATH)) {
+        return false;
+    }
+
+    wchar_t tempName[MAX_PATH]{};
+    const UINT uniqueName =
+        GetTempFileNameW(tempPath, L"fTS", 0, tempName);
+
+    if (uniqueName == 0) {
+        return false;
+    }
+
+    DeleteFileW(tempName);
+
+    std::error_code error;
+    const bool created = fs::create_directory(tempName, error);
+
+    if (error || !created) {
+        return false;
+    }
+
+    path = tempName;
+    return true;
+}
+
+bool WriteFileBytes(
+    const fs::path& path,
+    const void* data,
+    DWORD size
+) {
+    HANDLE file =
+        CreateFileW(
+            path.c_str(),
+            GENERIC_WRITE,
+            0,
+            nullptr,
+            CREATE_ALWAYS,
+            FILE_ATTRIBUTE_TEMPORARY,
+            nullptr
+        );
+
+    if (file == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    DWORD written = 0;
+    const BOOL writtenOk =
+        WriteFile(file, data, size, &written, nullptr);
+
+    CloseHandle(file);
+
+    return writtenOk && written == size;
+}
+
+bool ExtractZipWithTar(
+    const fs::path& archive,
+    const fs::path& destination
+) {
+    wchar_t systemDirectory[MAX_PATH]{};
+    const UINT systemLength =
+        GetSystemDirectoryW(systemDirectory, MAX_PATH);
+
+    if (systemLength == 0 ||
+        systemLength >= static_cast<UINT>(MAX_PATH)) {
+        return false;
+    }
+
+    const fs::path tar =
+        fs::path(systemDirectory) / L"tar.exe";
+
+    if (!fs::exists(tar)) {
+        return false;
+    }
+
+    std::wstring commandLine =
+        L"\"" + tar.wstring() + L"\" -xf \"" +
+        archive.wstring() + L"\" -C \"" +
+        destination.wstring() + L"\"";
+
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    startup.dwFlags = STARTF_USESHOWWINDOW;
+    startup.wShowWindow = SW_HIDE;
+
+    PROCESS_INFORMATION process{};
+
+    const BOOL started =
+        CreateProcessW(
+            tar.c_str(),
+            commandLine.data(),
+            nullptr,
+            nullptr,
+            FALSE,
+            CREATE_NO_WINDOW,
+            nullptr,
+            nullptr,
+            &startup,
+            &process
+        );
+
+    if (!started) {
+        return false;
+    }
+
+    WaitForSingleObject(process.hProcess, INFINITE);
+
+    DWORD exitCode = 1;
+    const bool finished =
+        GetExitCodeProcess(process.hProcess, &exitCode) != FALSE;
+
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+
+    return finished && exitCode == 0;
+}
+
+bool ExtractEmbeddedPayload(const fs::path& destination) {
+    HRSRC resource =
+        FindResourceW(
+            GetModuleHandleW(nullptr),
+            MAKEINTRESOURCEW(kPayloadResource),
+            RT_RCDATA
+        );
+
+    if (!resource) {
+        return false;
+    }
+
+    const HINSTANCE module = GetModuleHandleW(nullptr);
+    const DWORD size = SizeofResource(module, resource);
+    HGLOBAL loaded = LoadResource(module, resource);
+    const void* data = loaded ? LockResource(loaded) : nullptr;
+
+    if (!data || size == 0) {
+        return false;
+    }
+
+    std::wstring temporaryPath;
+
+    if (!CreateTemporaryDirectory(temporaryPath)) {
+        return false;
+    }
+
+    const fs::path temporaryRoot(temporaryPath);
+    const fs::path archive = temporaryRoot / L"payload.zip";
+    const fs::path extracted = temporaryRoot / L"payload";
+
+    std::error_code error;
+    fs::create_directories(extracted, error);
+
+    bool installed = false;
+
+    if (!error &&
+        WriteFileBytes(archive, data, size) &&
+        ExtractZipWithTar(archive, extracted)) {
+        installed = CopyDirectory(extracted, destination);
+    }
+
+    fs::remove_all(temporaryRoot, error);
+
+    return installed;
+}
+
 bool CreateShortcut(
     const std::wstring& target,
     const std::wstring& shortcut,
@@ -1476,13 +1654,23 @@ bool PerformInstall(const std::wstring& destination) {
             )
         );
 
-    const fs::path payload =
-        fs::path(GetInstallerDirectory()) / L"payload";
-
     bool installed = false;
 
-    if (fs::exists(payload)) {
-        installed = CopyDirectory(payload, fs::path(destination));
+    if (HasEmbeddedPayload()) {
+        installed = ExtractEmbeddedPayload(fs::path(destination));
+    } else {
+        // Fallback for local builds where the payload is not embedded.
+        const fs::path payload =
+            fs::path(GetInstallerDirectory()) / L"payload";
+
+        if (fs::exists(payload)) {
+            installed = CopyDirectory(payload, fs::path(destination));
+        }
+    }
+
+    if (installed) {
+        installed =
+            fs::exists(fs::path(destination) / kExecutable);
     }
 
     if (installed) {
@@ -1836,8 +2024,8 @@ LRESULT CALLBACK WindowProc(
             MessageBoxW(
                 window,
                 L"f.Tintia could not be installed.\n\n"
-                L"Make sure the installation files are available "
-                L"and that you can write to the selected location.",
+                L"Make sure the installer file is complete and that "
+                L"you can write to the selected location.",
                 kAppName,
                 MB_ICONERROR | MB_OK
             );

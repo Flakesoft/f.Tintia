@@ -15,6 +15,20 @@ target_compile_definitions(f_tintia_installer PRIVATE
     _UNICODE
 )
 
+set(INSTALLER_PAYLOAD "${CMAKE_CURRENT_SOURCE_DIR}/payload.zip")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${INSTALLER_PAYLOAD}")
+
+if(EXISTS "${INSTALLER_PAYLOAD}")
+    target_compile_definitions(f_tintia_installer PRIVATE
+        INSTALLER_HAS_PAYLOAD
+    )
+    message(STATUS "Embedding installer payload: ${INSTALLER_PAYLOAD}")
+else()
+    message(WARNING
+        "payload.zip not found; building installer without embedded payload")
+endif()
+
 target_link_libraries(f_tintia_installer PRIVATE
     shell32
     ole32

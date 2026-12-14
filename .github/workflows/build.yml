@@ -95,20 +95,21 @@ jobs:
       - name: Build Windows
         run: flutter build windows --release
 
-      - name: Prepare installer directory
+      - name: Create embedded installer payload
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path windows/installer/package | Out-Null
-          New-Item -ItemType Directory -Force -Path windows/installer/package/payload | Out-Null
 
-      - name: Copy Windows application to installer payload
-        shell: pwsh
-        run: |
-          Copy-Item `
+          Compress-Archive `
             -Path "build/windows/x64/runner/Release/*" `
-            -Destination "windows/installer/package/payload/" `
-            -Recurse `
+            -DestinationPath "windows/installer/payload.zip" `
+            -CompressionLevel Optimal `
             -Force
+
+          if (-not (Test-Path "windows/installer/payload.zip")) {
+            Write-Error "Installer payload archive was not created."
+            exit 1
+          }
 
       - name: Configure installer
         shell: pwsh
@@ -141,26 +142,37 @@ jobs:
             -Path "windows/installer/package" `
             -Recurse
 
-          if (-not (Test-Path "windows/installer/package/f.Tintia Setup.exe")) {
-            Write-Error "Installer executable was not found."
+          if (-not (Test-Path "windows/installer/payload.zip")) {
+            Write-Error "Installer payload archive was not found."
             exit 1
           }
 
-          if (-not (Test-Path "windows/installer/package/payload/f_tintia.exe")) {
-            Write-Error "f_tintra.exe was not found in the installer payload."
+          $payloadEntries = & tar -tf windows/installer/payload.zip
+
+          if (-not ($payloadEntries | Where-Object { $_ -match '(^|/)f_tintia\.exe$' })) {
+            Write-Error "f_tintia.exe was not found in the installer payload."
             exit 1
           }
 
-          if (-not (Test-Path "windows/installer/package/payload/data")) {
+          if (-not ($payloadEntries | Where-Object { $_ -match '(^|/)data/' })) {
             Write-Error "Flutter data directory was not found in the installer payload."
             exit 1
           }
 
-      - name: Upload Windows installer package
+          $installer = Get-Item "windows/installer/package/f.Tintia Setup.exe"
+
+          $payload = Get-Item "windows/installer/payload.zip"
+
+          if ($installer.Length -le $payload.Length) {
+            Write-Error "Installer executable does not contain the embedded payload."
+            exit 1
+          }
+
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: f-Tintia-installer
-          path: windows/installer/package/
+          path: "windows/installer/package/f.Tintia Setup.exe"
 
       - name: Upload Windows portable build
         uses: actions/upload-artifact@v4

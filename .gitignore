@@ -48,3 +48,8 @@ app.*.map.json
 *.jks
 *.keystore
 android/key.properties
+
+# Installer build artifacts
+/windows/installer/payload.zip
+/windows/installer/build/
+/windows/installer/package/
