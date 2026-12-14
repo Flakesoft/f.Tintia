@@ -3,6 +3,7 @@
 // Used by Runner.rc
 //
 #define IDI_APP_ICON                    101
+#define IDR_SPLASH                      102
 
 // Next default values for new objects
 //

@@ -19,6 +19,7 @@ target_link_libraries(f_tintia_installer PRIVATE
     shell32
     ole32
     advapi32
+    windowscodecs
 )
 
 set_target_properties(f_tintia_installer PROPERTIES

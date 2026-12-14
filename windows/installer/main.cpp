@@ -3,6 +3,7 @@
 #include <objbase.h>
 #include <shlobj.h>
 #include <shellapi.h>
+#include <wincodec.h>
 
 #include <filesystem>
 #include <fstream>
@@ -35,6 +36,13 @@ constexpr DWORD kWindowStyle =
 constexpr int kFontRegularResource = 101;
 constexpr int kFontSemiBoldResource = 102;
 constexpr int kLogoResource = 103;
+constexpr int kSplashResource = 104;
+
+constexpr UINT_PTR kSplashTimerId = 1;
+constexpr UINT kSplashTimerIntervalMs = 40;
+constexpr UINT kSplashDurationMs = 1500;
+constexpr int kSplashLogicalWidth = 640;
+constexpr int kSplashLogicalHeight = 360;
 
 const COLORREF kAccent = RGB(0, 0, 255);
 const COLORREF kInk = RGB(0, 0, 0);
@@ -62,6 +70,9 @@ bool g_hasPoppins = false;
 std::vector<std::wstring> g_fontFiles;
 std::wstring g_installPath;
 HBITMAP g_logoBitmap = nullptr;
+HBITMAP g_splashBitmap = nullptr;
+HWND g_splashWindow = nullptr;
+ULONGLONG g_splashShownAt = 0;
 
 int S(int designUnits) {
     return MulDiv(designUnits, g_clientHeight, kDesignHeight);
@@ -405,6 +416,396 @@ void ComputeWindowSize(DWORD style, int& outerWidth, int& outerHeight) {
 
     outerWidth = clientWidth + frameWidth;
     outerHeight = clientHeight + frameHeight;
+}
+
+HBITMAP LoadSplashBitmap(HINSTANCE instance) {
+    HRSRC resource = FindResourceW(
+        instance,
+        MAKEINTRESOURCEW(kSplashResource),
+        RT_RCDATA
+    );
+
+    if (!resource) {
+        return nullptr;
+    }
+
+    const DWORD size = SizeofResource(instance, resource);
+    HGLOBAL loaded = LoadResource(instance, resource);
+    void* data = loaded ? LockResource(loaded) : nullptr;
+
+    if (!data || size == 0) {
+        return nullptr;
+    }
+
+    IWICImagingFactory* factory = nullptr;
+
+    if (FAILED(
+            CoCreateInstance(
+                CLSID_WICImagingFactory,
+                nullptr,
+                CLSCTX_INPROC_SERVER,
+                IID_PPV_ARGS(&factory)
+            )) ||
+        !factory) {
+        return nullptr;
+    }
+
+    IWICStream* stream = nullptr;
+    IWICBitmapDecoder* decoder = nullptr;
+    IWICBitmapFrameDecode* frame = nullptr;
+    IWICFormatConverter* converter = nullptr;
+    HBITMAP result = nullptr;
+
+    HRESULT hr = factory->CreateStream(&stream);
+
+    if (SUCCEEDED(hr) && stream) {
+        hr = stream->InitializeFromMemory(
+            static_cast<BYTE*>(data),
+            size
+        );
+    }
+
+    if (SUCCEEDED(hr) && stream) {
+        hr = factory->CreateDecoderFromStream(
+            stream,
+            nullptr,
+            WICDecodeMetadataCacheOnLoad,
+            &decoder
+        );
+    }
+
+    if (SUCCEEDED(hr) && decoder) {
+        hr = decoder->GetFrame(0, &frame);
+    }
+
+    if (SUCCEEDED(hr) && frame) {
+        hr = factory->CreateFormatConverter(&converter);
+    }
+
+    if (SUCCEEDED(hr) && converter) {
+        hr = converter->Initialize(
+            frame,
+            GUID_WICPixelFormat24bppBGR,
+            WICBitmapDitherTypeNone,
+            nullptr,
+            0.0,
+            WICBitmapPaletteTypeCustom
+        );
+    }
+
+    if (SUCCEEDED(hr) && converter) {
+        UINT width = 0;
+        UINT height = 0;
+        hr = converter->GetSize(&width, &height);
+
+        if (SUCCEEDED(hr) && width > 0 && height > 0) {
+            const UINT stride = ((width * 3 + 3) / 4) * 4;
+
+            BITMAPINFO info{};
+            info.bmiHeader.biSize =
+                static_cast<DWORD>(sizeof(BITMAPINFOHEADER));
+            info.bmiHeader.biWidth = static_cast<LONG>(width);
+            info.bmiHeader.biHeight = -static_cast<LONG>(height);
+            info.bmiHeader.biPlanes = 1;
+            info.bmiHeader.biBitCount = 24;
+            info.bmiHeader.biCompression = BI_RGB;
+
+            void* bits = nullptr;
+            HDC screen = GetDC(nullptr);
+            HBITMAP bitmap = CreateDIBSection(
+                screen,
+                &info,
+                DIB_RGB_COLORS,
+                &bits,
+                nullptr,
+                0
+            );
+
+            if (screen) {
+                ReleaseDC(nullptr, screen);
+            }
+
+            if (bitmap && bits) {
+                hr = converter->CopyPixels(
+                    nullptr,
+                    stride,
+                    stride * height,
+                    static_cast<BYTE*>(bits)
+                );
+
+                if (SUCCEEDED(hr)) {
+                    result = bitmap;
+                } else {
+                    DeleteObject(bitmap);
+                }
+            } else if (bitmap) {
+                DeleteObject(bitmap);
+            }
+        }
+    }
+
+    if (converter) {
+        converter->Release();
+    }
+
+    if (frame) {
+        frame->Release();
+    }
+
+    if (decoder) {
+        decoder->Release();
+    }
+
+    if (stream) {
+        stream->Release();
+    }
+
+    factory->Release();
+
+    return result;
+}
+
+void FinishSplash() {
+    if (g_splashWindow) {
+        HWND window = g_splashWindow;
+        g_splashWindow = nullptr;
+        DestroyWindow(window);
+    }
+
+    if (g_window) {
+        ShowWindow(g_window, SW_SHOWNORMAL);
+        UpdateWindow(g_window);
+        SetForegroundWindow(g_window);
+    }
+}
+
+LRESULT CALLBACK SplashWindowProc(
+    HWND window,
+    UINT message,
+    WPARAM wParam,
+    LPARAM lParam
+) {
+    switch (message) {
+    case WM_TIMER:
+        if (wParam == kSplashTimerId) {
+            if (GetTickCount64() - g_splashShownAt >=
+                kSplashDurationMs) {
+                FinishSplash();
+            }
+
+            return 0;
+        }
+
+        break;
+
+    case WM_ERASEBKGND:
+        return 1;
+
+    case WM_PAINT: {
+        PAINTSTRUCT paint{};
+        HDC device = BeginPaint(window, &paint);
+
+        RECT client{};
+        GetClientRect(window, &client);
+
+        const int width = client.right - client.left;
+        const int height = client.bottom - client.top;
+
+        FillRect(
+            device,
+            &client,
+            reinterpret_cast<HBRUSH>(GetStockObject(WHITE_BRUSH))
+        );
+
+        if (g_splashBitmap && width > 0 && height > 0) {
+            BITMAP info{};
+
+            if (GetObjectW(
+                    g_splashBitmap,
+                    static_cast<int>(sizeof(info)),
+                    &info) > 0 &&
+                info.bmWidth > 0 && info.bmHeight > 0) {
+                HDC source = CreateCompatibleDC(device);
+
+                if (source) {
+                    const HGDIOBJ previousBitmap =
+                        SelectObject(source, g_splashBitmap);
+                    const int previousMode =
+                        SetStretchBltMode(device, HALFTONE);
+                    POINT previousOrigin{};
+
+                    SetBrushOrgEx(
+                        device,
+                        client.left,
+                        client.top,
+                        &previousOrigin
+                    );
+
+                    StretchBlt(
+                        device,
+                        client.left,
+                        client.top,
+                        width,
+                        height,
+                        source,
+                        0,
+                        0,
+                        info.bmWidth,
+                        info.bmHeight,
+                        SRCCOPY
+                    );
+
+                    SetBrushOrgEx(
+                        device,
+                        previousOrigin.x,
+                        previousOrigin.y,
+                        nullptr
+                    );
+
+                    SetStretchBltMode(device, previousMode);
+                    SelectObject(source, previousBitmap);
+                    DeleteDC(source);
+                }
+            }
+        }
+
+        HPEN borderPen = CreatePen(PS_SOLID, 1, RGB(210, 210, 210));
+
+        if (borderPen) {
+            const HGDIOBJ previousPen =
+                SelectObject(device, borderPen);
+            const HGDIOBJ previousBrush =
+                SelectObject(device, GetStockObject(NULL_BRUSH));
+
+            Rectangle(
+                device,
+                client.left,
+                client.top,
+                client.right,
+                client.bottom
+            );
+
+            SelectObject(device, previousBrush);
+            SelectObject(device, previousPen);
+            DeleteObject(borderPen);
+        }
+
+        EndPaint(window, &paint);
+
+        return 0;
+    }
+
+    case WM_CLOSE:
+        return 0;
+
+    case WM_DESTROY:
+        KillTimer(window, kSplashTimerId);
+
+        if (window == g_splashWindow) {
+            g_splashWindow = nullptr;
+
+            if (g_window) {
+                ShowWindow(g_window, SW_SHOWNORMAL);
+                UpdateWindow(g_window);
+            }
+        }
+
+        return 0;
+
+    default:
+        break;
+    }
+
+    return DefWindowProcW(window, message, wParam, lParam);
+}
+
+bool ShowSplash(HINSTANCE instance) {
+    if (!g_splashBitmap) {
+        g_splashBitmap = LoadSplashBitmap(instance);
+    }
+
+    if (!g_splashBitmap) {
+        return false;
+    }
+
+    WNDCLASSW windowClass{};
+    windowClass.lpfnWndProc = SplashWindowProc;
+    windowClass.hInstance = instance;
+    windowClass.lpszClassName = L"fTintiaSplashWindow";
+    windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    windowClass.hbrBackground = nullptr;
+
+    RegisterClassW(&windowClass);
+
+    RECT workArea{};
+
+    if (!SystemParametersInfoW(
+            SPI_GETWORKAREA,
+            0,
+            &workArea,
+            0)) {
+        workArea.left = 0;
+        workArea.top = 0;
+        workArea.right = GetSystemMetrics(SM_CXSCREEN);
+        workArea.bottom = GetSystemMetrics(SM_CYSCREEN);
+    }
+
+    const int dpi = GetSystemDpi();
+    const int width = MulDiv(kSplashLogicalWidth, dpi, 96);
+    const int height = MulDiv(kSplashLogicalHeight, dpi, 96);
+
+    const int x =
+        workArea.left +
+        ((workArea.right - workArea.left) - width) / 2;
+
+    const int y =
+        workArea.top +
+        ((workArea.bottom - workArea.top) - height) / 2;
+
+    g_splashShownAt = GetTickCount64();
+    g_splashWindow = CreateWindowExW(
+        WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+        L"fTintiaSplashWindow",
+        L"f.Tintia Setup",
+        WS_POPUP,
+        x,
+        y,
+        width,
+        height,
+        nullptr,
+        nullptr,
+        instance,
+        nullptr
+    );
+
+    if (!g_splashWindow) {
+        return false;
+    }
+
+    SetTimer(
+        g_splashWindow,
+        kSplashTimerId,
+        kSplashTimerIntervalMs,
+        nullptr
+    );
+
+    ShowWindow(g_splashWindow, SW_SHOWNORMAL);
+    UpdateWindow(g_splashWindow);
+
+    return true;
+}
+
+void DestroySplash() {
+    if (g_splashWindow) {
+        HWND window = g_splashWindow;
+        g_splashWindow = nullptr;
+        DestroyWindow(window);
+    }
+
+    if (g_splashBitmap) {
+        DeleteObject(g_splashBitmap);
+        g_splashBitmap = nullptr;
+    }
 }
 
 HFONT CloneFontAtHeight(HFONT font, int pixelHeight) {
@@ -1561,8 +1962,10 @@ int WINAPI wWinMain(
         return 1;
     }
 
-    ShowWindow(g_window, showCommand);
-    UpdateWindow(g_window);
+    if (!ShowSplash(instance)) {
+        ShowWindow(g_window, showCommand);
+        UpdateWindow(g_window);
+    }
 
     MSG message{};
 
@@ -1572,6 +1975,8 @@ int WINAPI wWinMain(
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
+
+    DestroySplash();
 
     CoUninitialize();
 
