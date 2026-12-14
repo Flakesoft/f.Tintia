@@ -46,14 +46,13 @@ See the LICENSE file for details.
 
 ## Roadmap
 
-Version 1.2
+Version 1.3
 
-- Windows port
-- Eyedropper
-- Color palette
-- Saved colours
-- Advanced settings
-- UI tweaks
+- Linux port
+- Sign program with certificate on Windows
+- Improve font support on Android
+- Improve overall app design
+- Implement dark mode into OOBE
 
 ## Contributing
 
