@@ -18,7 +18,7 @@ namespace {
 
 constexpr wchar_t kAppName[] = L"f.Tintia";
 constexpr wchar_t kExecutable[] = L"f_tintia.exe";
-constexpr wchar_t kVersion[] = L"1.1.5";
+constexpr wchar_t kVersion[] = L"1.2.0";
 
 constexpr wchar_t kLicenseLine[] =
     L"This software is licensed under GNU General Public License v3.0. "

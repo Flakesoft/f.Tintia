@@ -19,8 +19,8 @@ IDR_PAYLOAD RCDATA "payload.zip"
 
 
 1 VERSIONINFO
-FILEVERSION 1,1,5,0
-PRODUCTVERSION 1,1,5,0
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
 FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
 FILEFLAGS 0
 FILEOS VOS__WINDOWS32
@@ -33,11 +33,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Flakesoft"
             VALUE "FileDescription", "f.Tintia Setup"
-            VALUE "FileVersion", "1.1.5"
+            VALUE "FileVersion", "1.2.0"
             VALUE "InternalName", "f.Tintia Setup"
             VALUE "OriginalFilename", "f.Tintia Setup.exe"
             VALUE "ProductName", "f.Tintia"
-            VALUE "ProductVersion", "1.1.5"
+            VALUE "ProductVersion", "1.2.0"
         END
     END
 
