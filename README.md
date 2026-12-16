@@ -46,13 +46,7 @@ See the LICENSE file for details.
 
 ## Roadmap
 
-Version 1.3
-
-- Linux port
-- Sign program with certificate on Windows
-- Improve font support on Android
-- Improve overall app design
-- Implement dark mode into OOBE
+to be added
 
 ## Contributing
 
