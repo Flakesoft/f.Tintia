@@ -2,6 +2,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
 import 'services/settings_service.dart';
 
@@ -31,10 +32,21 @@ class FTintraApp extends StatelessWidget {
           builder: (context, child) {
             final useDynamicColor =
                 settings.useDynamicColor;
+            final supportedLocales =
+                AppLocalizations.supportedLocales;
+            final locale = supportedLocales.contains(
+              settings.locale,
+            )
+                ? settings.locale
+                : SettingsService.defaultLocale;
 
             return MaterialApp(
               title: 'f.Tintia',
               debugShowCheckedModeBanner: false,
+              locale: locale,
+              localizationsDelegates:
+                  AppLocalizations.localizationsDelegates,
+              supportedLocales: supportedLocales,
               builder: (context, child) {
                 // ignore: deprecated_member_use
                 return MaterialUiCompatibilityBridge(

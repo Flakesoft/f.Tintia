@@ -1,0 +1,128 @@
+{
+  "@@locale": "en",
+
+  "commonCancel": "cancel",
+  "@commonCancel": {
+    "description": "Generic cancel button label used in confirmation dialogs."
+  },
+  "commonClear": "clear",
+  "@commonClear": {
+    "description": "Generic clear button label used in confirmation dialogs and destructive actions."
+  },
+  "commonLoading": "loading...",
+  "@commonLoading": {
+    "description": "Placeholder text shown while data is being loaded."
+  },
+
+  "settingsLanguageSection": "language",
+  "@settingsLanguageSection": {
+    "description": "Title of the Language section in Settings."
+  },
+  "settingsLanguageTitle": "app language",
+  "@settingsLanguageTitle": {
+    "description": "Settings row title for choosing the app language."
+  },
+  "settingsLanguageSubtitle": "choose the language used in the app.",
+  "@settingsLanguageSubtitle": {
+    "description": "Settings row subtitle explaining the app language option."
+  },
+
+  "settingsAppearanceSection": "appearance",
+  "@settingsAppearanceSection": {
+    "description": "Title of the Appearance section in Settings."
+  },
+  "settingsThemeTitle": "theme",
+  "@settingsThemeTitle": {
+    "description": "Settings row title for the app theme mode."
+  },
+  "settingsThemeSubtitle": "choose how {appName} looks.",
+  "@settingsThemeSubtitle": {
+    "description": "Settings row subtitle for the theme mode. The app name is a placeholder and must not be translated.",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "example": "f.Tintia"
+      }
+    }
+  },
+  "settingsThemeLight": "light",
+  "@settingsThemeLight": {
+    "description": "Theme mode option that forces the light theme."
+  },
+  "settingsThemeDark": "dark",
+  "@settingsThemeDark": {
+    "description": "Theme mode option that forces the dark theme."
+  },
+  "settingsThemeSystem": "system",
+  "@settingsThemeSystem": {
+    "description": "Theme mode option that follows the system theme."
+  },
+  "settingsDynamicColorTitle": "dynamic color",
+  "@settingsDynamicColorTitle": {
+    "description": "Settings toggle title for Material You dynamic colors."
+  },
+  "settingsDynamicColorSubtitle": "use wallpaper colors on Android 12 and newer.",
+  "@settingsDynamicColorSubtitle": {
+    "description": "Settings toggle subtitle explaining dynamic colors."
+  },
+
+  "settingsColorsSection": "colors",
+  "@settingsColorsSection": {
+    "description": "Title of the Colors section in Settings."
+  },
+  "settingsCopyFormatTitle": "copy format",
+  "@settingsCopyFormatTitle": {
+    "description": "Settings row title for the default color format copied to the clipboard."
+  },
+  "settingsCopyFormatSubtitle": "format used when tapping colors in saved colors and palettes.",
+  "@settingsCopyFormatSubtitle": {
+    "description": "Settings row subtitle explaining the copy format option."
+  },
+  "settingsAutoSaveTitle": "auto-save picked colors",
+  "@settingsAutoSaveTitle": {
+    "description": "Settings toggle title for automatically saving picked colors."
+  },
+  "settingsAutoSaveSubtitle": "add every color you pick from an image to saved colors.",
+  "@settingsAutoSaveSubtitle": {
+    "description": "Settings toggle subtitle explaining auto-save."
+  },
+
+  "settingsDataSection": "data",
+  "@settingsDataSection": {
+    "description": "Title of the Data section in Settings."
+  },
+  "settingsSavedColorsTitle": "saved colors",
+  "@settingsSavedColorsTitle": {
+    "description": "Settings row title showing saved colors and the clear action."
+  },
+  "settingsSavedColorsCount": "{count, plural, one{1 color saved on this device.} other{{count} colors saved on this device.}}",
+  "@settingsSavedColorsCount": {
+    "description": "Subtitle showing how many colors are saved on this device.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "settingsClearSavedColorsTitle": "clear saved colors?",
+  "@settingsClearSavedColorsTitle": {
+    "description": "Title of the confirmation dialog before deleting all saved colors."
+  },
+  "settingsClearSavedColorsMessage": "all saved colors will be removed from this device.",
+  "@settingsClearSavedColorsMessage": {
+    "description": "Body of the confirmation dialog before deleting all saved colors."
+  },
+  "settingsSavedColorsCleared": "saved colors cleared.",
+  "@settingsSavedColorsCleared": {
+    "description": "Snackbar shown after all saved colors have been deleted."
+  },
+
+  "settingsAboutSection": "about",
+  "@settingsAboutSection": {
+    "description": "Title of the About section in Settings."
+  },
+  "settingsTagline": "picking colors just got better.",
+  "@settingsTagline": {
+    "description": "Short app tagline shown in Settings > About."
+  }
+}

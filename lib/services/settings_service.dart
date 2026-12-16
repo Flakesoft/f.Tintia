@@ -12,17 +12,22 @@ class SettingsService extends ChangeNotifier {
   static const String _dynamicColorKey = 'settings_dynamic_color';
   static const String _colorFormatKey = 'settings_color_format';
   static const String _autoSaveKey = 'settings_auto_save';
+  static const String _localeKey = 'settings_locale';
+
+  static const Locale defaultLocale = Locale('en');
 
   ThemeMode _themeMode = ThemeMode.system;
   bool _useDynamicColor = true;
   ColorFormat _colorFormat = ColorFormat.hex;
   bool _autoSaveColors = false;
+  Locale _locale = defaultLocale;
   bool _isLoaded = false;
 
   ThemeMode get themeMode => _themeMode;
   bool get useDynamicColor => _useDynamicColor;
   ColorFormat get colorFormat => _colorFormat;
   bool get autoSaveColors => _autoSaveColors;
+  Locale get locale => _locale;
   bool get isLoaded => _isLoaded;
 
   String formatColor(Color color) {
@@ -42,6 +47,9 @@ class SettingsService extends ChangeNotifier {
     );
     _autoSaveColors =
         preferences.getBool(_autoSaveKey) ?? false;
+    _locale = _localeFromCode(
+      preferences.getString(_localeKey),
+    );
     _isLoaded = true;
 
     notifyListeners();
@@ -99,6 +107,29 @@ class SettingsService extends ChangeNotifier {
 
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_autoSaveKey, value);
+  }
+
+  Future<void> setLocale(Locale locale) async {
+    if (_locale == locale) {
+      return;
+    }
+
+    _locale = locale;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _localeKey,
+      locale.languageCode,
+    );
+  }
+
+  static Locale _localeFromCode(String? code) {
+    if (code == null || code.isEmpty) {
+      return defaultLocale;
+    }
+
+    return Locale(code);
   }
 
   static String _themeModeName(ThemeMode mode) {

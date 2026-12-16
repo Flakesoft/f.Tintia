@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/color_format.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
@@ -44,24 +45,26 @@ class _SettingsScreenState
       return;
     }
 
+    final l10n = AppLocalizations.of(context);
+
     final shouldClear = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('clear saved colors?'),
-          content: const Text(
-            'all saved colors will be removed from this device.',
+          title: Text(l10n.settingsClearSavedColorsTitle),
+          content: Text(
+            l10n.settingsClearSavedColorsMessage,
           ),
           actions: [
             TextButton(
               onPressed: () =>
                   Navigator.of(context).pop(false),
-              child: const Text('cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () =>
                   Navigator.of(context).pop(true),
-              child: const Text('clear'),
+              child: Text(l10n.commonClear),
             ),
           ],
         );
@@ -83,21 +86,33 @@ class _SettingsScreenState
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('saved colors cleared.'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.settingsSavedColorsCleared),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  String _themeModeLabel(ThemeMode mode) {
+  String _themeModeLabel(
+    ThemeMode mode,
+    AppLocalizations l10n,
+  ) {
     switch (mode) {
       case ThemeMode.light:
-        return 'light';
+        return l10n.settingsThemeLight;
       case ThemeMode.dark:
-        return 'dark';
+        return l10n.settingsThemeDark;
       case ThemeMode.system:
-        return 'system';
+        return l10n.settingsThemeSystem;
+    }
+  }
+
+  String _localeLabel(Locale locale) {
+    switch (locale.languageCode) {
+      case 'en':
+        return 'English';
+      default:
+        return locale.toLanguageTag();
     }
   }
 
@@ -136,6 +151,14 @@ class _SettingsScreenState
   @override
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
+    final l10n = AppLocalizations.of(context);
+    final supportedLocales =
+        AppLocalizations.supportedLocales;
+    final currentLocale = supportedLocales.contains(
+      settings.locale,
+    )
+        ? settings.locale
+        : SettingsService.defaultLocale;
 
     return ListenableBuilder(
       listenable: settings,
@@ -148,17 +171,66 @@ class _SettingsScreenState
               padding: const EdgeInsets.all(24),
               children: [
                 _buildSectionCard(
-                  title: 'appearance',
+                  title: l10n.settingsLanguageSection,
                   children: [
-                    const ListTile(
+                    ListTile(
+                      contentPadding:
+                          EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.translate_outlined,
+                      ),
+                      title: Text(
+                        l10n.settingsLanguageTitle,
+                      ),
+                      subtitle: Text(
+                        l10n.settingsLanguageSubtitle,
+                      ),
+                      trailing:
+                          DropdownButton<Locale>(
+                        value: currentLocale,
+                        underline:
+                            const SizedBox.shrink(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            settings.setLocale(
+                              value,
+                            );
+                          }
+                        },
+                        items: supportedLocales
+                            .map(
+                              (locale) =>
+                                  DropdownMenuItem(
+                                value: locale,
+                                child: Text(
+                                  _localeLabel(
+                                    locale,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _buildSectionCard(
+                  title: l10n.settingsAppearanceSection,
+                  children: [
+                    ListTile(
                       contentPadding:
                           EdgeInsets.all(0),
-                      leading: Icon(
+                      leading: const Icon(
                         Icons.brightness_6_outlined,
                       ),
-                      title: Text('theme'),
+                      title: Text(
+                        l10n.settingsThemeTitle,
+                      ),
                       subtitle: Text(
-                        'choose how f.Tintia looks.',
+                        l10n.settingsThemeSubtitle(
+                          'f.Tintia',
+                        ),
                       ),
                     ),
                     Padding(
@@ -172,7 +244,10 @@ class _SettingsScreenState
                             .map(
                               (mode) => ChoiceChip(
                                 label: Text(
-                                  _themeModeLabel(mode),
+                                  _themeModeLabel(
+                                    mode,
+                                    l10n,
+                                  ),
                                 ),
                                 selected: settings
                                         .themeMode ==
@@ -193,11 +268,11 @@ class _SettingsScreenState
                       secondary: const Icon(
                         Icons.palette_outlined,
                       ),
-                      title: const Text(
-                        'dynamic color',
+                      title: Text(
+                        l10n.settingsDynamicColorTitle,
                       ),
-                      subtitle: const Text(
-                        'use wallpaper colors on Android 12 and newer.',
+                      subtitle: Text(
+                        l10n.settingsDynamicColorSubtitle,
                       ),
                       value: settings.useDynamicColor,
                       onChanged: (value) {
@@ -210,7 +285,7 @@ class _SettingsScreenState
                 ),
                 const SizedBox(height: 16),
                 _buildSectionCard(
-                  title: 'colors',
+                  title: l10n.settingsColorsSection,
                   children: [
                     ListTile(
                       contentPadding:
@@ -218,11 +293,11 @@ class _SettingsScreenState
                       leading: const Icon(
                         Icons.copy_all_outlined,
                       ),
-                      title: const Text(
-                        'copy format',
+                      title: Text(
+                        l10n.settingsCopyFormatTitle,
                       ),
-                      subtitle: const Text(
-                        'format used when tapping colors in saved colors and palettes.',
+                      subtitle: Text(
+                        l10n.settingsCopyFormatSubtitle,
                       ),
                       trailing:
                           DropdownButton<ColorFormat>(
@@ -255,11 +330,11 @@ class _SettingsScreenState
                       secondary: const Icon(
                         Icons.auto_awesome_outlined,
                       ),
-                      title: const Text(
-                        'auto-save picked colors',
+                      title: Text(
+                        l10n.settingsAutoSaveTitle,
                       ),
-                      subtitle: const Text(
-                        'add every color you pick from an image to saved colors.',
+                      subtitle: Text(
+                        l10n.settingsAutoSaveSubtitle,
                       ),
                       value:
                           settings.autoSaveColors,
@@ -273,7 +348,7 @@ class _SettingsScreenState
                 ),
                 const SizedBox(height: 16),
                 _buildSectionCard(
-                  title: 'data',
+                  title: l10n.settingsDataSection,
                   children: [
                     ListTile(
                       contentPadding:
@@ -281,29 +356,29 @@ class _SettingsScreenState
                       leading: const Icon(
                         Icons.bookmark_border,
                       ),
-                      title: const Text(
-                        'saved colors',
+                      title: Text(
+                        l10n.settingsSavedColorsTitle,
                       ),
                       subtitle: Text(
                         _isLoadingCount
-                            ? 'loading...'
-                            : _savedColorCount == 1
-                                ? '1 color saved on this device.'
-                                : '$_savedColorCount colors saved on this device.',
+                            ? l10n.commonLoading
+                            : l10n.settingsSavedColorsCount(
+                                _savedColorCount,
+                              ),
                       ),
                       trailing: TextButton(
                         onPressed:
                             _savedColorCount == 0
                                 ? null
                                 : _clearSavedColors,
-                        child: const Text('clear'),
+                        child: Text(l10n.commonClear),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 _buildSectionCard(
-                  title: 'about',
+                  title: l10n.settingsAboutSection,
                   children: [
                     ListTile(
                       contentPadding:
@@ -312,8 +387,8 @@ class _SettingsScreenState
                         Icons.info_outline,
                       ),
                       title: const Text('f.Tintia'),
-                      subtitle: const Text(
-                        'picking colors just got better.',
+                      subtitle: Text(
+                        l10n.settingsTagline,
                       ),
                       onTap: () {
                         showAboutDialog(
