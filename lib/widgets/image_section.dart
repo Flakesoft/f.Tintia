@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import 'empty_state.dart';
 import 'image_viewer.dart';
@@ -81,8 +82,10 @@ class ImageSection extends StatelessWidget {
 
           label: Text(
             imageState == null
-                ? 'select image'
-                : 'pick another image',
+                ? AppLocalizations.of(context)
+                    .commonSelectImage
+                : AppLocalizations.of(context)
+                    .commonPickAnotherImage,
           ),
         ),
       ],

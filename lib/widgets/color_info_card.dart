@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/color_history_service.dart';
 import '../services/color_picker_service.dart';
 
@@ -66,6 +67,8 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
       return;
     }
 
+    final l10n = AppLocalizations.of(context);
+
     setState(() {
       _isSaving = true;
     });
@@ -88,7 +91,9 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          _isSaved ? 'color saved' : 'color removed',
+          _isSaved
+              ? l10n.commonColorSaved
+              : l10n.commonColorRemoved,
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -110,7 +115,10 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$label copied'),
+        content: Text(
+          AppLocalizations.of(context)
+              .commonFormatCopied(label),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -171,6 +179,7 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     final hex = ColorPickerService.getHex(widget.color);
     final rgb = ColorPickerService.getRgb(widget.color);
@@ -229,7 +238,9 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
             _isSaved ? Icons.bookmark : Icons.bookmark_border,
           ),
           label: Text(
-            _isSaved ? 'saved color' : 'save color',
+            _isSaved
+                ? l10n.commonSavedColor
+                : l10n.commonSaveColor,
           ),
         ),
 
@@ -238,7 +249,9 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
         if (_isSaved)
           TextButton(
             onPressed: _isSaving ? null : _toggleSavedColor,
-            child: const Text('remove saved color'),
+            child: Text(
+              l10n.commonRemoveSavedColor,
+            ),
           ),
 
         const SizedBox(height: 8),
@@ -285,7 +298,7 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
         const SizedBox(height: 12),
 
         Text(
-          'swipe to view formats • tap value to copy',
+          l10n.paletteSwipeHint,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),

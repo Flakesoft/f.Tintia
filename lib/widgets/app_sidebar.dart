@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
+
 class AppSidebar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onDestinationSelected;
@@ -12,12 +14,14 @@ class AppSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return NavigationDrawer(
       selectedIndex: selectedIndex,
       onDestinationSelected:
           onDestinationSelected,
-      children: const [
-        Padding(
+      children: [
+        const Padding(
           padding: EdgeInsets.fromLTRB(
             28,
             24,
@@ -30,39 +34,39 @@ class AppSidebar extends StatelessWidget {
         ),
 
         NavigationDrawerDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: Text('home'),
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home),
+          label: Text(l10n.navHome),
         ),
 
         NavigationDrawerDestination(
-          icon: Icon(
+          icon: const Icon(
             Icons.history_outlined,
           ),
-          selectedIcon: Icon(
+          selectedIcon: const Icon(
             Icons.history,
           ),
-          label: Text('saved colors'),
+          label: Text(l10n.navSavedColors),
         ),
 
         NavigationDrawerDestination(
-          icon: Icon(
+          icon: const Icon(
             Icons.palette_outlined,
           ),
-          selectedIcon: Icon(
+          selectedIcon: const Icon(
             Icons.palette,
           ),
-          label: Text('color palette'),
+          label: Text(l10n.navColorPalette),
         ),
 
         NavigationDrawerDestination(
-          icon: Icon(
+          icon: const Icon(
             Icons.settings_outlined,
           ),
-          selectedIcon: Icon(
+          selectedIcon: const Icon(
             Icons.settings,
           ),
-          label: Text('settings'),
+          label: Text(l10n.navSettings),
         ),
       ],
     );

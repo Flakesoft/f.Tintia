@@ -54,6 +54,10 @@ Contributions, bug reports and feature suggestions are welcome.
 
 Please open an Issue before submitting major changes.
 
+## Translations
+
+Translations are managed on Weblate. See [TRANSLATING.md](TRANSLATING.md) for the translation guide and Weblate setup details.
+
 ## About Flakesoft
 
 f.Tintia is developed by Flakesoft, an open-source software project focused on creating simple, modern and privacy-friendly applications. 

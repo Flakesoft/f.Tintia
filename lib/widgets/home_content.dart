@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import 'color_info_card.dart';
 import 'home_palette_section.dart';
@@ -89,7 +90,8 @@ class HomeContent extends StatelessWidget {
         else if (imageState != null)
 
           Text(
-            'tap any color on the image to learn more.',
+            AppLocalizations.of(context)
+                .homeTapColorHint,
 
             style:
                 Theme.of(context)

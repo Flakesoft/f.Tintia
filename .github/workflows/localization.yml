@@ -1,0 +1,36 @@
+name: Localization
+
+on:
+  push:
+    paths:
+      - 'lib/l10n/**'
+      - 'l10n.yaml'
+      - '.github/workflows/localization.yml'
+  pull_request:
+    paths:
+      - 'lib/l10n/**'
+      - 'l10n.yaml'
+      - '.github/workflows/localization.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Analyze project
+        run: flutter analyze

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 
 class ImageViewer extends StatefulWidget {
@@ -193,7 +194,8 @@ class _ImageViewerState extends State<ImageViewer> {
             ),
 
             Text(
-              'pinch or use mouse to zoom • move with two fingers',
+              AppLocalizations.of(context)
+                  .paletteZoomHint,
 
               style:
                   Theme.of(context)

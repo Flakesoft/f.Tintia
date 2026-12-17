@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -23,7 +25,8 @@ class EmptyState extends StatelessWidget {
         ),
 
         Text(
-          'pick an image to get started.',
+          AppLocalizations.of(context)
+              .paletteEmptyPickImage,
           style: Theme.of(context)
               .textTheme
               .titleMedium,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/settings_service.dart';
 
 class HomePaletteSection extends StatelessWidget {
@@ -21,6 +22,7 @@ class HomePaletteSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment:
@@ -30,14 +32,14 @@ class HomePaletteSection extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'image palette',
+                l10n.paletteTitle,
                 style: theme.textTheme.titleMedium,
               ),
             ),
             if (palette.isNotEmpty)
               TextButton(
                 onPressed: onOpenPalette,
-                child: const Text('view all'),
+                child: Text(l10n.commonViewAll),
               ),
           ],
         ),
@@ -178,7 +180,8 @@ class HomePaletteSection extends StatelessWidget {
       ),
       child: Center(
         child: Text(
-          'no dominant colors found',
+          AppLocalizations.of(context)
+              .paletteNoDominantColors,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium
               ?.copyWith(
@@ -206,7 +209,10 @@ class HomePaletteSection extends StatelessWidget {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$value copied.'),
+        content: Text(
+          AppLocalizations.of(context)
+              .commonValueCopied(value),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );

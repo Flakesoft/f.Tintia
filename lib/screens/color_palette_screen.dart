@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
@@ -74,6 +75,7 @@ class _ColorPaletteScreenState
   }
 
   Future<void> _toggleSavedColor(Color color) async {
+    final l10n = AppLocalizations.of(context);
     _savedLoadGeneration++;
 
     final argb = color.toARGB32();
@@ -101,8 +103,8 @@ class _ColorPaletteScreenState
       SnackBar(
         content: Text(
           isSaved
-              ? 'color removed from saved colors'
-              : 'color saved',
+              ? l10n.commonColorRemovedFromSaved
+              : l10n.commonColorSaved,
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -113,6 +115,8 @@ class _ColorPaletteScreenState
     if (widget.palette.isEmpty || _isSavingAll) {
       return;
     }
+
+    final l10n = AppLocalizations.of(context);
 
     setState(() {
       _isSavingAll = true;
@@ -138,8 +142,8 @@ class _ColorPaletteScreenState
       SnackBar(
         content: Text(
           added == 0
-              ? 'all palette colors are already saved'
-              : '$added ${added == 1 ? 'color' : 'colors'} saved',
+              ? l10n.paletteAllSaved
+              : l10n.paletteSavedCount(added),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -147,6 +151,7 @@ class _ColorPaletteScreenState
   }
 
   Future<void> _copyColor(Color color) async {
+    final l10n = AppLocalizations.of(context);
     final value =
         SettingsService.instance.formatColor(color);
 
@@ -160,7 +165,7 @@ class _ColorPaletteScreenState
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$value copied.'),
+        content: Text(l10n.commonValueCopied(value)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -169,6 +174,7 @@ class _ColorPaletteScreenState
   Widget _buildPaletteTile(Color color) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final value =
         SettingsService.instance.formatColor(color);
     final isSaved =
@@ -215,8 +221,8 @@ class _ColorPaletteScreenState
                 ),
                 IconButton(
                   tooltip: isSaved
-                      ? 'remove saved color'
-                      : 'save color',
+                      ? l10n.commonRemoveSavedColor
+                      : l10n.commonSaveColor,
                   visualDensity:
                       VisualDensity.compact,
                   onPressed: () =>
@@ -313,11 +319,12 @@ class _ColorPaletteScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
 
     if (widget.isLoadingImage) {
       return _buildLoadingState(
         context,
-        message: 'loading image...',
+        message: l10n.loadingImage,
       );
     }
 
@@ -325,18 +332,19 @@ class _ColorPaletteScreenState
       return _buildMessageState(
         context,
         icon: Icons.palette_outlined,
-        title: 'No image selected',
-        message:
-            'open an image and f.Tintia will build a color palette from it.',
+        title: l10n.paletteNoImageTitle,
+        message: l10n.paletteNoImageMessage(
+          'f.Tintia',
+        ),
         actions: [
           FilledButton.icon(
             onPressed: widget.onSelectImage,
             icon: const Icon(Icons.image),
-            label: const Text('select image'),
+            label: Text(l10n.commonSelectImage),
           ),
           TextButton(
             onPressed: widget.onGoHome,
-            child: const Text('go to home'),
+            child: Text(l10n.commonGoToHome),
           ),
         ],
       );
@@ -345,7 +353,7 @@ class _ColorPaletteScreenState
     if (widget.isPaletteLoading) {
       return _buildLoadingState(
         context,
-        message: 'building palette...',
+        message: l10n.paletteBuilding,
       );
     }
 
@@ -353,19 +361,22 @@ class _ColorPaletteScreenState
       return _buildMessageState(
         context,
         icon: Icons.colorize_outlined,
-        title: 'No colors found',
-        message:
-            'we could not find a useful palette in this image. try another image or rebuild the palette.',
+        title: l10n.paletteNoColorsTitle,
+        message: l10n.paletteNoColorsMessage,
         actions: [
           FilledButton.icon(
             onPressed: widget.onRefreshPalette,
             icon: const Icon(Icons.refresh),
-            label: const Text('rebuild palette'),
+            label: Text(
+              l10n.commonRebuildPalette,
+            ),
           ),
           TextButton.icon(
             onPressed: widget.onSelectImage,
             icon: const Icon(Icons.image),
-            label: const Text('pick another image'),
+            label: Text(
+              l10n.commonPickAnotherImage,
+            ),
           ),
         ],
       );
@@ -392,15 +403,15 @@ class _ColorPaletteScreenState
                             CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'image palette',
+                            l10n.paletteTitle,
                             style: theme
                                 .textTheme.titleLarge,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${widget.palette.length} dominant '
-                            '${widget.palette.length == 1 ? 'color' : 'colors'} '
-                            'found in this image. tap a color to copy it.',
+                            l10n.paletteSummary(
+                              widget.palette.length,
+                            ),
                             style: theme
                                 .textTheme.bodyMedium
                                 ?.copyWith(
@@ -412,7 +423,7 @@ class _ColorPaletteScreenState
                       ),
                     ),
                     IconButton(
-                      tooltip: 'rebuild palette',
+                      tooltip: l10n.commonRebuildPalette,
                       onPressed:
                           widget.onRefreshPalette,
                       icon: const Icon(
@@ -474,7 +485,9 @@ class _ColorPaletteScreenState
                     icon: const Icon(
                       Icons.bookmark_add_outlined,
                     ),
-                    label: const Text('save all colors'),
+                    label: Text(
+                      l10n.commonSaveAllColors,
+                    ),
                   ),
                 ),
               ],

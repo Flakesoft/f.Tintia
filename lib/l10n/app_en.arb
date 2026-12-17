@@ -1,43 +1,261 @@
 {
   "@@locale": "en",
-
   "commonCancel": "cancel",
   "@commonCancel": {
-    "description": "Generic cancel button label used in confirmation dialogs."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nGeneric cancel button label used in confirmation dialogs."
   },
   "commonClear": "clear",
   "@commonClear": {
-    "description": "Generic clear button label used in confirmation dialogs and destructive actions."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nGeneric clear button label used in confirmation dialogs and destructive actions."
   },
   "commonLoading": "loading...",
   "@commonLoading": {
-    "description": "Placeholder text shown while data is being loaded."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nPlaceholder text shown while data is being loaded."
   },
-
+  "commonSelectImage": "select image",
+  "@commonSelectImage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label for opening the image picker."
+  },
+  "commonPickAnotherImage": "pick another image",
+  "@commonPickAnotherImage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label for replacing the currently open image with a new one."
+  },
+  "commonViewAll": "view all",
+  "@commonViewAll": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label that opens the full color palette screen."
+  },
+  "commonGoToHome": "go to home",
+  "@commonGoToHome": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label that navigates back to the home screen."
+  },
+  "commonSaveColor": "save color",
+  "@commonSaveColor": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton and tooltip label for adding a color to saved colors."
+  },
+  "commonSavedColor": "saved color",
+  "@commonSavedColor": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label shown when the selected color is already saved."
+  },
+  "commonRemoveSavedColor": "remove saved color",
+  "@commonRemoveSavedColor": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton and tooltip label for removing a color from saved colors."
+  },
+  "commonRemoveColor": "remove color",
+  "@commonRemoveColor": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTooltip for the delete icon on a saved color."
+  },
+  "commonColorSaved": "color saved",
+  "@commonColorSaved": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after a color is added to saved colors."
+  },
+  "commonColorRemoved": "color removed",
+  "@commonColorRemoved": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after a color is removed from saved colors."
+  },
+  "commonColorRemovedFromSaved": "color removed from saved colors",
+  "@commonColorRemovedFromSaved": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after a palette color is removed from saved colors."
+  },
+  "commonValueCopied": "{value} copied.",
+  "@commonValueCopied": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after copying a color value to the clipboard.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "#FF5733"
+      }
+    }
+  },
+  "commonFormatCopied": "{label} copied",
+  "@commonFormatCopied": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after copying a color format value. The label is a format name such as HEX, RGB, HSV or HSL and must not be translated.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "HEX"
+      }
+    }
+  },
+  "commonOpenMenu": "open menu",
+  "@commonOpenMenu": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nAccessibility tooltip for the navigation menu button."
+  },
+  "commonRebuildPalette": "rebuild palette",
+  "@commonRebuildPalette": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton and tooltip label for regenerating the color palette from the current image."
+  },
+  "commonSaveAllColors": "save all colors",
+  "@commonSaveAllColors": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label for saving every color in the palette to saved colors."
+  },
+  "navHome": "home",
+  "@navHome": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label for the home screen."
+  },
+  "navSavedColors": "saved colors",
+  "@navSavedColors": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label and page title for the saved colors screen."
+  },
+  "navColorPalette": "color palette",
+  "@navColorPalette": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label and page title for the color palette screen."
+  },
+  "navSettings": "settings",
+  "@navSettings": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label and page title for the settings screen."
+  },
+  "homeTapColorHint": "tap any color on the image to learn more.",
+  "@homeTapColorHint": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHint shown under the image before a color has been picked."
+  },
+  "paletteTitle": "image palette",
+  "@paletteTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the palette section and the palette screen."
+  },
+  "paletteNoDominantColors": "no dominant colors found",
+  "@paletteNoDominantColors": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage shown when no dominant colors could be extracted from the image."
+  },
+  "paletteSelectedColorTitle": "selected color",
+  "@paletteSelectedColorTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle above the details of the color picked from the image."
+  },
+  "paletteSelectImageHint": "select image to show color data",
+  "@paletteSelectImageHint": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage shown in the desktop side panel before an image is opened."
+  },
+  "paletteClickToPick": "click anywhere on the image to pick a color",
+  "@paletteClickToPick": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHint shown in the desktop side panel before a color is picked."
+  },
+  "paletteSwipeHint": "swipe to view formats • tap value to copy",
+  "@paletteSwipeHint": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHint below the color format carousel."
+  },
+  "paletteZoomHint": "pinch or use mouse to zoom • move with two fingers",
+  "@paletteZoomHint": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHint below the image explaining zoom and pan gestures."
+  },
+  "paletteEmptyPickImage": "pick an image to get started.",
+  "@paletteEmptyPickImage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage shown on the home screen before an image is opened."
+  },
+  "loadingImage": "loading image...",
+  "@loadingImage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage shown while an image is being loaded on the home screen."
+  },
+  "paletteBuilding": "building palette...",
+  "@paletteBuilding": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage shown on the palette screen while colors are being extracted."
+  },
+  "paletteNoImageTitle": "no image selected",
+  "@paletteNoImageTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the empty state on the palette screen when no image is open."
+  },
+  "paletteNoImageMessage": "open an image and {appName} will build a color palette from it.",
+  "@paletteNoImageMessage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage of the empty state on the palette screen. The app name is a placeholder and must not be translated.",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "example": "f.Tintia"
+      }
+    }
+  },
+  "paletteNoColorsTitle": "no colors found",
+  "@paletteNoColorsTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the empty state on the palette screen when no colors were found."
+  },
+  "paletteNoColorsMessage": "we could not find a useful palette in this image. try another image or rebuild the palette.",
+  "@paletteNoColorsMessage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage of the empty state on the palette screen when no colors were found."
+  },
+  "paletteSummary": "{count, plural, one{1 dominant color found in this image. tap a color to copy it.} other{{count} dominant colors found in this image. tap a color to copy it.}}",
+  "@paletteSummary": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSummary above the palette grid showing how many colors were found.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "paletteAllSaved": "all palette colors are already saved",
+  "@paletteAllSaved": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown when every palette color is already in saved colors."
+  },
+  "paletteSavedCount": "{count, plural, one{1 color saved} other{{count} colors saved}}",
+  "@paletteSavedCount": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after saving palette colors, with the number of newly saved colors.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "historyRemoved": "color removed from history",
+  "@historyRemoved": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after removing a color from the saved colors history."
+  },
+  "historyClearTitle": "clear color history?",
+  "@historyClearTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the confirmation dialog before clearing the saved colors history."
+  },
+  "historyClearMessage": "all saved colors will be removed from your history.",
+  "@historyClearMessage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nBody of the confirmation dialog before clearing the saved colors history."
+  },
+  "historyCleared": "color history cleared.",
+  "@historyCleared": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after clearing the saved colors history."
+  },
+  "historyEmptyTitle": "no saved colors yet",
+  "@historyEmptyTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the empty state on the saved colors screen."
+  },
+  "historyEmptyMessage": "save colors from the color picker and they will appear here.",
+  "@historyEmptyMessage": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nMessage of the empty state on the saved colors screen."
+  },
+  "historyLoading": "loading saved colors...",
+  "@historyLoading": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHeader text shown while saved colors are loading."
+  },
+  "historyNoColors": "no saved colors",
+  "@historyNoColors": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHeader text shown when no colors have been saved yet."
+  },
+  "historyCount": "{count, plural, one{1 saved color} other{{count} saved colors}}",
+  "@historyCount": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nHeader text showing how many colors are saved.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "settingsLanguageSection": "language",
   "@settingsLanguageSection": {
-    "description": "Title of the Language section in Settings."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the Language section in Settings."
   },
   "settingsLanguageTitle": "app language",
   "@settingsLanguageTitle": {
-    "description": "Settings row title for choosing the app language."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row title for choosing the app language."
   },
   "settingsLanguageSubtitle": "choose the language used in the app.",
   "@settingsLanguageSubtitle": {
-    "description": "Settings row subtitle explaining the app language option."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row subtitle explaining the app language option."
   },
-
   "settingsAppearanceSection": "appearance",
   "@settingsAppearanceSection": {
-    "description": "Title of the Appearance section in Settings."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the Appearance section in Settings."
   },
   "settingsThemeTitle": "theme",
   "@settingsThemeTitle": {
-    "description": "Settings row title for the app theme mode."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row title for the app theme mode."
   },
   "settingsThemeSubtitle": "choose how {appName} looks.",
   "@settingsThemeSubtitle": {
-    "description": "Settings row subtitle for the theme mode. The app name is a placeholder and must not be translated.",
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row subtitle for the theme mode. The app name is a placeholder and must not be translated.",
     "placeholders": {
       "appName": {
         "type": "String",
@@ -47,57 +265,55 @@
   },
   "settingsThemeLight": "light",
   "@settingsThemeLight": {
-    "description": "Theme mode option that forces the light theme."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTheme mode option that forces the light theme."
   },
   "settingsThemeDark": "dark",
   "@settingsThemeDark": {
-    "description": "Theme mode option that forces the dark theme."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTheme mode option that forces the dark theme."
   },
   "settingsThemeSystem": "system",
   "@settingsThemeSystem": {
-    "description": "Theme mode option that follows the system theme."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTheme mode option that follows the system theme."
   },
   "settingsDynamicColorTitle": "dynamic color",
   "@settingsDynamicColorTitle": {
-    "description": "Settings toggle title for Material You dynamic colors."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings toggle title for Material You dynamic colors."
   },
   "settingsDynamicColorSubtitle": "use wallpaper colors on Android 12 and newer.",
   "@settingsDynamicColorSubtitle": {
-    "description": "Settings toggle subtitle explaining dynamic colors."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings toggle subtitle explaining dynamic colors."
   },
-
   "settingsColorsSection": "colors",
   "@settingsColorsSection": {
-    "description": "Title of the Colors section in Settings."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the Colors section in Settings."
   },
   "settingsCopyFormatTitle": "copy format",
   "@settingsCopyFormatTitle": {
-    "description": "Settings row title for the default color format copied to the clipboard."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row title for the default color format copied to the clipboard."
   },
   "settingsCopyFormatSubtitle": "format used when tapping colors in saved colors and palettes.",
   "@settingsCopyFormatSubtitle": {
-    "description": "Settings row subtitle explaining the copy format option."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row subtitle explaining the copy format option."
   },
   "settingsAutoSaveTitle": "auto-save picked colors",
   "@settingsAutoSaveTitle": {
-    "description": "Settings toggle title for automatically saving picked colors."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings toggle title for automatically saving picked colors."
   },
   "settingsAutoSaveSubtitle": "add every color you pick from an image to saved colors.",
   "@settingsAutoSaveSubtitle": {
-    "description": "Settings toggle subtitle explaining auto-save."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings toggle subtitle explaining auto-save."
   },
-
   "settingsDataSection": "data",
   "@settingsDataSection": {
-    "description": "Title of the Data section in Settings."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the Data section in Settings."
   },
   "settingsSavedColorsTitle": "saved colors",
   "@settingsSavedColorsTitle": {
-    "description": "Settings row title showing saved colors and the clear action."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSettings row title showing saved colors and the clear action."
   },
   "settingsSavedColorsCount": "{count, plural, one{1 color saved on this device.} other{{count} colors saved on this device.}}",
   "@settingsSavedColorsCount": {
-    "description": "Subtitle showing how many colors are saved on this device.",
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSubtitle showing how many colors are saved on this device.",
     "placeholders": {
       "count": {
         "type": "num"
@@ -106,23 +322,22 @@
   },
   "settingsClearSavedColorsTitle": "clear saved colors?",
   "@settingsClearSavedColorsTitle": {
-    "description": "Title of the confirmation dialog before deleting all saved colors."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the confirmation dialog before deleting all saved colors."
   },
   "settingsClearSavedColorsMessage": "all saved colors will be removed from this device.",
   "@settingsClearSavedColorsMessage": {
-    "description": "Body of the confirmation dialog before deleting all saved colors."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nBody of the confirmation dialog before deleting all saved colors."
   },
   "settingsSavedColorsCleared": "saved colors cleared.",
   "@settingsSavedColorsCleared": {
-    "description": "Snackbar shown after all saved colors have been deleted."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nSnackbar shown after all saved colors have been deleted."
   },
-
   "settingsAboutSection": "about",
   "@settingsAboutSection": {
-    "description": "Title of the About section in Settings."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nTitle of the About section in Settings."
   },
   "settingsTagline": "picking colors just got better.",
   "@settingsTagline": {
-    "description": "Short app tagline shown in Settings > About."
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nShort app tagline shown in Settings > About."
   }
 }

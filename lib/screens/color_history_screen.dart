@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 
@@ -40,6 +41,8 @@ class _ColorHistoryScreenState
   }
 
   Future<void> _removeColor(Color color) async {
+    final l10n = AppLocalizations.of(context);
+
     await ColorHistoryService.removeColor(color);
 
     if (!mounted) {
@@ -55,9 +58,9 @@ class _ColorHistoryScreenState
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Color removed from history'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.historyRemoved),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -67,24 +70,24 @@ class _ColorHistoryScreenState
       return;
     }
 
+    final l10n = AppLocalizations.of(context);
+
     final shouldClear = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('clear color history?'),
-          content: const Text(
-            'all saved colors will be removed from your history.',
-          ),
+          title: Text(l10n.historyClearTitle),
+          content: Text(l10n.historyClearMessage),
           actions: [
             TextButton(
               onPressed: () =>
                   Navigator.of(context).pop(false),
-              child: const Text('cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () =>
                   Navigator.of(context).pop(true),
-              child: const Text('clear'),
+              child: Text(l10n.commonClear),
             ),
           ],
         );
@@ -106,14 +109,15 @@ class _ColorHistoryScreenState
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('color history cleared.'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.historyCleared),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   Future<void> _copyColor(Color color) async {
+    final l10n = AppLocalizations.of(context);
     final value =
         SettingsService.instance.formatColor(color);
 
@@ -127,7 +131,7 @@ class _ColorHistoryScreenState
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$value copied.'),
+        content: Text(l10n.commonValueCopied(value)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -179,7 +183,8 @@ class _ColorHistoryScreenState
                     ),
                   ),
                   IconButton(
-                    tooltip: 'remove color',
+                    tooltip: AppLocalizations.of(context)
+                        .commonRemoveColor,
                     visualDensity:
                         VisualDensity.compact,
                     onPressed: () =>
@@ -200,6 +205,7 @@ class _ColorHistoryScreenState
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     return Center(
       child: Padding(
@@ -215,13 +221,13 @@ class _ColorHistoryScreenState
             ),
             const SizedBox(height: 20),
             Text(
-              'No saved colors yet',
+              l10n.historyEmptyTitle,
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'save colors from the color picker and they will appear here.',
+              l10n.historyEmptyMessage,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -237,6 +243,7 @@ class _ColorHistoryScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       children: [
@@ -252,11 +259,12 @@ class _ColorHistoryScreenState
               Expanded(
                 child: Text(
                   _isLoading
-                      ? 'loading saved colors...'
+                      ? l10n.historyLoading
                       : _savedColors.isEmpty
-                          ? 'no saved colors'
-                          : '${_savedColors.length} saved '
-                              '${_savedColors.length == 1 ? 'color' : 'colors'}',
+                          ? l10n.historyNoColors
+                          : l10n.historyCount(
+                              _savedColors.length,
+                            ),
                   style: theme.textTheme.titleMedium,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -269,7 +277,7 @@ class _ColorHistoryScreenState
                   icon: const Icon(
                     Icons.delete_sweep_outlined,
                   ),
-                  label: const Text('clear'),
+                  label: Text(l10n.commonClear),
                 ),
             ],
           ),

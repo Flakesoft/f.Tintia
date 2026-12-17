@@ -1,0 +1,2 @@
+# Keep localization source files in LF line endings (Weblate writes LF).
+*.arb text eol=lf

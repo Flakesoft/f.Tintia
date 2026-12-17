@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../layout/desktop_home_layout.dart';
 import '../layout/layout_breakpoints.dart';
 import '../layout/mobile_home_layout.dart';
@@ -227,14 +228,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  String get _pageTitle {
+  String _pageTitle(AppLocalizations l10n) {
     switch (_selectedIndex) {
       case 1:
-        return 'saved colors';
+        return l10n.navSavedColors;
       case 2:
-        return 'color palette';
+        return l10n.navColorPalette;
       case 3:
-        return 'settings';
+        return l10n.navSettings;
       default:
         return 'f.Tintia';
     }
@@ -308,6 +309,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return LayoutBuilder(
       builder: (
         context,
@@ -337,7 +340,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Scaffold(
             key: _scaffoldKey,
             appBar: AppBar(
-              title: Text(_pageTitle),
+              title: Text(_pageTitle(l10n)),
               centerTitle: true,
               leading: isMobile
                   ? Builder(
@@ -346,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(
                             Icons.menu,
                           ),
-                          tooltip: 'Open menu',
+                          tooltip: l10n.commonOpenMenu,
                           onPressed: () {
                             Scaffold.of(context)
                                 .openDrawer();

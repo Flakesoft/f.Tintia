@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/color_format.dart';
 import '../models/image_state.dart';
 import '../services/settings_service.dart';
@@ -27,13 +28,13 @@ class DesktopColorPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
 
     if (imageState == null) {
       return _buildEmptyState(
         context,
         icon: Icons.palette_outlined,
-        message:
-            'select image to show color data',
+        message: l10n.paletteSelectImageHint,
       );
     }
 
@@ -47,7 +48,7 @@ class DesktopColorPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'image palette',
+                  l10n.paletteTitle,
                   style:
                       theme.textTheme.titleMedium,
                 ),
@@ -55,7 +56,7 @@ class DesktopColorPanel extends StatelessWidget {
               if (palette.isNotEmpty)
                 TextButton(
                   onPressed: onOpenPalette,
-                  child: const Text('view all'),
+                  child: Text(l10n.commonViewAll),
                 ),
             ],
           ),
@@ -70,7 +71,7 @@ class DesktopColorPanel extends StatelessWidget {
             _buildSelectionHint(context)
           else ...[
             Text(
-              'selected color',
+              l10n.paletteSelectedColorTitle,
               style:
                   theme.textTheme.titleMedium,
             ),
@@ -135,7 +136,8 @@ class DesktopColorPanel extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            'no dominant colors found',
+            AppLocalizations.of(context)
+                .paletteNoDominantColors,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(
@@ -205,7 +207,10 @@ class DesktopColorPanel extends StatelessWidget {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$value copied.'),
+        content: Text(
+          AppLocalizations.of(context)
+              .commonValueCopied(value),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -233,7 +238,8 @@ class DesktopColorPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'click anywhere on the image to pick a color',
+            AppLocalizations.of(context)
+                .paletteClickToPick,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium
                 ?.copyWith(

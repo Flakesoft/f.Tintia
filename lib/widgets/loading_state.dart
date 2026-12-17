@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
+
 class LoadingState extends StatelessWidget {
   const LoadingState({
     super.key,
@@ -23,7 +25,7 @@ class LoadingState extends StatelessWidget {
         ),
 
         Text(
-          'Loading image...',
+          AppLocalizations.of(context).loadingImage,
           style: Theme.of(context)
               .textTheme
               .titleMedium,
