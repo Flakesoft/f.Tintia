@@ -32,7 +32,7 @@ class FTintraApp extends StatelessWidget {
           builder: (context, child) {
             final useDynamicColor =
                 settings.useDynamicColor;
-            final supportedLocales =
+            const supportedLocales =
                 AppLocalizations.supportedLocales;
             final locale = supportedLocales.contains(
               settings.locale,

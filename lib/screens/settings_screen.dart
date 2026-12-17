@@ -152,7 +152,7 @@ class _SettingsScreenState
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
     final l10n = AppLocalizations.of(context);
-    final supportedLocales =
+    const supportedLocales =
         AppLocalizations.supportedLocales;
     final currentLocale = supportedLocales.contains(
       settings.locale,
@@ -220,7 +220,7 @@ class _SettingsScreenState
                   children: [
                     ListTile(
                       contentPadding:
-                          EdgeInsets.all(0),
+                          const EdgeInsets.all(0),
                       leading: const Icon(
                         Icons.brightness_6_outlined,
                       ),
