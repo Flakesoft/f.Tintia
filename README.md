@@ -23,7 +23,23 @@ Built with Flutter and designed with Material 3.
 
 ## Screenshots
 
-<img width="300" alt="Screenshot_2026-07-25-17-41-50-407_com flakesoft tintra" src="https://github.com/user-attachments/assets/4c47f69a-b87c-46a6-bb67-f65bcb8b09fc" /> <img width="300" alt="Screenshot_2026-07-25-17-42-05-673_com flakesoft tintra" src="https://github.com/user-attachments/assets/bbb8ffed-4a83-4252-b296-17f35120b406" /> <img width="300" alt="Screenshot_2026-07-25-17-43-06-419_com flakesoft tintra" src="https://github.com/user-attachments/assets/2959f49a-16f8-46f3-9518-9eef39cf043e" /> <img width="300" alt="Screenshot_2026-07-25-17-43-08-088_com flakesoft tintra" src="https://github.com/user-attachments/assets/b7d8c7c1-c36f-49ab-93aa-5816fba2b787" /> <img width="300" alt="Screenshot_2026-07-25-17-43-09-840_com flakesoft tintra" src="https://github.com/user-attachments/assets/c0c8e906-2201-49c2-81d3-15f09718680b" /> <img width="300" alt="Screenshot_2026-07-25-17-43-12-342_com flakesoft tintra" src="https://github.com/user-attachments/assets/a5d11bb0-96fd-4905-8774-addec80e206d" />
+<details>
+  <summary>Tap or click here for mobile screenshots</summary>
+  <img width="250" alt="Snimak ekrana 2026-12-18 202847" src="https://github.com/user-attachments/assets/e13e78b6-4bf5-4682-9b03-7bc8baafd3ff" />
+  <img width="250" alt="Snimak ekrana 2026-12-18 203043" src="https://github.com/user-attachments/assets/32587b15-fe02-416a-8dc2-69dd864f61c7" />
+  <img width="250" alt="Snimak ekrana 2026-12-18 203100" src="https://github.com/user-attachments/assets/3e0cbf94-0214-438a-b870-fe14aa2b2c4b" />
+  <img width="250" alt="Snimak ekrana 2026-12-18 203815" src="https://github.com/user-attachments/assets/3b8dc8ee-66a3-4a67-8cfb-0e657331d619" />
+  
+</details>
+
+<details>
+  <summary>Tap or click here for desktop screenshots</summary>
+  
+  <img width="900" alt="Snimak ekrana 2026-12-18 203755" src="https://github.com/user-attachments/assets/4eb9faaf-9f84-4333-abac-530d38be254f" />
+  <img width="900" alt="Snimak ekrana 2026-12-18 203734" src="https://github.com/user-attachments/assets/61e01b8c-f958-4761-a63a-29bb88e22a50" />
+  <img width="900" alt="Snimak ekrana 2026-12-18 203713" src="https://github.com/user-attachments/assets/c183711c-b5ea-4ec8-98a6-d42734ac0989" />
+
+</details>
 
 ## Download
 
@@ -39,10 +55,7 @@ See the LICENSE file for details.
 
 ## Built with
 
-- Flutter
-- Material 3
-- image
-- image_picker
+Flutter and Material You 3.
 
 ## Roadmap
 
