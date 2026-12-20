@@ -143,7 +143,9 @@ class _ColorPaletteScreenState
         content: Text(
           added == 0
               ? l10n.paletteAllSaved
-              : l10n.paletteSavedCount(added),
+              : added == 1
+                  ? l10n.paletteSavedCountOne
+                  : l10n.paletteSavedCountMany(added),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -409,9 +411,11 @@ class _ColorPaletteScreenState
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            l10n.paletteSummary(
-                              widget.palette.length,
-                            ),
+                            widget.palette.length == 1
+                                ? l10n.paletteSummaryOne
+                                : l10n.paletteSummaryMany(
+                                    widget.palette.length,
+                                  ),
                             style: theme
                                 .textTheme.bodyMedium
                                 ?.copyWith(

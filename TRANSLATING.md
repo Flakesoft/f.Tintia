@@ -10,7 +10,7 @@ f.Tintia uses Flutter's `gen_l10n` with ARB files. All app strings live in `lib/
   - the license name: `GNU GPL v3.0`
   - proper nouns such as `Android`
   - color format acronyms: `HEX`, `RGB`, `HSV`, `HSL`
-- Keep placeholders such as `{value}`, `{label}`, `{count}`, `{appName}` and ICU plural/select syntax exactly as they appear in the source.
+- Keep placeholders such as `{value}`, `{label}`, `{count}`, `{appName}` exactly as they appear in the source.
 - Do not translate: the app name `f.Tintia`, format labels `HEX`/`RGB`/`HSV`/`HSL`, and the legal line `(c) Flakesoft 2026 • GNU GPL v3.0`. These are intentionally kept out of the ARB files (or passed as placeholders).
 - Every string's description in `app_en.arb` starts with this warning so it is shown in Weblate next to the string.
 
@@ -58,10 +58,6 @@ Recommended settings:
 
 - Source file: `lib/l10n/app_en.arb` (English, contains `@key` metadata with descriptions and placeholders).
 - Translation files: `lib/l10n/app_<locale>.arb` (for example `app_de.arb`, `app_hr.arb`), UTF-8, LF line endings (see `.gitattributes`).
-- Plurals use ICU MessageFormat, for example:
-
-  ```json
-  "{count, plural, one{1 color saved on this device.} other{{count} colors saved on this device.}}"
-  ```
+- Strings with counts have separate singular and plural keys (`...One` and `...Many`) instead of ICU plural syntax, so each string is plain text with optional `{count}` placeholders where needed.
 
 - Generated Dart files (`lib/l10n/app_localizations*.dart`) are ignored by git and created by `flutter gen-l10n`.

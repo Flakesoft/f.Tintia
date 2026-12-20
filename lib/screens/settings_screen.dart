@@ -362,9 +362,13 @@ class _SettingsScreenState
                       subtitle: Text(
                         _isLoadingCount
                             ? l10n.commonLoading
-                            : l10n.settingsSavedColorsCount(
-                                _savedColorCount,
-                              ),
+                            : _savedColorCount == 1
+                                ? l10n
+                                    .settingsSavedColorsCountOne
+                                : l10n
+                                    .settingsSavedColorsCountMany(
+                                    _savedColorCount,
+                                  ),
                       ),
                       trailing: TextButton(
                         onPressed:

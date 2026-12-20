@@ -262,9 +262,11 @@ class _ColorHistoryScreenState
                       ? l10n.historyLoading
                       : _savedColors.isEmpty
                           ? l10n.historyNoColors
-                          : l10n.historyCount(
-                              _savedColors.length,
-                            ),
+                          : _savedColors.length == 1
+                              ? l10n.historyCountOne
+                              : l10n.historyCountMany(
+                                  _savedColors.length,
+                                ),
                   style: theme.textTheme.titleMedium,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
