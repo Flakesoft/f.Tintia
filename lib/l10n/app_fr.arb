@@ -103,7 +103,7 @@
     "@navSettings": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label and page title for the settings screen."
     },
-    "homeTapColorHint": "Appuyez sur n'importe quelle couleur de l'image pour en savoir plus.",
+    "homeTapColorHint": "appuyez sur n'importe quelle couleur de l'image pour en savoir plus.",
     "@homeTapColorHint": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint shown under the image before a color has been picked."
     },
@@ -173,7 +173,7 @@
     "@paletteSummaryOne": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSummary above the palette grid when exactly one color was found."
     },
-    "paletteSummaryMany": "{count} couleurs dominantes ont été détectées dans cette image. Appuyez sur une couleur pour la copier.",
+    "paletteSummaryMany": "{count} couleurs dominantes ont été détectées dans cette image. appuyez sur une couleur pour la copier.",
     "@paletteSummaryMany": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSummary above the palette grid when multiple colors were found.",
         "placeholders": {
