@@ -218,5 +218,141 @@
     "historyEmptyTitle": "aucune couleur enregistrée pour l'instant",
     "@historyEmptyTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the empty state on the saved colors screen."
+    },
+    "historyEmptyMessage": "enregistrez les couleurs à partir du sélecteur de couleurs et elles apparaîtront ici.",
+    "@historyEmptyMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage of the empty state on the saved colors screen."
+    },
+    "historyLoading": "chargement des couleurs enregistrées...",
+    "@historyLoading": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text shown while saved colors are loading."
+    },
+    "historyNoColors": "aucune couleur enregistrée",
+    "@historyNoColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text shown when no colors have been saved yet."
+    },
+    "historyCountOne": "1 couleur enregistrée",
+    "@historyCountOne": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text when exactly one color is saved."
+    },
+    "historyCountMany": "{count} couleurs sauvegardées",
+    "@historyCountMany": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text when multiple colors are saved.",
+        "placeholders": {
+            "count": {
+                "type": "num"
+            }
+        }
+    },
+    "settingsLanguageSection": "langue",
+    "@settingsLanguageSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Language section in Settings."
+    },
+    "settingsLanguageTitle": "langue de l'application",
+    "@settingsLanguageTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for choosing the app language."
+    },
+    "settingsLanguageSubtitle": "choisissez la langue de l'application.",
+    "@settingsLanguageSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle explaining the app language option."
+    },
+    "settingsAppearanceSection": "apparence",
+    "@settingsAppearanceSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Appearance section in Settings."
+    },
+    "settingsThemeTitle": "thème",
+    "@settingsThemeTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for the app theme mode."
+    },
+    "settingsThemeSubtitle": "choisissez l'apparence de {appName}.",
+    "@settingsThemeSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle for the theme mode. The app name is a placeholder and must not be translated.",
+        "placeholders": {
+            "appName": {
+                "type": "String",
+                "example": "f.Tintia"
+            }
+        }
+    },
+    "settingsThemeLight": "lumière",
+    "@settingsThemeLight": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTheme mode option that forces the light theme."
+    },
+    "settingsThemeDark": "sombre",
+    "@settingsThemeDark": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTheme mode option that forces the dark theme."
+    },
+    "settingsThemeSystem": "système",
+    "@settingsThemeSystem": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTheme mode option that follows the system theme."
+    },
+    "settingsDynamicColorTitle": "couleur dynamique",
+    "@settingsDynamicColorTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."
+    },
+    "settingsDynamicColorSubtitle": "utilisez les couleurs de fond d'écran sur Android 12 et les versions plus récentes.",
+    "@settingsDynamicColorSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle subtitle explaining dynamic colors."
+    },
+    "settingsColorsSection": "couleurs",
+    "@settingsColorsSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Colors section in Settings."
+    },
+    "settingsCopyFormatTitle": "copier le format",
+    "@settingsCopyFormatTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for the default color format copied to the clipboard."
+    },
+    "settingsCopyFormatSubtitle": "format utilisé lorsque vous sélectionnez des couleurs dans les couleurs enregistrées et les palettes.",
+    "@settingsCopyFormatSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle explaining the copy format option."
+    },
+    "settingsAutoSaveTitle": "enregistrement automatique des couleurs sélectionnées",
+    "@settingsAutoSaveTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for automatically saving picked colors."
+    },
+    "settingsAutoSaveSubtitle": "ajoutez toutes les couleurs que vous sélectionnez dans une image à vos couleurs enregistrées.",
+    "@settingsAutoSaveSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle subtitle explaining auto-save."
+    },
+    "settingsDataSection": "données",
+    "@settingsDataSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Data section in Settings."
+    },
+    "settingsSavedColorsTitle": "couleurs enregistrées",
+    "@settingsSavedColorsTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title showing saved colors and the clear action."
+    },
+    "settingsSavedColorsCountOne": "1 couleur enregistrée sur cet appareil.",
+    "@settingsSavedColorsCountOne": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSubtitle in Settings when exactly one color is saved on this device."
+    },
+    "settingsSavedColorsCountMany": "{count} couleurs enregistrées sur cet appareil.",
+    "@settingsSavedColorsCountMany": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSubtitle in Settings when multiple colors are saved on this device.",
+        "placeholders": {
+            "count": {
+                "type": "num"
+            }
+        }
+    },
+    "settingsClearSavedColorsTitle": "effacer les couleurs enregistrées ?",
+    "@settingsClearSavedColorsTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the confirmation dialog before deleting all saved colors."
+    },
+    "settingsClearSavedColorsMessage": "toutes les couleurs enregistrées seront supprimées de cet appareil.",
+    "@settingsClearSavedColorsMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nBody of the confirmation dialog before deleting all saved colors."
+    },
+    "settingsSavedColorsCleared": "les couleurs enregistrées ont été effacées.",
+    "@settingsSavedColorsCleared": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after all saved colors have been deleted."
+    },
+    "settingsAboutSection": "à propos",
+    "@settingsAboutSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the About section in Settings."
+    },
+    "settingsTagline": "le choix des couleurs est désormais encore plus facile.",
+    "@settingsTagline": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nShort app tagline shown in Settings > About."
     }
 }
