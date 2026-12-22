@@ -1,1 +1,358 @@
-{}
+{
+    "commonCancel": "zrušiť",
+    "@commonCancel": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nGeneric cancel button label used in confirmation dialogs."
+    },
+    "commonClear": "vyčistiť",
+    "@commonClear": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nGeneric clear button label used in confirmation dialogs and destructive actions."
+    },
+    "commonLoading": "načítava sa…",
+    "@commonLoading": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nPlaceholder text shown while data is being loaded."
+    },
+    "commonSelectImage": "vyberte obrázok",
+    "@commonSelectImage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton label for opening the image picker."
+    },
+    "commonPickAnotherImage": "vyberte iný obrázok",
+    "@commonPickAnotherImage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton label for replacing the currently open image with a new one."
+    },
+    "commonViewAll": "zobraziť všetko",
+    "@commonViewAll": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton label that opens the full color palette screen."
+    },
+    "commonGoToHome": "prejsť domov",
+    "@commonGoToHome": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton label that navigates back to the home screen."
+    },
+    "commonSaveColor": "uložiť farbu",
+    "@commonSaveColor": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton and tooltip label for adding a color to saved colors."
+    },
+    "commonSavedColor": "uložená farba",
+    "@commonSavedColor": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton label shown when the selected color is already saved."
+    },
+    "commonRemoveSavedColor": "odstrániť uloženú farbu",
+    "@commonRemoveSavedColor": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton and tooltip label for removing a color from saved colors."
+    },
+    "commonRemoveColor": "odstrániť farbu",
+    "@commonRemoveColor": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTooltip for the delete icon on a saved color."
+    },
+    "commonColorSaved": "farba bola uložená",
+    "@commonColorSaved": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after a color is added to saved colors."
+    },
+    "commonColorRemoved": "farba bola odstránená",
+    "@commonColorRemoved": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after a color is removed from saved colors."
+    },
+    "commonColorRemovedFromSaved": "farba bola odstránená z uložených farieb",
+    "@commonColorRemovedFromSaved": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after a palette color is removed from saved colors."
+    },
+    "commonValueCopied": "skopírované {value}.",
+    "@commonValueCopied": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after copying a color value to the clipboard.",
+        "placeholders": {
+            "value": {
+                "type": "String",
+                "example": "#FF5733"
+            }
+        }
+    },
+    "commonFormatCopied": "skopírované {label}",
+    "@commonFormatCopied": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after copying a color format value. The label is a format name such as HEX, RGB, HSV or HSL and must not be translated.",
+        "placeholders": {
+            "label": {
+                "type": "String",
+                "example": "HEX"
+            }
+        }
+    },
+    "commonOpenMenu": "otvoriť ponuku",
+    "@commonOpenMenu": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nAccessibility tooltip for the navigation menu button."
+    },
+    "commonRebuildPalette": "obnoviť paletu",
+    "@commonRebuildPalette": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton and tooltip label for regenerating the color palette from the current image."
+    },
+    "commonSaveAllColors": "uložiť všetky farby",
+    "@commonSaveAllColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton label for saving every color in the palette to saved colors."
+    },
+    "navHome": "domov",
+    "@navHome": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label for the home screen."
+    },
+    "navSavedColors": "uložené farby",
+    "@navSavedColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label and page title for the saved colors screen."
+    },
+    "navColorPalette": "paleta farieb",
+    "@navColorPalette": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label and page title for the color palette screen."
+    },
+    "navSettings": "nastavenia",
+    "@navSettings": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label and page title for the settings screen."
+    },
+    "homeTapColorHint": "pre viac informácií klepnite na ľubovoľnú farbu na obrázku.",
+    "@homeTapColorHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint shown under the image before a color has been picked."
+    },
+    "paletteTitle": "paleta obrázka",
+    "@paletteTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the palette section and the palette screen."
+    },
+    "paletteNoDominantColors": "nenašli sa žiadne dominantné farby",
+    "@paletteNoDominantColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage shown when no dominant colors could be extracted from the image."
+    },
+    "paletteSelectedColorTitle": "vybraná farba",
+    "@paletteSelectedColorTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle above the details of the color picked from the image."
+    },
+    "paletteSelectImageHint": "pre zobrazenie údajov o farbe vyberte obrázok",
+    "@paletteSelectImageHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage shown in the desktop side panel before an image is opened."
+    },
+    "paletteClickToPick": "pre výber farby klepnite kdekoľvek na obrázku",
+    "@paletteClickToPick": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint shown in the desktop side panel before a color is picked."
+    },
+    "paletteSwipeHint": "potiahnite prstom pre zobrazenie formátov • klepnutím na hodnotu ju skopírujete",
+    "@paletteSwipeHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint below the color format carousel."
+    },
+    "paletteZoomHint": "priblížiť roztiahnutím prstov alebo použiť myš • pohyb dvoma prstami",
+    "@paletteZoomHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint below the image explaining zoom and pan gestures."
+    },
+    "paletteEmptyPickImage": "začnite výberom obrázka.",
+    "@paletteEmptyPickImage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage shown on the home screen before an image is opened."
+    },
+    "loadingImage": "načítava sa obrázok…",
+    "@loadingImage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage shown while an image is being loaded on the home screen."
+    },
+    "paletteBuilding": "zostavuje sa paleta…",
+    "@paletteBuilding": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage shown on the palette screen while colors are being extracted."
+    },
+    "paletteNoImageTitle": "nie je vybratý žiadny obrázok",
+    "@paletteNoImageTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the empty state on the palette screen when no image is open."
+    },
+    "paletteNoImageMessage": "otvorte obrázok a {appName} z neho vytvorí farebnú paletu.",
+    "@paletteNoImageMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage of the empty state on the palette screen. The app name is a placeholder and must not be translated.",
+        "placeholders": {
+            "appName": {
+                "type": "String",
+                "example": "f.Tintia"
+            }
+        }
+    },
+    "paletteNoColorsTitle": "nenašli sa žiadne farby",
+    "@paletteNoColorsTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the empty state on the palette screen when no colors were found."
+    },
+    "paletteNoColorsMessage": "na tomto obrázku sa nám nepodarilo nájsť použiteľnú paletu. skúste iný obrázok alebo paletu vytvorte nanovo.",
+    "@paletteNoColorsMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage of the empty state on the palette screen when no colors were found."
+    },
+    "paletteSummaryOne": "na tomto obrázku sa nachádza 1 dominantná farba. klepnutím na farbu ju skopírujete.",
+    "@paletteSummaryOne": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSummary above the palette grid when exactly one color was found."
+    },
+    "paletteSummaryMany": "na tomto obrázku sa nachádzajú dominantné farby ({count}). klepnutím na farbu ju skopírujete.",
+    "@paletteSummaryMany": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSummary above the palette grid when multiple colors were found.",
+        "placeholders": {
+            "count": {
+                "type": "num"
+            }
+        }
+    },
+    "paletteAllSaved": "všetky farby palety sú už uložené",
+    "@paletteAllSaved": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown when every palette color is already in saved colors."
+    },
+    "paletteSavedCountOne": "uložená 1 farba",
+    "@paletteSavedCountOne": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after saving palette colors when exactly one color was saved."
+    },
+    "paletteSavedCountMany": "uložené farby ({count})",
+    "@paletteSavedCountMany": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after saving palette colors when multiple colors were saved.",
+        "placeholders": {
+            "count": {
+                "type": "num"
+            }
+        }
+    },
+    "historyRemoved": "farba bola odstránená z histórie",
+    "@historyRemoved": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after removing a color from the saved colors history."
+    },
+    "historyClearTitle": "vymazať históriu farieb?",
+    "@historyClearTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the confirmation dialog before clearing the saved colors history."
+    },
+    "historyClearMessage": "všetky uložené farby budú odstránené z histórie.",
+    "@historyClearMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nBody of the confirmation dialog before clearing the saved colors history."
+    },
+    "historyCleared": "história farieb bola vymazaná.",
+    "@historyCleared": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after clearing the saved colors history."
+    },
+    "historyEmptyTitle": "zatiaľ žiadne uložené farby",
+    "@historyEmptyTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the empty state on the saved colors screen."
+    },
+    "historyEmptyMessage": "uložte farby z výberu farieb a zobrazia sa tu.",
+    "@historyEmptyMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage of the empty state on the saved colors screen."
+    },
+    "historyLoading": "načítavajú sa uložené farby…",
+    "@historyLoading": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text shown while saved colors are loading."
+    },
+    "historyNoColors": "žiadne uložené farby",
+    "@historyNoColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text shown when no colors have been saved yet."
+    },
+    "historyCountOne": "1 uložená farba",
+    "@historyCountOne": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text when exactly one color is saved."
+    },
+    "historyCountMany": "uložené farby ({count})",
+    "@historyCountMany": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHeader text when multiple colors are saved.",
+        "placeholders": {
+            "count": {
+                "type": "num"
+            }
+        }
+    },
+    "settingsLanguageSection": "jazyk",
+    "@settingsLanguageSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Language section in Settings."
+    },
+    "settingsLanguageTitle": "jazyk aplikácie",
+    "@settingsLanguageTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for choosing the app language."
+    },
+    "settingsLanguageSubtitle": "vyberte jazyk používaný v aplikácii.",
+    "@settingsLanguageSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle explaining the app language option."
+    },
+    "settingsAppearanceSection": "vzhľad",
+    "@settingsAppearanceSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Appearance section in Settings."
+    },
+    "settingsThemeTitle": "motív",
+    "@settingsThemeTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for the app theme mode."
+    },
+    "settingsThemeSubtitle": "vyberte si, ako bude 1{appName} vyzerať.",
+    "@settingsThemeSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle for the theme mode. The app name is a placeholder and must not be translated.",
+        "placeholders": {
+            "appName": {
+                "type": "String",
+                "example": "f.Tintia"
+            }
+        }
+    },
+    "settingsThemeLight": "svetlý",
+    "@settingsThemeLight": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTheme mode option that forces the light theme."
+    },
+    "settingsThemeDark": "tmavý",
+    "@settingsThemeDark": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTheme mode option that forces the dark theme."
+    },
+    "settingsThemeSystem": "podľa systému",
+    "@settingsThemeSystem": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTheme mode option that follows the system theme."
+    },
+    "settingsDynamicColorTitle": "dynamická farba",
+    "@settingsDynamicColorTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."
+    },
+    "settingsDynamicColorSubtitle": "použiť farby tapety v Androide 12 a novšom.",
+    "@settingsDynamicColorSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle subtitle explaining dynamic colors."
+    },
+    "settingsColorsSection": "farby",
+    "@settingsColorsSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Colors section in Settings."
+    },
+    "settingsCopyFormatTitle": "kopírovať formát",
+    "@settingsCopyFormatTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for the default color format copied to the clipboard."
+    },
+    "settingsCopyFormatSubtitle": "formát používaný pri výbere farieb v uloženej palete a farbách.",
+    "@settingsCopyFormatSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle explaining the copy format option."
+    },
+    "settingsAutoSaveTitle": "automaticky uložiť vybrané farby",
+    "@settingsAutoSaveTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for automatically saving picked colors."
+    },
+    "settingsAutoSaveSubtitle": "pridať každú farbu vybratú z obrázka, do uložených farieb.",
+    "@settingsAutoSaveSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle subtitle explaining auto-save."
+    },
+    "settingsDataSection": "údaje",
+    "@settingsDataSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the Data section in Settings."
+    },
+    "settingsSavedColorsTitle": "uložené farby",
+    "@settingsSavedColorsTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title showing saved colors and the clear action."
+    },
+    "settingsSavedColorsCountOne": "v tomto zariadení bola uložená 1 farba.",
+    "@settingsSavedColorsCountOne": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSubtitle in Settings when exactly one color is saved on this device."
+    },
+    "settingsSavedColorsCountMany": "v tomto zariadení boli uložené farby ({count}).",
+    "@settingsSavedColorsCountMany": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSubtitle in Settings when multiple colors are saved on this device.",
+        "placeholders": {
+            "count": {
+                "type": "num"
+            }
+        }
+    },
+    "settingsClearSavedColorsTitle": "vymazať uložené farby?",
+    "@settingsClearSavedColorsTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the confirmation dialog before deleting all saved colors."
+    },
+    "settingsClearSavedColorsMessage": "všetky uložené farby budú z tohto zariadenia odstránené.",
+    "@settingsClearSavedColorsMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nBody of the confirmation dialog before deleting all saved colors."
+    },
+    "settingsSavedColorsCleared": "uložené farby boli vymazané.",
+    "@settingsSavedColorsCleared": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar shown after all saved colors have been deleted."
+    },
+    "settingsAboutSection": "o aplikácii",
+    "@settingsAboutSection": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the About section in Settings."
+    },
+    "settingsTagline": "výber farieb je teraz ešte lepší.",
+    "@settingsTagline": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nShort app tagline shown in Settings > About."
+    }
+}
