@@ -492,7 +492,6 @@ class _MetroToggle extends StatelessWidget {
   final bool value;
 
   const _MetroToggle({
-    super.key,
     required this.value,
   });
 

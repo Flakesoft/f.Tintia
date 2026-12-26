@@ -413,7 +413,7 @@ class MetroTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
-          shape: WidgetStatePropertyAll<OutlinedBorder>(square),
+          shape: const WidgetStatePropertyAll<OutlinedBorder>(square),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
             EdgeInsets.all(8),
           ),
@@ -469,13 +469,13 @@ class MetroTheme {
         ),
         textStyle: textTheme.bodyMedium?.copyWith(color: ink),
       ),
-      tooltipTheme: TooltipThemeData(
-        decoration: const BoxDecoration(
+      tooltipTheme: const TooltipThemeData(
+        decoration: BoxDecoration(
           color: MetroColors.chrome,
           borderRadius: BorderRadius.zero,
         ),
-        textStyle: const TextStyle(color: Colors.white, fontSize: 12),
-        waitDuration: const Duration(milliseconds: 400),
+        textStyle: TextStyle(color: Colors.white, fontSize: 12),
+        waitDuration: Duration(milliseconds: 400),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thickness: const WidgetStatePropertyAll<double>(8),
