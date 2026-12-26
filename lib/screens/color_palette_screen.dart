@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
+import '../theme/metro_theme.dart';
 
 class ColorPaletteScreen extends StatefulWidget {
   final ImageState? imageState;
@@ -175,36 +176,42 @@ class _ColorPaletteScreenState
 
   Widget _buildPaletteTile(Color color) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
     final value =
         SettingsService.instance.formatColor(color);
     final isSaved =
         _savedColors.contains(color.toARGB32());
+    final inkOnColor = MetroColors.inkOn(color);
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      elevation: 0,
-      color: scheme.surfaceContainerLow,
+    return Container(
+      decoration: BoxDecoration(
+        color: metro.canvas,
+        border: Border.all(color: metro.divider),
+      ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           AspectRatio(
             aspectRatio: 1.35,
-            child: InkWell(
-              onTap: () => _copyColor(color),
-              child: Container(
-                color: color,
+            child: Material(
+              color: color,
+              child: InkWell(
+                onTap: () => _copyColor(color),
+                hoverColor: inkOnColor.withValues(alpha: 0.10),
+                highlightColor: inkOnColor.withValues(alpha: 0.16),
+                splashFactory: NoSplash.splashFactory,
+                child: const SizedBox.expand(),
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               10,
-              6,
+              4,
               2,
-              6,
+              4,
             ),
             child: Row(
               children: [
@@ -213,11 +220,13 @@ class _ColorPaletteScreenState
                     message: value,
                     child: Text(
                       value,
-                      style:
-                          theme.textTheme.labelMedium,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: metro.ink,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
                       maxLines: 1,
-                      overflow:
-                          TextOverflow.ellipsis,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
@@ -225,15 +234,28 @@ class _ColorPaletteScreenState
                   tooltip: isSaved
                       ? l10n.commonRemoveSavedColor
                       : l10n.commonSaveColor,
-                  visualDensity:
-                      VisualDensity.compact,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.all(6),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  style: IconButton.styleFrom(
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () =>
                       _toggleSavedColor(color),
                   icon: Icon(
                     isSaved
                         ? Icons.bookmark
                         : Icons.bookmark_border,
-                    size: 20,
+                    size: 18,
+                    color: isSaved
+                        ? metro.accent
+                        : metro.inkSecondary,
                   ),
                 ),
               ],
@@ -252,34 +274,35 @@ class _ColorPaletteScreenState
     required List<Widget> actions,
   }) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final metro = MetroColors.of(context);
 
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: 460),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
-                size: 64,
-                color: scheme.onSurfaceVariant,
+                size: 56,
+                color: metro.inkSecondary,
               ),
               const SizedBox(height: 20),
               Text(
                 title,
-                style: theme.textTheme.titleLarge,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w300,
+                  color: metro.ink,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 message,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: metro.inkSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -302,16 +325,22 @@ class _ColorPaletteScreenState
     required String message,
   }) {
     final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
 
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
+          CircularProgressIndicator(
+            color: metro.accent,
+          ),
           const SizedBox(height: 20),
           Text(
             message,
-            style: theme.textTheme.titleMedium,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w400,
+              color: metro.ink,
+            ),
           ),
         ],
       ),
@@ -321,6 +350,7 @@ class _ColorPaletteScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
     if (widget.isLoadingImage) {
@@ -385,19 +415,17 @@ class _ColorPaletteScreenState
     }
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
       children: [
         Center(
           child: ConstrainedBox(
             constraints:
                 const BoxConstraints(maxWidth: 1200),
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Column(
@@ -406,8 +434,10 @@ class _ColorPaletteScreenState
                         children: [
                           Text(
                             l10n.paletteTitle,
-                            style: theme
-                                .textTheme.titleLarge,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w300,
+                              color: metro.ink,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -416,11 +446,8 @@ class _ColorPaletteScreenState
                                 : l10n.paletteSummaryMany(
                                     widget.palette.length,
                                   ),
-                            style: theme
-                                .textTheme.bodyMedium
-                                ?.copyWith(
-                              color: theme.colorScheme
-                                  .onSurfaceVariant,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: metro.inkSecondary,
                             ),
                           ),
                         ],
@@ -428,19 +455,18 @@ class _ColorPaletteScreenState
                     ),
                     IconButton(
                       tooltip: l10n.commonRebuildPalette,
-                      onPressed:
-                          widget.onRefreshPalette,
-                      icon: const Icon(
+                      onPressed: widget.onRefreshPalette,
+                      icon: Icon(
                         Icons.refresh,
+                        color: metro.inkSecondary,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final width =
-                        constraints.maxWidth;
+                    final width = constraints.maxWidth;
 
                     int columns;
 
@@ -456,11 +482,9 @@ class _ColorPaletteScreenState
                       columns = 2;
                     }
 
-                    const spacing = 16.0;
+                    const spacing = 8.0;
                     final itemWidth =
-                        (width -
-                                spacing *
-                                    (columns - 1)) /
+                        (width - spacing * (columns - 1)) /
                             columns;
 
                     return Wrap(

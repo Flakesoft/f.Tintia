@@ -14,6 +14,7 @@ import '../services/image_processing_service.dart';
 import '../services/palette_service.dart';
 import '../services/settings_service.dart';
 import '../widgets/app_sidebar.dart';
+import '../widgets/metro_pivot.dart';
 import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
 import 'settings_screen.dart';
@@ -320,11 +321,6 @@ class _HomeScreenState extends State<HomeScreen> {
         final isMobile =
             LayoutBreakpoints.isMobile(width);
 
-        final sidebar = AppSidebar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: _selectPage,
-        );
-
         return PopScope(
           canPop: _selectedIndex == 0,
           onPopInvokedWithResult: (
@@ -337,52 +333,81 @@ class _HomeScreenState extends State<HomeScreen> {
               });
             }
           },
-          child: Scaffold(
-            key: _scaffoldKey,
-            appBar: AppBar(
-              title: Text(_pageTitle(l10n)),
-              centerTitle: true,
-              leading: isMobile
-                  ? Builder(
-                      builder: (context) {
-                        return IconButton(
-                          icon: const Icon(
-                            Icons.menu,
-                          ),
-                          tooltip: l10n.commonOpenMenu,
-                          onPressed: () {
-                            Scaffold.of(context)
-                                .openDrawer();
-                          },
-                        );
-                      },
-                    )
-                  : null,
-            ),
-            drawer: isMobile
-                ? Drawer(
-                    child: sidebar,
-                  )
-                : null,
-            body: isMobile
-                ? _buildPage(width)
-                : Row(
-                    children: [
-                      SizedBox(
-                        width: LayoutBreakpoints
-                                .isDesktop(width)
-                            ? 280
-                            : 260,
-                        child: sidebar,
-                      ),
-                      Expanded(
-                        child: _buildPage(width),
-                      ),
-                    ],
-                  ),
-          ),
+          child: isMobile
+              ? _buildMobileScaffold(
+                  l10n: l10n,
+                  width: width,
+                )
+              : _buildDesktopScaffold(
+                  l10n: l10n,
+                  width: width,
+                ),
         );
       },
+    );
+  }
+
+  Widget _buildMobileScaffold({
+    required AppLocalizations l10n,
+    required double width,
+  }) {
+    return Scaffold(
+      key: _scaffoldKey,
+      appBar: AppBar(
+        title: Text(_pageTitle(l10n)),
+        centerTitle: false,
+        leading: Builder(
+          builder: (context) {
+            return IconButton(
+              icon: const Icon(
+                Icons.menu,
+              ),
+              tooltip: l10n.commonOpenMenu,
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            );
+          },
+        ),
+      ),
+      drawer: Drawer(
+        child: AppSidebar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _selectPage,
+        ),
+      ),
+      body: _buildPage(width),
+    );
+  }
+
+  Widget _buildDesktopScaffold({
+    required AppLocalizations l10n,
+    required double width,
+  }) {
+    final pivotItems = [
+      MetroPivotItem(label: l10n.navHome),
+      MetroPivotItem(label: l10n.navSavedColors),
+      MetroPivotItem(label: l10n.navColorPalette),
+      MetroPivotItem(label: l10n.navSettings),
+    ];
+
+    return Scaffold(
+      key: _scaffoldKey,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: MetroPivot(
+              items: pivotItems,
+              selectedIndex: _selectedIndex,
+              onSelected: _selectPage,
+            ),
+          ),
+          Expanded(
+            child: _buildPage(width),
+          ),
+        ],
+      ),
     );
   }
 }

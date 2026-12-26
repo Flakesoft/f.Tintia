@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../services/color_history_service.dart';
 import '../services/color_picker_service.dart';
+import '../theme/metro_theme.dart';
 
 class ColorInfoCard extends StatefulWidget {
   final Color color;
@@ -130,45 +131,55 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     required String value,
   }) {
     final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
           label,
-          style: theme.textTheme.labelLarge,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: metro.inkSecondary,
+            letterSpacing: 1.4,
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         InkWell(
-          borderRadius: BorderRadius.circular(16),
           onTap: () => _copyText(
             context,
             value,
             label,
           ),
-          child: Card(
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerHighest,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 16,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    value,
-                    style: theme.textTheme.titleMedium,
+          hoverColor: metro.hover,
+          highlightColor: metro.hover,
+          splashFactory: NoSplash.splashFactory,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 14,
+            ),
+            decoration: BoxDecoration(
+              color: metro.canvas,
+              border: Border.all(color: metro.divider),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: metro.ink,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.4,
                   ),
-                  const SizedBox(width: 12),
-                  Icon(
-                    Icons.copy,
-                    size: 18,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                Icon(
+                  Icons.copy,
+                  size: 16,
+                  color: metro.inkSecondary,
+                ),
+              ],
             ),
           ),
         ),
@@ -178,7 +189,8 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
     final hex = ColorPickerService.getHex(widget.color);
@@ -211,22 +223,24 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
 
     return Column(
       children: [
+        // Metro-style live tile: flat color block with its value inside it.
         Container(
-          width: 120,
-          height: 120,
+          width: 132,
+          height: 132,
+          padding: const EdgeInsets.all(10),
+          alignment: Alignment.bottomLeft,
           decoration: BoxDecoration(
             color: widget.color,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: scheme.outlineVariant,
-              width: 1,
+            border: Border.all(color: metro.divider),
+          ),
+          child: Text(
+            hex.toUpperCase(),
+            style: TextStyle(
+              color: MetroColors.inkOn(widget.color),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
             ),
-            boxShadow: [
-              BoxShadow(
-                blurRadius: 12,
-                color: Colors.black.withValues(alpha: 0.12),
-              ),
-            ],
           ),
         ),
 
@@ -257,7 +271,7 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
         const SizedBox(height: 8),
 
         SizedBox(
-          height: 110,
+          height: 104,
           child: PageView.builder(
             controller: _pageController,
             itemCount: pages.length,
@@ -279,17 +293,13 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           children: List.generate(
             pages.length,
             (index) {
+              final selected = _currentPage == index;
               return AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: _currentPage == index ? 20 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: _currentPage == index
-                      ? scheme.primary
-                      : scheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: selected ? 20 : 6,
+                height: 3,
+                color: selected ? metro.accent : metro.divider,
               );
             },
           ),
@@ -299,9 +309,10 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
 
         Text(
           l10n.paletteSwipeHint,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: metro.inkSecondary,
+          ),
         ),
       ],
     );

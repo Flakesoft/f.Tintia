@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
+import '../theme/metro_theme.dart';
 import 'color_info_card.dart';
 import 'home_palette_section.dart';
 import 'image_section.dart';
@@ -41,62 +42,41 @@ class HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment:
-          MainAxisAlignment.center,
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
 
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         ImageSection(
           isLoading: isLoading,
-
           imageState: imageState,
-
           imageKey: imageKey,
-
           transformationController:
               transformationController,
-
           onImageTap: onImageTap,
-
-          onSelectImage:
-              onSelectImage,
+          onSelectImage: onSelectImage,
         ),
-
         if (imageState != null) ...[
-          const SizedBox(
-            height: 24,
-          ),
-
+          const SizedBox(height: 28),
           HomePaletteSection(
             palette: palette,
             isPaletteLoading: isPaletteLoading,
             onOpenPalette: onOpenPalette,
           ),
         ],
-
-        const SizedBox(
-          height: 24,
-        ),
-
-        if (imageState?.selectedColor !=
-            null)
-
+        const SizedBox(height: 24),
+        if (imageState?.selectedColor != null)
           ColorInfoCard(
-            color:
-                imageState!
-                    .selectedColor!,
+            color: imageState!.selectedColor!,
           )
-
         else if (imageState != null)
-
           Text(
-            AppLocalizations.of(context)
-                .homeTapColorHint,
-
-            style:
-                Theme.of(context)
-                    .textTheme
-                    .bodyMedium,
+            AppLocalizations.of(context).homeTapColorHint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: metro.inkSecondary,
+            ),
           ),
       ],
     );

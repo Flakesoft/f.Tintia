@@ -40,37 +40,22 @@ class MobileHomeLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding:
-            const EdgeInsets.all(24),
-
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(
+          constraints: const BoxConstraints(
             maxWidth: 700,
           ),
-
           child: HomeContent(
             isLoading: isLoading,
-
             imageState: imageState,
-
             imageKey: imageKey,
-
             transformationController:
                 transformationController,
-
             onImageTap: onImageTap,
-
-            onSelectImage:
-                onSelectImage,
-
+            onSelectImage: onSelectImage,
             palette: palette,
-
-            isPaletteLoading:
-                isPaletteLoading,
-
-            onOpenPalette:
-                onOpenPalette,
+            isPaletteLoading: isPaletteLoading,
+            onOpenPalette: onOpenPalette,
           ),
         ),
       ),

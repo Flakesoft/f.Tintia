@@ -38,54 +38,38 @@ class ImageSection extends StatelessWidget {
           duration: const Duration(
             milliseconds: 250,
           ),
-
           child: isLoading
-
               ? const LoadingState()
-
               : imageState != null
-
                   ? ImageViewer(
                       key: const ValueKey(
                         'image',
                       ),
-
-                      imageState:
-                          imageState!,
-
-                      imageKey:
-                          imageKey,
-
+                      imageState: imageState!,
+                      imageKey: imageKey,
                       transformationController:
                           transformationController,
-
-                      onTap:
-                          onImageTap,
+                      onTap: onImageTap,
                     )
-
                   : const EmptyState(),
         ),
-
-        const SizedBox(
-          height: 32,
-        ),
-
+        const SizedBox(height: 28),
         FilledButton.icon(
-          onPressed:
-              isLoading
-                  ? null
-                  : onSelectImage,
-
+          onPressed: isLoading ? null : onSelectImage,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 28,
+              vertical: 14,
+            ),
+          ),
           icon: const Icon(
             Icons.image,
           ),
-
           label: Text(
             imageState == null
-                ? AppLocalizations.of(context)
-                    .commonSelectImage
-                : AppLocalizations.of(context)
-                    .commonPickAnotherImage,
+                ? AppLocalizations.of(context).commonSelectImage
+                : AppLocalizations.of(context).commonPickAnotherImage,
           ),
         ),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/settings_service.dart';
+import '../theme/metro_theme.dart';
 
 class HomePaletteSection extends StatelessWidget {
   final List<Color> palette;
@@ -21,19 +22,21 @@ class HomePaletteSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
-                l10n.paletteTitle,
-                style: theme.textTheme.titleMedium,
+                l10n.paletteTitle.toUpperCase(),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: metro.inkSecondary,
+                  letterSpacing: 1.4,
+                ),
               ),
             ),
             if (palette.isNotEmpty)
@@ -43,21 +46,18 @@ class HomePaletteSection extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (isPaletteLoading)
           _buildLoadingState(context)
         else if (palette.isEmpty)
           _buildEmptyState(context)
         else
-          _buildPalette(context, colorScheme),
+          _buildPalette(context),
       ],
     );
   }
 
-  Widget _buildPalette(
-    BuildContext context,
-    ColorScheme colorScheme,
-  ) {
+  Widget _buildPalette(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -74,10 +74,9 @@ class HomePaletteSection extends StatelessWidget {
           columns = 3;
         }
 
-        const spacing = 10.0;
+        const spacing = 8.0;
         final itemWidth =
-            (width - spacing * (columns - 1)) /
-                columns;
+            (width - spacing * (columns - 1)) / columns;
 
         return Wrap(
           spacing: spacing,
@@ -89,7 +88,6 @@ class HomePaletteSection extends StatelessWidget {
                   child: _buildPaletteSwatch(
                     context,
                     color,
-                    colorScheme,
                   ),
                 ),
               )
@@ -102,10 +100,10 @@ class HomePaletteSection extends StatelessWidget {
   Widget _buildPaletteSwatch(
     BuildContext context,
     Color color,
-    ColorScheme colorScheme,
   ) {
-    final value =
-        SettingsService.instance.formatColor(color);
+    final metro = MetroColors.of(context);
+    final value = SettingsService.instance.formatColor(color);
+    final inkOnColor = MetroColors.inkOn(color);
 
     return Tooltip(
       message: value,
@@ -114,19 +112,18 @@ class HomePaletteSection extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colorScheme.outlineVariant,
-            ),
+            border: Border.all(color: metro.divider),
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
               onTap: () => _copyColor(
                 context,
                 color,
               ),
+              hoverColor: inkOnColor.withValues(alpha: 0.12),
+              highlightColor: inkOnColor.withValues(alpha: 0.18),
+              splashFactory: NoSplash.splashFactory,
               child: const SizedBox.expand(),
             ),
           ),
@@ -138,24 +135,21 @@ class HomePaletteSection extends StatelessWidget {
   Widget _buildLoadingState(
     BuildContext context,
   ) {
-    final colorScheme =
-        Theme.of(context).colorScheme;
+    final metro = MetroColors.of(context);
 
     return Container(
-      height: 100,
+      height: 96,
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant,
-        ),
+        color: metro.subtle,
+        border: Border.all(color: metro.divider),
       ),
-      child: const Center(
+      child: Center(
         child: SizedBox(
           width: 24,
           height: 24,
           child: CircularProgressIndicator(
             strokeWidth: 2.5,
+            color: metro.accent,
           ),
         ),
       ),
@@ -166,26 +160,21 @@ class HomePaletteSection extends StatelessWidget {
     BuildContext context,
   ) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final metro = MetroColors.of(context);
 
     return Container(
-      height: 100,
+      height: 96,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colorScheme.outlineVariant,
-        ),
+        color: metro.subtle,
+        border: Border.all(color: metro.divider),
       ),
       child: Center(
         child: Text(
-          AppLocalizations.of(context)
-              .paletteNoDominantColors,
+          AppLocalizations.of(context).paletteNoDominantColors,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: metro.inkSecondary,
           ),
         ),
       ),
@@ -196,8 +185,7 @@ class HomePaletteSection extends StatelessWidget {
     BuildContext context,
     Color color,
   ) async {
-    final value =
-        SettingsService.instance.formatColor(color);
+    final value = SettingsService.instance.formatColor(color);
 
     await Clipboard.setData(
       ClipboardData(text: value),
@@ -210,8 +198,7 @@ class HomePaletteSection extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(context)
-              .commonValueCopied(value),
+          AppLocalizations.of(context).commonValueCopied(value),
         ),
         duration: const Duration(seconds: 2),
       ),

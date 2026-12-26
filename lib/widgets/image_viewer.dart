@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
+import '../theme/metro_theme.dart';
 
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
@@ -44,6 +45,9 @@ class _ImageViewerState extends State<ImageViewer> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth =
@@ -71,136 +75,89 @@ class _ImageViewerState extends State<ImageViewer> {
           children: [
             SizedBox(
               width: maxImageWidth,
-
               height: maxImageHeight,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: metro.subtle,
+                  border: Border.all(color: metro.divider),
+                ),
+                clipBehavior: Clip.hardEdge,
+                child: InteractiveViewer(
+                  transformationController:
+                      widget.transformationController,
+                  minScale: 0.8,
+                  maxScale: 5.0,
+                  panEnabled: true,
+                  scaleEnabled: true,
+                  boundaryMargin: const EdgeInsets.all(50),
+                  clipBehavior: Clip.hardEdge,
+                  child: Listener(
+                    onPointerDown: (_) {
+                      _pointerCount++;
 
-              child: InteractiveViewer(
-                transformationController:
-                    widget.transformationController,
+                      if (_pointerCount > 1) {
+                        setState(() {
+                          _isMultiTouch = true;
+                          _pickerPosition = null;
+                        });
+                      }
+                    },
+                    onPointerUp: (_) {
+                      _pointerCount--;
 
-                minScale:
-                    0.8,
-
-                maxScale:
-                    5.0,
-
-                panEnabled:
-                    true,
-
-                scaleEnabled:
-                    true,
-
-                boundaryMargin:
-                    const EdgeInsets.all(50),
-
-                clipBehavior:
-                    Clip.hardEdge,
-
-                child: Listener(
-                  onPointerDown: (_) {
-                    _pointerCount++;
-
-                    if (_pointerCount > 1) {
-                      setState(() {
-                        _isMultiTouch = true;
-                        _pickerPosition = null;
-                      });
-                    }
-                  },
-
-                  onPointerUp: (_) {
-                    _pointerCount--;
-
-                    if (_pointerCount <= 1) {
-                      _isMultiTouch = false;
-                    }
-                  },
-
-                  child: GestureDetector(
-                    onTapUp:
-                        _handleTap,
-
-                    child: Stack(
-                      children: [
-                        Image.memory(
-                          key:
-                              widget.imageKey,
-
-                          widget.imageState.previewBytes,
-
-                          fit:
-                              BoxFit.contain,
-                        ),
-
-                        if (_pickerPosition != null &&
-                            widget.imageState.selectedColor != null)
-
-                          Positioned(
-                            left:
-                                _pickerPosition!.dx - 20,
-
-                            top:
-                                _pickerPosition!.dy - 20,
-
-                            child: IgnorePointer(
-                              child: Container(
-                                width:
-                                    40,
-
-                                height:
-                                    40,
-
-                                decoration:
-                                    BoxDecoration(
-                                  shape:
-                                      BoxShape.circle,
-
-                                  color: widget
-                                      .imageState
-                                      .selectedColor,
-
-                                  border:
-                                      Border.all(
-                                    color:
-                                        Colors.white,
-
-                                    width:
-                                        3,
-                                  ),
-
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      blurRadius:
-                                          6,
-
-                                      color:
-                                          Colors.black54,
+                      if (_pointerCount <= 1) {
+                        _isMultiTouch = false;
+                      }
+                    },
+                    child: GestureDetector(
+                      onTapUp: _handleTap,
+                      child: Stack(
+                        children: [
+                          Image.memory(
+                            key: widget.imageKey,
+                            widget.imageState.previewBytes,
+                            fit: BoxFit.contain,
+                          ),
+                          if (_pickerPosition != null &&
+                              widget.imageState.selectedColor != null)
+                            Positioned(
+                              left: _pickerPosition!.dx - 17,
+                              top: _pickerPosition!.dy - 17,
+                              child: IgnorePointer(
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  padding: const EdgeInsets.all(3),
+                                  color: Colors.black,
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    padding: const EdgeInsets.all(2),
+                                    color: Colors.white,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: widget
+                                            .imageState.selectedColor,
+                                      ),
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-
-            const SizedBox(
-              height:
-                  8,
-            ),
-
+            const SizedBox(height: 10),
             Text(
-              AppLocalizations.of(context)
-                  .paletteZoomHint,
-
-              style:
-                  Theme.of(context)
-                      .textTheme
-                      .bodySmall,
+              AppLocalizations.of(context).paletteZoomHint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: metro.inkSecondary,
+              ),
             ),
           ],
         );

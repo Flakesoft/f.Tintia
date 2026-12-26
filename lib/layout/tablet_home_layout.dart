@@ -40,35 +40,22 @@ class TabletHomeLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-
+        padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             maxWidth: 760,
           ),
-
           child: HomeContent(
             isLoading: isLoading,
-
             imageState: imageState,
-
             imageKey: imageKey,
-
             transformationController:
                 transformationController,
-
             onImageTap: onImageTap,
-
-            onSelectImage:
-                onSelectImage,
-
+            onSelectImage: onSelectImage,
             palette: palette,
-
-            isPaletteLoading:
-                isPaletteLoading,
-
-            onOpenPalette:
-                onOpenPalette,
+            isPaletteLoading: isPaletteLoading,
+            onOpenPalette: onOpenPalette,
           ),
         ),
       ),

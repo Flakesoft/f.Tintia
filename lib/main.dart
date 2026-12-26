@@ -1,10 +1,11 @@
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
 import 'services/settings_service.dart';
+import 'theme/metro_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -82,19 +83,26 @@ class FTintraApp extends StatelessWidget {
     required dynamic dynamicScheme,
     required Brightness brightness,
   }) {
-    final seedColor = dynamicScheme == null
-        ? Colors.blue
+    final accent = dynamicScheme == null
+        ? null
         : Color(dynamicScheme.primary.toARGB32());
 
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-    );
+    // Metro typography is built on the platform UI font: Segoe UI on
+    // Windows, the system font elsewhere.
+    final fontFamily = defaultTargetPlatform == TargetPlatform.windows
+        ? 'Segoe UI'
+        : null;
 
-    return ThemeData(
-      colorScheme: colorScheme,
-      useMaterial3: true,
-      fontFamily: GoogleFonts.poppins().fontFamily,
+    if (brightness == Brightness.dark) {
+      return MetroTheme.dark(
+        accent: accent,
+        fontFamily: fontFamily,
+      );
+    }
+
+    return MetroTheme.light(
+      accent: accent,
+      fontFamily: fontFamily,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/metro_theme.dart';
 
 class LoadingState extends StatelessWidget {
   const LoadingState({
@@ -9,28 +10,32 @@ class LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    return Padding(
       key: const ValueKey('loading'),
-      children: [
-        Icon(
-          Icons.hourglass_top,
-          size: 72,
-          color: Theme.of(context)
-              .colorScheme
-              .primary,
-        ),
-
-        const SizedBox(
-          height: 20,
-        ),
-
-        Text(
-          AppLocalizations.of(context).loadingImage,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium,
-        ),
-      ],
+      padding: const EdgeInsets.symmetric(vertical: 28),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              color: metro.accent,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            AppLocalizations.of(context).loadingImage,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w400,
+              color: metro.ink,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
