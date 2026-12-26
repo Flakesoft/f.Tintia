@@ -8,7 +8,7 @@ Built with Flutter and designed with Material 3.
 
 ## Features
 
-- Pick any color from an image
+- Pick any color from an image 
 - Open images from your device
 - Accurate pixel color detection
 - Copy HEX values
