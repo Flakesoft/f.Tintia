@@ -50,21 +50,35 @@ class _ImageViewerState extends State<ImageViewer> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth.isFinite
+        final viewportWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.of(context).size.width * 0.9;
-
-        final maxHeight = widget.maxHeight ??
+        final viewportHeight = widget.maxHeight ??
             MediaQuery.of(context).size.height * 0.55;
+
+        // Fit the image exactly inside the viewport, preserving aspect.
+        // The stage is sized explicitly so the displayed pixels line up
+        // 1:1 with the tap coordinates used for color picking.
+        final aspect =
+            widget.imageState.image.width / widget.imageState.image.height;
+        var stageWidth = viewportWidth;
+        var stageHeight = stageWidth / aspect;
+        if (stageHeight > viewportHeight) {
+          stageHeight = viewportHeight;
+          stageWidth = stageHeight * aspect;
+        }
 
         return Column(
           children: [
-            SizedBox(
-              width: availableWidth,
-              height: maxHeight,
-              child: Container(
-                color: const Color(0xFF000000),
-                clipBehavior: Clip.hardEdge,
+            Container(
+              width: viewportWidth,
+              height: viewportHeight,
+              color: const Color(0xFF000000),
+              clipBehavior: Clip.hardEdge,
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: stageWidth,
+                height: stageHeight,
                 child: InteractiveViewer(
                   transformationController:
                       widget.transformationController,
@@ -99,7 +113,9 @@ class _ImageViewerState extends State<ImageViewer> {
                           Image.memory(
                             key: widget.imageKey,
                             widget.imageState.previewBytes,
-                            fit: BoxFit.contain,
+                            width: stageWidth,
+                            height: stageHeight,
+                            fit: BoxFit.fill,
                           ),
                           if (_pickerPosition != null &&
                               widget.imageState.selectedColor != null)

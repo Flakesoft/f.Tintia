@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/metro_theme.dart';
 
 /// One command shown in a [MetroAppBar].
@@ -50,6 +51,126 @@ class MetroAppBar extends StatelessWidget {
                 if (i > 0) const SizedBox(width: 20),
                 _MetroAppBarButton(command: commands[i]),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Windows 8 top app bar: a flat dark bar across the top edge with a
+/// circled back button on the left, the current page title, and plain
+/// text navigation links on the right. Like the bottom bar it is hidden
+/// by default and only appears on an edge swipe, edge hover or
+/// right-click.
+class MetroTopAppBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onNavigate;
+
+  const MetroTopAppBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onNavigate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+    final l10n = AppLocalizations.of(context);
+
+    final labels = [
+      l10n.navHome,
+      l10n.navSavedColors,
+      l10n.navColorPalette,
+      l10n.navSettings,
+    ];
+
+    final foreground = metro.onAppBar;
+    final onHome = selectedIndex == 0;
+
+    return ColoredBox(
+      color: metro.appBarBg,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              Semantics(
+                button: true,
+                enabled: !onHome,
+                label: labels.first,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onHome ? null : () => onNavigate(0),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: foreground.withValues(
+                          alpha: onHome ? 0.38 : 1,
+                        ),
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.arrow_back,
+                      size: 20,
+                      color: foreground.withValues(
+                        alpha: onHome ? 0.38 : 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                labels[selectedIndex],
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: foreground,
+                ),
+              ),
+              const Spacer(),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < labels.length; i++)
+                      InkWell(
+                        onTap: i == selectedIndex
+                            ? null
+                            : () => onNavigate(i),
+                        hoverColor: foreground.withValues(alpha: 0.10),
+                        highlightColor:
+                            foreground.withValues(alpha: 0.16),
+                        splashFactory: NoSplash.splashFactory,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 22,
+                          ),
+                          child: Text(
+                            labels[i],
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: i == selectedIndex
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: foreground.withValues(
+                                alpha: i == selectedIndex ? 0.95 : 0.62,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
             ],
           ),
         ),
