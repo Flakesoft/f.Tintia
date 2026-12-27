@@ -76,6 +76,15 @@ class MetroColors {
 class MetroTheme {
   const MetroTheme._();
 
+  /// Applies Poppins to a single text style.
+  ///
+  /// material_ui's TextTheme is a distinct type from Flutter's TextTheme, so
+  /// GoogleFonts.poppinsTextTheme cannot be used directly on it. Applying
+  /// Poppins style-by-style keeps the weight-matched variants.
+  static TextStyle? _poppins(TextStyle? style) {
+    return style == null ? null : GoogleFonts.poppins(textStyle: style);
+  }
+
   static ThemeData light({Color? accent}) {
     return _build(
       brightness: Brightness.light,
@@ -263,7 +272,23 @@ class MetroTheme {
 
     // Apply Poppins last so each style picks and loads the Poppins variant
     // matching its final font weight.
-    final textTheme = GoogleFonts.poppinsTextTheme(styledTextTheme);
+    final textTheme = styledTextTheme.copyWith(
+      displayLarge: _poppins(styledTextTheme.displayLarge),
+      displayMedium: _poppins(styledTextTheme.displayMedium),
+      displaySmall: _poppins(styledTextTheme.displaySmall),
+      headlineLarge: _poppins(styledTextTheme.headlineLarge),
+      headlineMedium: _poppins(styledTextTheme.headlineMedium),
+      headlineSmall: _poppins(styledTextTheme.headlineSmall),
+      titleLarge: _poppins(styledTextTheme.titleLarge),
+      titleMedium: _poppins(styledTextTheme.titleMedium),
+      titleSmall: _poppins(styledTextTheme.titleSmall),
+      bodyLarge: _poppins(styledTextTheme.bodyLarge),
+      bodyMedium: _poppins(styledTextTheme.bodyMedium),
+      bodySmall: _poppins(styledTextTheme.bodySmall),
+      labelLarge: _poppins(styledTextTheme.labelLarge),
+      labelMedium: _poppins(styledTextTheme.labelMedium),
+      labelSmall: _poppins(styledTextTheme.labelSmall),
+    );
 
     const square = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
     final buttonText = textTheme.labelLarge?.copyWith(
