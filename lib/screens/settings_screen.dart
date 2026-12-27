@@ -5,10 +5,14 @@ import '../models/color_format.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
+import '../widgets/metro_tile.dart';
 
 class SettingsScreen extends StatefulWidget {
+  final ValueChanged<int>? onNavigate;
+
   const SettingsScreen({
     super.key,
+    this.onNavigate,
   });
 
   @override
@@ -112,365 +116,552 @@ class _SettingsScreenState
     switch (locale.languageCode) {
       case 'en':
         return 'English';
+      case 'fr':
+        return 'Français';
+      case 'hr':
+        return 'Hrvatski';
+      case 'sk':
+        return 'Slovenčina';
+      case 'sr':
+        return 'Srpski';
       default:
         return locale.toLanguageTag();
     }
   }
 
-  Widget _buildSection({
+  Future<T?> _showChoiceDialog<T>({
     required String title,
-    required List<Widget> children,
+    required String cancelLabel,
+    required List<_ChoiceOption<T>> options,
+    required T selected,
   }) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
+    return showDialog<T>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final metro = MetroColors.of(dialogContext);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            title.toUpperCase(),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: metro.accent,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.6,
-            ),
-          ),
-        ),
-        for (var index = 0; index < children.length; index++) ...[
-          if (index > 0)
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: metro.divider,
-            ),
-          children[index],
-        ],
-      ],
-    );
-  }
-
-  Widget _buildRow({
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    Widget? trailing,
-    VoidCallback? onTap,
-  }) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
-
-    return InkWell(
-      onTap: onTap,
-      hoverColor: metro.hover,
-      highlightColor: metro.hover,
-      splashFactory: NoSplash.splashFactory,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 4,
-          vertical: 16,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: metro.accent),
-            const SizedBox(width: 18),
-            Expanded(
+        return AlertDialog(
+          title: Text(title),
+          contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 0),
+          content: SizedBox(
+            width: 320,
+            child: SingleChildScrollView(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: metro.ink,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: metro.inkSecondary,
+                  for (final option in options)
+                    Material(
+                      color: option.value == selected
+                          ? metro.accent
+                          : Colors.transparent,
+                      child: InkWell(
+                        onTap: () => Navigator.of(dialogContext)
+                            .pop(option.value),
+                        hoverColor: option.value == selected
+                            ? Colors.transparent
+                            : metro.hover,
+                        splashFactory: NoSplash.splashFactory,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  option.label,
+                                  style: theme.textTheme.titleMedium
+                                      ?.copyWith(
+                                    fontSize: 15,
+                                    fontWeight: option.value == selected
+                                        ? FontWeight.w500
+                                        : FontWeight.w400,
+                                    color: option.value == selected
+                                        ? metro.onAccent
+                                        : metro.ink,
+                                  ),
+                                ),
+                              ),
+                              if (option.value == selected)
+                                Icon(
+                                  Icons.check,
+                                  size: 18,
+                                  color: metro.onAccent,
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: 12),
-              trailing,
-            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(),
+              child: Text(cancelLabel),
+            ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildChoice({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
-
-    return InkWell(
-      onTap: onTap,
-      hoverColor: metro.hover,
-      highlightColor: metro.hover,
-      splashFactory: NoSplash.splashFactory,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 22,
-          vertical: 12,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? metro.accent : Colors.transparent,
-          border: Border.all(
-            color: selected ? metro.accent : metro.divider,
-            width: 2,
-          ),
-        ),
-        child: Text(
-          label.toUpperCase(),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: selected ? metro.onAccent : metro.ink,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _chooseLanguage(
+    AppLocalizations l10n,
+  ) async {
     final settings = SettingsService.instance;
-    final l10n = AppLocalizations.of(context);
-    const supportedLocales =
-        AppLocalizations.supportedLocales;
+    const supportedLocales = AppLocalizations.supportedLocales;
     final currentLocale = supportedLocales.contains(
       settings.locale,
     )
         ? settings.locale
         : SettingsService.defaultLocale;
 
+    final result = await _showChoiceDialog<Locale>(
+      title: l10n.settingsLanguageTitle,
+      cancelLabel: l10n.commonCancel,
+      selected: currentLocale,
+      options: supportedLocales
+          .map(
+            (locale) => _ChoiceOption<Locale>(
+              locale,
+              _localeLabel(locale),
+            ),
+          )
+          .toList(),
+    );
+
+    if (result != null) {
+      await settings.setLocale(result);
+    }
+  }
+
+  Future<void> _chooseThemeMode(
+    AppLocalizations l10n,
+  ) async {
+    final settings = SettingsService.instance;
+
+    final result = await _showChoiceDialog<ThemeMode>(
+      title: l10n.settingsThemeTitle,
+      cancelLabel: l10n.commonCancel,
+      selected: settings.themeMode,
+      options: ThemeMode.values
+          .map(
+            (mode) => _ChoiceOption<ThemeMode>(
+              mode,
+              _themeModeLabel(mode, l10n),
+            ),
+          )
+          .toList(),
+    );
+
+    if (result != null) {
+      await settings.setThemeMode(result);
+    }
+  }
+
+  Future<void> _chooseColorFormat(
+    AppLocalizations l10n,
+  ) async {
+    final settings = SettingsService.instance;
+
+    final result = await _showChoiceDialog<ColorFormat>(
+      title: l10n.settingsCopyFormatTitle,
+      cancelLabel: l10n.commonCancel,
+      selected: settings.colorFormat,
+      options: ColorFormat.values
+          .map(
+            (format) => _ChoiceOption<ColorFormat>(
+              format,
+              format.label,
+            ),
+          )
+          .toList(),
+    );
+
+    if (result != null) {
+      await settings.setColorFormat(result);
+    }
+  }
+
+  void _showAbout() {
+    showAboutDialog(
+      context: context,
+      applicationName: 'f.Tintia',
+      applicationLegalese:
+          '(c) Flakesoft 2026 • GNU GPL v3.0',
+    );
+  }
+
+  Widget _buildPivot(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    final tabs = [
+      l10n.navHome,
+      l10n.navSavedColors,
+      l10n.navColorPalette,
+      l10n.navSettings,
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+      child: Row(
+        children: List.generate(tabs.length, (index) {
+          final active = index == 3;
+
+          return Padding(
+            padding: EdgeInsets.only(
+              right: index == tabs.length - 1 ? 0 : 24,
+            ),
+            child: InkWell(
+              onTap: active || widget.onNavigate == null
+                  ? null
+                  : () => widget.onNavigate!(index),
+              hoverColor: Colors.white.withValues(alpha: 0.06),
+              highlightColor: Colors.white.withValues(alpha: 0.10),
+              splashFactory: NoSplash.splashFactory,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 4,
+                  horizontal: 1,
+                ),
+                child: Text(
+                  tabs[index],
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight:
+                        active ? FontWeight.w400 : FontWeight.w300,
+                    letterSpacing: 0.2,
+                    color: Colors.white.withValues(
+                      alpha: active ? 0.95 : 0.55,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildHubTile(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    String? subtitle,
+    required VoidCallback? onTap,
+    bool showCheck = false,
+    bool dimmed = false,
+  }) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    final background = dimmed
+        ? Color.alphaBlend(
+            metro.tile.withValues(alpha: 0.30),
+            const Color(0xFF232725),
+          )
+        : metro.tile;
+    final foreground = dimmed
+        ? Colors.white.withValues(alpha: 0.62)
+        : metro.onTile;
+
+    return MetroTile(
+      color: background,
+      hoverBorderColor: foreground,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: Icon(
+                      icon,
+                      size: 30,
+                      color: foreground,
+                    ),
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.1,
+                    height: 1.15,
+                    color: foreground,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0.1,
+                      height: 1.15,
+                      color: foreground.withValues(alpha: 0.82),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (showCheck)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Icon(
+                  Icons.check,
+                  size: 18,
+                  color: foreground,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTiles(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final settings = SettingsService.instance;
+    const supportedLocales = AppLocalizations.supportedLocales;
+    final currentLocale = supportedLocales.contains(
+      settings.locale,
+    )
+        ? settings.locale
+        : SettingsService.defaultLocale;
+
+    final savedCountLabel = _isLoadingCount
+        ? l10n.commonLoading
+        : _savedColorCount == 0
+            ? l10n.historyNoColors
+            : _savedColorCount == 1
+                ? l10n.historyCountOne
+                : l10n.historyCountMany(_savedColorCount);
+
+    final tiles = <Widget>[
+      _buildHubTile(
+        context,
+        icon: Icons.translate_outlined,
+        label: l10n.settingsLanguageTitle,
+        subtitle: _localeLabel(currentLocale),
+        onTap: () => _chooseLanguage(l10n),
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.brightness_6_outlined,
+        label: l10n.settingsThemeTitle,
+        subtitle: _themeModeLabel(settings.themeMode, l10n),
+        onTap: () => _chooseThemeMode(l10n),
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.palette_outlined,
+        label: l10n.settingsDynamicColorTitle,
+        showCheck: settings.useDynamicColor,
+        dimmed: !settings.useDynamicColor,
+        onTap: () => settings.setUseDynamicColor(
+          !settings.useDynamicColor,
+        ),
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.copy_all_outlined,
+        label: l10n.settingsCopyFormatTitle,
+        subtitle: settings.colorFormat.label,
+        onTap: () => _chooseColorFormat(l10n),
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.auto_awesome_outlined,
+        label: l10n.settingsAutoSaveTitle,
+        showCheck: settings.autoSaveColors,
+        dimmed: !settings.autoSaveColors,
+        onTap: () => settings.setAutoSaveColors(
+          !settings.autoSaveColors,
+        ),
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.bookmark_border,
+        label: l10n.settingsSavedColorsTitle,
+        subtitle: savedCountLabel,
+        onTap: widget.onNavigate == null
+            ? null
+            : () => widget.onNavigate!(1),
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.delete_sweep_outlined,
+        label: l10n.commonClear,
+        subtitle: l10n.settingsSavedColorsTitle,
+        dimmed: _isLoadingCount || _savedColorCount == 0,
+        onTap: _isLoadingCount || _savedColorCount == 0
+            ? null
+            : _clearSavedColors,
+      ),
+      _buildHubTile(
+        context,
+        icon: Icons.info_outline,
+        label: l10n.settingsAboutSection,
+        subtitle: 'f.Tintia',
+        onTap: _showAbout,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width >= 620
+            ? 4
+            : width >= 400
+                ? 3
+                : 2;
+        const gap = 5.0;
+        final itemWidth = (width - gap * (columns - 1)) / columns;
+        final itemHeight = itemWidth * 0.78;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: tiles
+              .map(
+                (tile) => SizedBox(
+                  width: itemWidth,
+                  height: itemHeight,
+                  child: tile,
+                ),
+              )
+              .toList(),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = SettingsService.instance;
+
     return ListenableBuilder(
       listenable: settings,
       builder: (context, child) {
         final theme = Theme.of(context);
         final metro = MetroColors.of(context);
-        final dropdownStyle = theme.textTheme.labelLarge?.copyWith(
-          color: metro.accent,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.4,
-        );
+        final l10n = AppLocalizations.of(context);
 
-        return Center(
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: 900),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                32,
-                28,
-                32,
-                48,
-              ),
-              children: [
-                _buildSection(
-                  title: l10n.settingsLanguageSection,
-                  children: [
-                    _buildRow(
-                      icon: Icons.translate_outlined,
-                      title: l10n.settingsLanguageTitle,
-                      subtitle: l10n.settingsLanguageSubtitle,
-                      trailing: DropdownButtonHideUnderline(
-                        child: DropdownButton<Locale>(
-                          value: currentLocale,
-                          isDense: true,
-                          borderRadius: BorderRadius.zero,
-                          dropdownColor: metro.canvas,
-                          style: dropdownStyle,
-                          icon: Icon(
-                            Icons.expand_more,
-                            size: 20,
-                            color: metro.accent,
-                          ),
-                          onChanged: (value) {
-                            if (value != null) {
-                              settings.setLocale(value);
-                            }
-                          },
-                          items: supportedLocales
-                              .map(
-                                (locale) => DropdownMenuItem(
-                                  value: locale,
-                                  child: Text(
-                                    _localeLabel(locale),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
+        return Container(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.25),
+              radius: 1.15,
+              colors: [
+                Color(0xFF3A3E3C),
+                Color(0xFF242726),
+                Color(0xFF171919),
+              ],
+              stops: [0.0, 0.55, 1.0],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0.15, 0.85),
+                        radius: 0.9,
+                        colors: [
+                          metro.tile.withValues(alpha: 0.16),
+                          Colors.transparent,
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 36),
-                _buildSection(
-                  title: l10n.settingsAppearanceSection,
+              ),
+              SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildRow(
-                      icon: Icons.brightness_6_outlined,
-                      title: l10n.settingsThemeTitle,
-                      subtitle: l10n.settingsThemeSubtitle(
-                        'f.Tintia',
+                    _buildPivot(context, l10n),
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 20,
+                          ),
+                          child: ConstrainedBox(
+                            constraints:
+                                const BoxConstraints(maxWidth: 820),
+                            child: _buildTiles(context, l10n),
+                          ),
+                        ),
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        4,
-                        14,
-                        4,
-                        18,
-                      ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: ThemeMode.values
-                            .map(
-                              (mode) => _buildChoice(
-                                label: _themeModeLabel(
-                                  mode,
-                                  l10n,
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: metro.tile,
+                            ),
+                            child: Center(
+                              child: Text(
+                                'A',
+                                style: theme.textTheme.labelSmall
+                                    ?.copyWith(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1,
+                                  color: metro.onTile,
                                 ),
-                                selected:
-                                    settings.themeMode == mode,
-                                onTap: () =>
-                                    settings.setThemeMode(mode),
                               ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                    _buildRow(
-                      icon: Icons.palette_outlined,
-                      title: l10n.settingsDynamicColorTitle,
-                      subtitle:
-                          l10n.settingsDynamicColorSubtitle,
-                      onTap: () => settings.setUseDynamicColor(
-                        !settings.useDynamicColor,
-                      ),
-                      trailing: _MetroToggle(
-                        value: settings.useDynamicColor,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 36),
-                _buildSection(
-                  title: l10n.settingsColorsSection,
-                  children: [
-                    _buildRow(
-                      icon: Icons.copy_all_outlined,
-                      title: l10n.settingsCopyFormatTitle,
-                      subtitle:
-                          l10n.settingsCopyFormatSubtitle,
-                      trailing: DropdownButtonHideUnderline(
-                        child: DropdownButton<ColorFormat>(
-                          value: settings.colorFormat,
-                          isDense: true,
-                          borderRadius: BorderRadius.zero,
-                          dropdownColor: metro.canvas,
-                          style: dropdownStyle,
-                          icon: Icon(
-                            Icons.expand_more,
-                            size: 20,
-                            color: metro.accent,
+                            ),
                           ),
-                          onChanged: (value) {
-                            if (value != null) {
-                              settings.setColorFormat(value);
-                            }
-                          },
-                          items: ColorFormat.values
-                              .map(
-                                (format) => DropdownMenuItem(
-                                  value: format,
-                                  child: Text(format.label),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
-                    ),
-                    _buildRow(
-                      icon: Icons.auto_awesome_outlined,
-                      title: l10n.settingsAutoSaveTitle,
-                      subtitle: l10n.settingsAutoSaveSubtitle,
-                      onTap: () => settings.setAutoSaveColors(
-                        !settings.autoSaveColors,
-                      ),
-                      trailing: _MetroToggle(
-                        value: settings.autoSaveColors,
+                          const SizedBox(width: 8),
+                          Text(
+                            'select',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w300,
+                              color: Colors.white.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 36),
-                _buildSection(
-                  title: l10n.settingsDataSection,
-                  children: [
-                    _buildRow(
-                      icon: Icons.bookmark_border,
-                      title: l10n.settingsSavedColorsTitle,
-                      subtitle: _isLoadingCount
-                          ? l10n.commonLoading
-                          : _savedColorCount == 1
-                              ? l10n.settingsSavedColorsCountOne
-                              : l10n.settingsSavedColorsCountMany(
-                                  _savedColorCount,
-                                ),
-                      trailing: TextButton(
-                        onPressed: _savedColorCount == 0
-                            ? null
-                            : _clearSavedColors,
-                        child: Text(l10n.commonClear),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 36),
-                _buildSection(
-                  title: l10n.settingsAboutSection,
-                  children: [
-                    _buildRow(
-                      icon: Icons.info_outline,
-                      title: 'f.Tintia',
-                      subtitle: l10n.settingsTagline,
-                      trailing: Icon(
-                        Icons.chevron_right,
-                        size: 22,
-                        color: metro.inkSecondary,
-                      ),
-                      onTap: () {
-                        showAboutDialog(
-                          context: context,
-                          applicationName: 'f.Tintia',
-                          applicationLegalese:
-                              '(c) Flakesoft 2026 • GNU GPL v3.0',
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -478,39 +669,12 @@ class _SettingsScreenState
   }
 }
 
-class _MetroToggle extends StatelessWidget {
-  final bool value;
+class _ChoiceOption<T> {
+  final T value;
+  final String label;
 
-  const _MetroToggle({
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final metro = MetroColors.of(context);
-
-    return Container(
-      width: 48,
-      height: 24,
-      decoration: BoxDecoration(
-        color: value ? metro.accent : Colors.transparent,
-        border: Border.all(
-          color: value ? metro.accent : metro.inkSecondary,
-          width: 2,
-        ),
-      ),
-      child: AnimatedAlign(
-        duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOut,
-        alignment:
-            value ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          width: 12,
-          height: 16,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          color: value ? metro.onAccent : metro.inkSecondary,
-        ),
-      ),
-    );
-  }
+  const _ChoiceOption(
+    this.value,
+    this.label,
+  );
 }

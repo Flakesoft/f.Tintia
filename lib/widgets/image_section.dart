@@ -20,6 +20,10 @@ class ImageSection extends StatelessWidget {
 
   final VoidCallback onSelectImage;
 
+  final bool showSelectButton;
+
+  final double? maxHeight;
+
   const ImageSection({
     super.key,
     required this.isLoading,
@@ -28,6 +32,8 @@ class ImageSection extends StatelessWidget {
     required this.transformationController,
     required this.onImageTap,
     required this.onSelectImage,
+    this.showSelectButton = true,
+    this.maxHeight,
   });
 
   @override
@@ -50,28 +56,32 @@ class ImageSection extends StatelessWidget {
                       transformationController:
                           transformationController,
                       onTap: onImageTap,
+                      maxHeight: maxHeight,
                     )
                   : const EmptyState(),
         ),
-        const SizedBox(height: 28),
-        FilledButton.icon(
-          onPressed: isLoading ? null : onSelectImage,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 32,
-              vertical: 14,
+        if (showSelectButton) ...[
+          const SizedBox(height: 28),
+          FilledButton.icon(
+            onPressed: isLoading ? null : onSelectImage,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 28,
+                vertical: 12,
+              ),
+            ),
+            icon: const Icon(
+              Icons.image,
+            ),
+            label: Text(
+              imageState == null
+                  ? AppLocalizations.of(context).commonSelectImage
+                  : AppLocalizations.of(context)
+                      .commonPickAnotherImage,
             ),
           ),
-          icon: const Icon(
-            Icons.image,
-          ),
-          label: Text(
-            imageState == null
-                ? AppLocalizations.of(context).commonSelectImage
-                : AppLocalizations.of(context).commonPickAnotherImage,
-          ),
-        ),
+        ],
       ],
     );
   }

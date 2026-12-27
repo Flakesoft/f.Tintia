@@ -21,11 +21,11 @@ class EmptyState extends StatelessWidget {
           Container(
             width: 112,
             height: 112,
-            color: metro.accent,
+            color: metro.tile,
             child: Icon(
               Icons.colorize_outlined,
               size: 52,
-              color: metro.onAccent,
+              color: metro.onTile,
             ),
           ),
           const SizedBox(height: 24),

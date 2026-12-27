@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
+import '../widgets/companion_tile_grid.dart';
 import '../widgets/metro_tile.dart';
 
 class ColorHistoryScreen extends StatefulWidget {
@@ -146,8 +147,6 @@ class _ColorHistoryScreenState
         SettingsService.instance.formatColor(color);
     final inkOnColor = MetroColors.inkOn(color);
 
-    // A full-color Start tile: the value and remove control sit directly on
-    // top of the color in a contrasting ink.
     return MetroTile(
       color: color,
       hoverBorderColor: inkOnColor,
@@ -156,17 +155,18 @@ class _ColorHistoryScreenState
         fit: StackFit.expand,
         children: [
           Positioned(
-            left: 12,
-            right: 46,
-            bottom: 12,
+            left: 8,
+            right: 34,
+            bottom: 8,
             child: Tooltip(
               message: value,
               child: Text(
                 value,
-                style: theme.textTheme.labelLarge?.copyWith(
+                style: theme.textTheme.labelMedium?.copyWith(
                   color: inkOnColor,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.3,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -174,16 +174,15 @@ class _ColorHistoryScreenState
             ),
           ),
           Positioned(
-            top: 4,
-            right: 4,
+            top: 2,
+            right: 2,
             child: IconButton(
               tooltip: l10n.commonRemoveColor,
               onPressed: () => _removeColor(color),
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(4),
               constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
+                minWidth: 28,
+                minHeight: 28,
               ),
               style: IconButton.styleFrom(
                 foregroundColor: inkOnColor,
@@ -195,13 +194,52 @@ class _ColorHistoryScreenState
               ),
               icon: Icon(
                 Icons.close,
-                size: 18,
+                size: 16,
                 color: inkOnColor,
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHeading(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(
+          child: Text(
+            l10n.navSavedColors,
+            style: theme.textTheme.displaySmall?.copyWith(
+              fontSize: 44,
+              fontWeight: FontWeight.w200,
+              letterSpacing: -0.5,
+              height: 1.05,
+              color: metro.heading,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Text(
+            'f.Tintia',
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.2,
+              color: metro.heading,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -219,11 +257,11 @@ class _ColorHistoryScreenState
             Container(
               width: 112,
               height: 112,
-              color: metro.accent,
+              color: metro.tile,
               child: Icon(
                 Icons.history_outlined,
                 size: 52,
-                color: metro.onAccent,
+                color: metro.onTile,
               ),
             ),
             const SizedBox(height: 24),
@@ -255,118 +293,95 @@ class _ColorHistoryScreenState
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            32,
-            28,
-            24,
-            12,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _isLoading
-                      ? l10n.historyLoading
-                      : _savedColors.isEmpty
-                          ? l10n.historyNoColors
-                          : _savedColors.length == 1
-                              ? l10n.historyCountOne
-                              : l10n.historyCountMany(
-                                  _savedColors.length,
-                                ),
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w200,
-                    color: metro.ink,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+    final statusText = _isLoading
+        ? l10n.historyLoading
+        : _savedColors.isEmpty
+            ? l10n.historyNoColors
+            : _savedColors.length == 1
+                ? l10n.historyCountOne
+                : l10n.historyCountMany(
+                    _savedColors.length,
+                  );
+
+    return ColoredBox(
+      color: metro.companionCanvas,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _buildHeading(context, l10n),
                 ),
+                if (!_isLoading && _savedColors.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: _clearHistory,
+                    icon: const Icon(
+                      Icons.delete_sweep_outlined,
+                      size: 20,
+                    ),
+                    label: Text(l10n.commonClear),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 0, 24, 16),
+            child: Text(
+              statusText,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w400,
+                color: metro.inkSecondary,
               ),
-              if (!_isLoading &&
-                  _savedColors.isNotEmpty)
-                TextButton.icon(
-                  onPressed: _clearHistory,
-                  icon: const Icon(
-                    Icons.delete_sweep_outlined,
-                  ),
-                  label: Text(l10n.commonClear),
-                ),
-            ],
+            ),
           ),
-        ),
-        Expanded(
-          child: _isLoading
-              ? Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    color: metro.accent,
-                    child: Center(
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          color: metro.onAccent,
+          Expanded(
+            child: _isLoading
+                ? Center(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      color: metro.tile,
+                      child: Center(
+                        child: SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: metro.onTile,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                )
-              : _savedColors.isEmpty
-                  ? _buildEmptyState(context)
-                  : LayoutBuilder(
-                      builder: (
-                        context,
-                        constraints,
-                      ) {
-                        final width =
-                            constraints.maxWidth;
-
-                        int crossAxisCount;
-
-                        if (width >= 1000) {
-                          crossAxisCount = 6;
-                        } else if (width >= 700) {
-                          crossAxisCount = 4;
-                        } else if (width >= 450) {
-                          crossAxisCount = 3;
-                        } else {
-                          crossAxisCount = 2;
-                        }
-
-                        return GridView.builder(
-                          padding:
-                              const EdgeInsets.fromLTRB(
-                            32,
-                            12,
-                            32,
-                            32,
+                  )
+                : _savedColors.isEmpty
+                    ? _buildEmptyState(context)
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(
+                          24,
+                          0,
+                          24,
+                          32,
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints:
+                                const BoxConstraints(maxWidth: 1400),
+                            child: CompanionTileGrid(
+                              children: _savedColors
+                                  .map(_buildColorTile)
+                                  .toList(),
+                            ),
                           ),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount:
-                                crossAxisCount,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                            childAspectRatio: 1,
-                          ),
-                          itemCount:
-                              _savedColors.length,
-                          itemBuilder:
-                              (context, index) {
-                            return _buildColorTile(
-                              _savedColors[index],
-                            );
-                          },
-                        );
-                      },
-                    ),
-        ),
-      ],
+                        ),
+                      ),
+          ),
+        ],
+      ),
     );
   }
 }

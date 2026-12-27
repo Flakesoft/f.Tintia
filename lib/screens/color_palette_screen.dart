@@ -6,6 +6,7 @@ import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
+import '../widgets/companion_tile_grid.dart';
 import '../widgets/metro_tile.dart';
 
 class ColorPaletteScreen extends StatefulWidget {
@@ -184,7 +185,6 @@ class _ColorPaletteScreenState
         _savedColors.contains(color.toARGB32());
     final inkOnColor = MetroColors.inkOn(color);
 
-    // A full-color square tile with its value and save toggle in contrast ink.
     return MetroTile(
       color: color,
       hoverBorderColor: inkOnColor,
@@ -193,17 +193,18 @@ class _ColorPaletteScreenState
         fit: StackFit.expand,
         children: [
           Positioned(
-            left: 12,
-            right: 44,
-            bottom: 12,
+            left: 8,
+            right: 34,
+            bottom: 8,
             child: Tooltip(
               message: value,
               child: Text(
                 value,
-                style: theme.textTheme.labelLarge?.copyWith(
+                style: theme.textTheme.labelMedium?.copyWith(
                   color: inkOnColor,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.3,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -211,17 +212,16 @@ class _ColorPaletteScreenState
             ),
           ),
           Positioned(
-            top: 4,
-            right: 4,
+            top: 2,
+            right: 2,
             child: IconButton(
               tooltip: isSaved
                   ? l10n.commonRemoveSavedColor
                   : l10n.commonSaveColor,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(4),
               constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
+                minWidth: 28,
+                minHeight: 28,
               ),
               style: IconButton.styleFrom(
                 foregroundColor: inkOnColor,
@@ -237,13 +237,52 @@ class _ColorPaletteScreenState
                 isSaved
                     ? Icons.bookmark
                     : Icons.bookmark_border,
-                size: 20,
+                size: 18,
                 color: inkOnColor,
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHeading(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(
+          child: Text(
+            l10n.navColorPalette,
+            style: theme.textTheme.displaySmall?.copyWith(
+              fontSize: 44,
+              fontWeight: FontWeight.w200,
+              letterSpacing: -0.5,
+              height: 1.05,
+              color: metro.heading,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Text(
+            'f.Tintia',
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.2,
+              color: metro.heading,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -268,11 +307,11 @@ class _ColorPaletteScreenState
               Container(
                 width: 96,
                 height: 96,
-                color: metro.accent,
+                color: metro.tile,
                 child: Icon(
                   icon,
                   size: 44,
-                  color: metro.onAccent,
+                  color: metro.onTile,
                 ),
               ),
               const SizedBox(height: 24),
@@ -320,14 +359,14 @@ class _ColorPaletteScreenState
           Container(
             width: 96,
             height: 96,
-            color: metro.accent,
+            color: metro.tile,
             child: Center(
               child: SizedBox(
                 width: 42,
                 height: 42,
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: metro.onAccent,
+                  color: metro.onTile,
                 ),
               ),
             ),
@@ -345,21 +384,105 @@ class _ColorPaletteScreenState
     );
   }
 
+  Widget _buildPaletteContent(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1400),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildHeading(context, l10n),
+                  ),
+                  IconButton(
+                    tooltip: l10n.commonRebuildPalette,
+                    onPressed: widget.onRefreshPalette,
+                    icon: Icon(
+                      Icons.refresh,
+                      color: metro.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                widget.palette.length == 1
+                    ? l10n.paletteSummaryOne
+                    : l10n.paletteSummaryMany(
+                        widget.palette.length,
+                      ),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w400,
+                  color: metro.inkSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _isSavingAll
+                        ? null
+                        : _saveAllColors,
+                    icon: const Icon(
+                      Icons.bookmark_add_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      l10n.commonSaveAllColors,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: widget.onGoHome,
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      size: 18,
+                    ),
+                    label: Text(l10n.commonGoToHome),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              CompanionTileGrid(
+                children: widget.palette
+                    .map(_buildPaletteTile)
+                    .toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
+    Widget content;
+
     if (widget.isLoadingImage) {
-      return _buildLoadingState(
+      content = _buildLoadingState(
         context,
         message: l10n.loadingImage,
       );
-    }
-
-    if (widget.imageState == null) {
-      return _buildMessageState(
+    } else if (widget.imageState == null) {
+      content = _buildMessageState(
         context,
         icon: Icons.palette_outlined,
         title: l10n.paletteNoImageTitle,
@@ -378,17 +501,13 @@ class _ColorPaletteScreenState
           ),
         ],
       );
-    }
-
-    if (widget.isPaletteLoading) {
-      return _buildLoadingState(
+    } else if (widget.isPaletteLoading) {
+      content = _buildLoadingState(
         context,
         message: l10n.paletteBuilding,
       );
-    }
-
-    if (widget.palette.isEmpty) {
-      return _buildMessageState(
+    } else if (widget.palette.isEmpty) {
+      content = _buildMessageState(
         context,
         icon: Icons.colorize_outlined,
         title: l10n.paletteNoColorsTitle,
@@ -410,120 +529,13 @@ class _ColorPaletteScreenState
           ),
         ],
       );
+    } else {
+      content = _buildPaletteContent(context, l10n);
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: 1200),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.paletteTitle,
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              fontWeight: FontWeight.w200,
-                              color: metro.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            widget.palette.length == 1
-                                ? l10n.paletteSummaryOne
-                                : l10n.paletteSummaryMany(
-                                    widget.palette.length,
-                                  ),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: metro.inkSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.commonRebuildPalette,
-                      onPressed: widget.onRefreshPalette,
-                      icon: Icon(
-                        Icons.refresh,
-                        color: metro.accent,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final width = constraints.maxWidth;
-
-                    int columns;
-
-                    if (width >= 1000) {
-                      columns = 6;
-                    } else if (width >= 760) {
-                      columns = 5;
-                    } else if (width >= 560) {
-                      columns = 4;
-                    } else if (width >= 420) {
-                      columns = 3;
-                    } else {
-                      columns = 2;
-                    }
-
-                    const spacing = 8.0;
-                    final itemWidth =
-                        (width - spacing * (columns - 1)) /
-                            columns;
-
-                    return Wrap(
-                      spacing: spacing,
-                      runSpacing: spacing,
-                      children: widget.palette
-                          .map(
-                            (color) => SizedBox(
-                              width: itemWidth,
-                              child: AspectRatio(
-                                aspectRatio: 1,
-                                child: _buildPaletteTile(
-                                  color,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: _isSavingAll
-                        ? null
-                        : _saveAllColors,
-                    icon: const Icon(
-                      Icons.bookmark_add_outlined,
-                    ),
-                    label: Text(
-                      l10n.commonSaveAllColors,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return ColoredBox(
+      color: metro.companionCanvas,
+      child: content,
     );
   }
 }

@@ -13,8 +13,8 @@ import '../services/image_picker_service.dart';
 import '../services/image_processing_service.dart';
 import '../services/palette_service.dart';
 import '../services/settings_service.dart';
+import '../theme/metro_theme.dart';
 import '../widgets/app_sidebar.dart';
-import '../widgets/metro_pivot.dart';
 import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
 import 'settings_screen.dart';
@@ -252,9 +252,11 @@ class _HomeScreenState extends State<HomeScreen> {
             _transformationController,
         onImageTap: _onImageTap,
         onSelectImage: _selectImage,
+        onRefreshPalette: _refreshPalette,
         palette: palette,
         isPaletteLoading: isPaletteLoading,
         onOpenPalette: () => _selectPage(2),
+        onOpenSavedColors: () => _selectPage(1),
       );
     }
 
@@ -302,7 +304,9 @@ class _HomeScreenState extends State<HomeScreen> {
           onGoHome: () => _selectPage(0),
         );
       case 3:
-        return const SettingsScreen();
+        return SettingsScreen(
+          onNavigate: _selectPage,
+        );
       default:
         return _buildHomePage(width);
     }
@@ -338,10 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   l10n: l10n,
                   width: width,
                 )
-              : _buildDesktopScaffold(
-                  l10n: l10n,
-                  width: width,
-                ),
+              : _buildDesktopScaffold();
         );
       },
     );
@@ -358,12 +359,10 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: false,
         leading: Builder(
           builder: (context) {
-            final onAccent = Theme.of(context).colorScheme.onPrimary;
-
             return IconButton(
-              icon: Icon(
+              icon: const Icon(
                 Icons.menu,
-                color: onAccent,
+                color: MetroColors.sidebarInk,
               ),
               tooltip: l10n.commonOpenMenu,
               onPressed: () {
@@ -383,28 +382,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDesktopScaffold({
-    required AppLocalizations l10n,
-    required double width,
-  }) {
-    final pivotItems = [
-      MetroPivotItem(label: l10n.navHome),
-      MetroPivotItem(label: l10n.navSavedColors),
-      MetroPivotItem(label: l10n.navColorPalette),
-      MetroPivotItem(label: l10n.navSettings),
-    ];
-
+  Widget _buildDesktopScaffold() {
     return Scaffold(
       key: _scaffoldKey,
-      body: Column(
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MetroPivot(
-            items: pivotItems,
-            selectedIndex: _selectedIndex,
-            onSelected: _selectPage,
+          SizedBox(
+            width: 280,
+            child: AppSidebar(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: _selectPage,
+            ),
           ),
           Expanded(
-            child: _buildPage(width),
+            child: _buildPage(
+              MediaQuery.of(context).size.width - 280,
+            ),
           ),
         ],
       ),

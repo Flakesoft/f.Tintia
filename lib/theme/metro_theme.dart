@@ -1,27 +1,37 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Metro-style design tokens used across the app.
+/// Windows 8 / Xbox Music design tokens used across the app.
 ///
-/// Metro is flat and typography-led: no shadows, no rounded corners, a single
-/// accent color and strong contrast between ink and canvas.
+/// The interface is built from a dark charcoal sidebar, a light content canvas,
+/// flat square tiles and a small set of strong accent colors.
 class MetroColors {
   const MetroColors({
     required this.canvas,
+    required this.companionCanvas,
     required this.subtle,
+    required this.rowAlt,
     required this.ink,
     required this.inkSecondary,
     required this.divider,
     required this.accent,
     required this.onAccent,
+    required this.tile,
+    required this.onTile,
     required this.hover,
+    required this.heading,
   });
 
-  /// Page background.
+  /// Main page background (#EBEBEB in light mode).
   final Color canvas;
 
-  /// Raised (but flat) surfaces such as panels and rows.
+  /// Slightly lighter canvas used by Xbox Companion style pages.
+  final Color companionCanvas;
+
+  /// Slightly darker flat surface used for rows, inputs and placeholders.
   final Color subtle;
+
+  /// Alternating row background for playlist style lists.
+  final Color rowAlt;
 
   /// Primary text color.
   final Color ink;
@@ -32,36 +42,62 @@ class MetroColors {
   /// Hairline borders and separators.
   final Color divider;
 
-  /// The single Metro accent color.
+  /// The single Metro accent color (used for selections and buttons).
   final Color accent;
 
   /// Text/icon color on top of [accent].
   final Color onAccent;
 
+  /// The full-color tile green used by Start style tiles.
+  final Color tile;
+
+  /// Text/icon color on top of [tile].
+  final Color onTile;
+
   /// Hover / pressed wash.
   final Color hover;
 
-  /// Dark chrome used for overlays and tooltips.
-  static const Color chrome = Color(0xFF1F1F1F);
-  static const Color chromeInk = Color(0xFFFFFFFF);
-  static const Color chromeInkSecondary = Color(0xFFB3B3B3);
+  /// Very light heading color used by Companion style pages.
+  final Color heading;
 
-  static const Color defaultLightAccent = Color(0xFF0078D4);
-  static const Color defaultDarkAccent = Color(0xFF4CC2FF);
+  /// Fixed dark sidebar colors.
+  static const Color sidebar = Color(0xFF222222);
+  static const Color sidebarAlt = Color(0xFF333333);
+  static const Color sidebarInk = Color(0xFFFFFFFF);
+  static const Color sidebarInkSecondary = Color(0xFFD6D6D6);
+  static const Color sidebarDivider = Color(0xFF3C3C3C);
+  static const Color sidebarBottom = Color(0xFF101010);
+
+  /// Default Xbox greens.
+  static const Color brandGreen = Color(0xFF107C10);
+  static const Color tileGreen = Color(0xFF65A41F);
+  static const Color darkBrandGreen = Color(0xFF3FB950);
+  static const Color darkTileGreen = Color(0xFF7CC12B);
+
+  static const Color defaultLightAccent = brandGreen;
+  static const Color defaultDarkAccent = darkBrandGreen;
 
   static MetroColors of(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
     return MetroColors(
-      canvas: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-      subtle: isDark ? const Color(0xFF171717) : const Color(0xFFF2F2F2),
+      canvas: isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB),
+      companionCanvas:
+          isDark ? const Color(0xFF141414) : const Color(0xFFF6F6F6),
+      subtle: isDark ? const Color(0xFF1F1F1F) : const Color(0xFFE2E2E2),
+      rowAlt: isDark ? const Color(0xFF1A1A1A) : const Color(0xFFE2E2E2),
       ink: isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
-      inkSecondary: isDark ? const Color(0xFFB3B3B3) : const Color(0xFF5D5D5D),
-      divider: isDark ? const Color(0xFF333333) : const Color(0xFFD9D9D9),
-      accent: theme.colorScheme.primary,
-      onAccent: theme.colorScheme.onPrimary,
+      inkSecondary:
+          isDark ? const Color(0xFFB3B3B3) : const Color(0xFF6E6E6E),
+      divider: isDark ? const Color(0xFF2E2E2E) : const Color(0xFFD6D6D6),
+      accent: scheme.primary,
+      onAccent: scheme.onPrimary,
+      tile: scheme.tertiary,
+      onTile: scheme.onTertiary,
       hover: isDark ? const Color(0x14FFFFFF) : const Color(0x0D000000),
+      heading: isDark ? const Color(0xFF6E6E6E) : const Color(0xFFB1B1B1),
     );
   }
 
@@ -75,15 +111,6 @@ class MetroColors {
 
 class MetroTheme {
   const MetroTheme._();
-
-  /// Applies Poppins to a single text style.
-  ///
-  /// material_ui's TextTheme is a distinct type from Flutter's TextTheme, so
-  /// GoogleFonts.poppinsTextTheme cannot be used directly on it. Applying
-  /// Poppins style-by-style keeps the weight-matched variants.
-  static TextStyle? _poppins(TextStyle? style) {
-    return style == null ? null : GoogleFonts.poppins(textStyle: style);
-  }
 
   static ThemeData light({Color? accent}) {
     return _build(
@@ -105,20 +132,26 @@ class MetroTheme {
   }) {
     final isDark = brightness == Brightness.dark;
 
-    final resolvedAccent = accent ??
+    final resolvedAccent =
+        accent ??
         (isDark
             ? MetroColors.defaultDarkAccent
             : MetroColors.defaultLightAccent);
     final onAccent = MetroColors.inkOn(resolvedAccent);
 
-    final canvas = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-    final subtle = isDark ? const Color(0xFF171717) : const Color(0xFFF2F2F2);
+    final resolvedTile =
+        accent ??
+        (isDark ? MetroColors.darkTileGreen : MetroColors.tileGreen);
+    final onTile = MetroColors.inkOn(resolvedTile);
+
+    final canvas = isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB);
+    final subtle = isDark ? const Color(0xFF1F1F1F) : const Color(0xFFE2E2E2);
     final subtleStrong =
-        isDark ? const Color(0xFF1F1F1F) : const Color(0xFFE6E6E6);
+        isDark ? const Color(0xFF272727) : const Color(0xFFD9D9D9);
     final ink = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
     final inkSecondary =
-        isDark ? const Color(0xFFB3B3B3) : const Color(0xFF5D5D5D);
-    final divider = isDark ? const Color(0xFF333333) : const Color(0xFFD9D9D9);
+        isDark ? const Color(0xFFB3B3B3) : const Color(0xFF6E6E6E);
+    final divider = isDark ? const Color(0xFF2E2E2E) : const Color(0xFFD6D6D6);
     final hover = isDark ? const Color(0x14FFFFFF) : const Color(0x0D000000);
 
     final scheme = ColorScheme.fromSeed(
@@ -129,40 +162,42 @@ class MetroTheme {
       onPrimary: onAccent,
       primaryContainer: resolvedAccent,
       onPrimaryContainer: onAccent,
-      secondary: inkSecondary,
-      onSecondary: canvas,
+      secondary: resolvedTile,
+      onSecondary: onTile,
       secondaryContainer: subtle,
       onSecondaryContainer: ink,
-      tertiary: resolvedAccent,
-      onTertiary: onAccent,
+      tertiary: resolvedTile,
+      onTertiary: onTile,
       tertiaryContainer: subtle,
       onTertiaryContainer: ink,
       surface: canvas,
       onSurface: ink,
       onSurfaceVariant: inkSecondary,
-      surfaceDim: isDark ? const Color(0xFF000000) : const Color(0xFFE6E6E6),
-      surfaceBright: isDark ? const Color(0xFF1F1F1F) : const Color(0xFFFFFFFF),
+      surfaceDim: isDark ? const Color(0xFF0E0E0E) : const Color(0xFFD9D9D9),
+      surfaceBright: isDark ? const Color(0xFF272727) : const Color(0xFFF6F6F6),
       surfaceContainerLowest: isDark
-          ? const Color(0xFF000000)
-          : const Color(0xFFFFFFFF),
+          ? const Color(0xFF0F0F0F)
+          : const Color(0xFFF6F6F6),
       surfaceContainerLow: isDark
-          ? const Color(0xFF111111)
-          : const Color(0xFFF7F7F7),
+          ? const Color(0xFF171717)
+          : const Color(0xFFF0F0F0),
       surfaceContainer: isDark
           ? const Color(0xFF1A1A1A)
-          : const Color(0xFFF2F2F2),
+          : const Color(0xFFEBEBEB),
       surfaceContainerHigh: isDark
           ? const Color(0xFF222222)
-          : const Color(0xFFEDEDED),
+          : const Color(0xFFE2E2E2),
       surfaceContainerHighest: subtleStrong,
       outline: isDark ? const Color(0xFF7A7A7A) : const Color(0xFF8A8A8A),
       outlineVariant: divider,
-      surfaceTint: canvas,
+      surfaceTint: Colors.transparent,
     );
 
     final base = ThemeData(
       brightness: brightness,
       colorScheme: scheme,
+      fontFamily: 'Poppins',
+      fontFamilyFallback: const ['sans-serif'],
       splashFactory: NoSplash.splashFactory,
       hoverColor: hover,
       highlightColor: hover,
@@ -175,7 +210,7 @@ class MetroTheme {
       displayColor: ink,
     );
 
-    final styledTextTheme = baseText.copyWith(
+    final textTheme = baseText.copyWith(
       displayLarge: baseText.displayLarge?.copyWith(
         fontSize: 64,
         fontWeight: FontWeight.w200,
@@ -253,55 +288,35 @@ class MetroTheme {
       labelLarge: baseText.labelLarge?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
+        letterSpacing: 0.4,
         color: ink,
       ),
       labelMedium: baseText.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.8,
+        letterSpacing: 0.6,
         color: ink,
       ),
       labelSmall: baseText.labelSmall?.copyWith(
         fontSize: 11,
         fontWeight: FontWeight.w500,
-        letterSpacing: 1.2,
+        letterSpacing: 0.8,
         color: inkSecondary,
       ),
-    );
-
-    // Apply Poppins last so each style picks and loads the Poppins variant
-    // matching its final font weight.
-    final textTheme = styledTextTheme.copyWith(
-      displayLarge: _poppins(styledTextTheme.displayLarge),
-      displayMedium: _poppins(styledTextTheme.displayMedium),
-      displaySmall: _poppins(styledTextTheme.displaySmall),
-      headlineLarge: _poppins(styledTextTheme.headlineLarge),
-      headlineMedium: _poppins(styledTextTheme.headlineMedium),
-      headlineSmall: _poppins(styledTextTheme.headlineSmall),
-      titleLarge: _poppins(styledTextTheme.titleLarge),
-      titleMedium: _poppins(styledTextTheme.titleMedium),
-      titleSmall: _poppins(styledTextTheme.titleSmall),
-      bodyLarge: _poppins(styledTextTheme.bodyLarge),
-      bodyMedium: _poppins(styledTextTheme.bodyMedium),
-      bodySmall: _poppins(styledTextTheme.bodySmall),
-      labelLarge: _poppins(styledTextTheme.labelLarge),
-      labelMedium: _poppins(styledTextTheme.labelMedium),
-      labelSmall: _poppins(styledTextTheme.labelSmall),
     );
 
     const square = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
     final buttonText = textTheme.labelLarge?.copyWith(
       fontSize: 14,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.8,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 0.4,
     );
 
     final appBarTitle = textTheme.titleLarge?.copyWith(
-      fontSize: 24,
-      fontWeight: FontWeight.w300,
+      fontSize: 20,
+      fontWeight: FontWeight.w400,
       letterSpacing: 0.1,
-      color: onAccent,
+      color: MetroColors.sidebarInk,
     );
 
     return base.copyWith(
@@ -320,18 +335,24 @@ class MetroTheme {
       iconTheme: IconThemeData(color: ink, size: 24),
       primaryIconTheme: IconThemeData(color: onAccent, size: 24),
       appBarTheme: AppBarThemeData(
-        backgroundColor: resolvedAccent,
-        foregroundColor: onAccent,
+        backgroundColor: MetroColors.sidebar,
+        foregroundColor: MetroColors.sidebarInk,
         elevation: 0,
         scrolledUnderElevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        toolbarHeight: 60,
-        titleSpacing: 16,
+        toolbarHeight: 56,
+        titleSpacing: 8,
         titleTextStyle: appBarTitle,
-        iconTheme: IconThemeData(color: onAccent, size: 24),
-        actionsIconTheme: IconThemeData(color: onAccent, size: 24),
+        iconTheme: const IconThemeData(
+          color: MetroColors.sidebarInk,
+          size: 24,
+        ),
+        actionsIconTheme: const IconThemeData(
+          color: MetroColors.sidebarInk,
+          size: 24,
+        ),
       ),
       cardTheme: CardThemeData(
         color: subtle,
@@ -345,7 +366,7 @@ class MetroTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? const Color(0xFF1A1A1A) : canvas,
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF6F6F6),
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -354,7 +375,7 @@ class MetroTheme {
           side: BorderSide(color: divider, width: 1),
         ),
         titleTextStyle: textTheme.headlineSmall?.copyWith(
-          fontSize: 24,
+          fontSize: 22,
           fontWeight: FontWeight.w300,
           color: ink,
         ),
@@ -363,13 +384,13 @@ class MetroTheme {
         ),
         actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
       ),
-      drawerTheme: DrawerThemeData(
-        backgroundColor: resolvedAccent,
+      drawerTheme: const DrawerThemeData(
+        backgroundColor: MetroColors.sidebar,
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        width: 304,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        width: 300,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       ),
       dividerTheme: DividerThemeData(
         color: divider,
@@ -399,8 +420,8 @@ class MetroTheme {
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: square,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          minimumSize: const Size(0, 40),
           iconSize: 18,
           textStyle: buttonText,
           splashFactory: NoSplash.splashFactory,
@@ -414,7 +435,7 @@ class MetroTheme {
           overlayColor: resolvedAccent.withValues(alpha: 0.12),
           shape: square,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          minimumSize: const Size(0, 40),
+          minimumSize: const Size(0, 36),
           iconSize: 18,
           textStyle: buttonText,
           splashFactory: NoSplash.splashFactory,
@@ -426,10 +447,10 @@ class MetroTheme {
           foregroundColor: ink,
           disabledForegroundColor: inkSecondary.withValues(alpha: 0.5),
           overlayColor: ink.withValues(alpha: 0.08),
-          side: BorderSide(color: divider, width: 1.5),
+          side: BorderSide(color: ink, width: 1.5),
           shape: square,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          minimumSize: const Size(0, 40),
           iconSize: 18,
           textStyle: buttonText,
           splashFactory: NoSplash.splashFactory,
@@ -463,13 +484,12 @@ class MetroTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor:
-            isDark ? const Color(0xFF2B2B2B) : const Color(0xFF1F1F1F),
+        backgroundColor: const Color(0xFF161616),
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: Colors.white,
           fontSize: 13,
         ),
-        actionTextColor: resolvedAccent,
+        actionTextColor: resolvedTile,
         elevation: 0,
         behavior: SnackBarBehavior.floating,
         insetPadding: const EdgeInsets.all(16),
@@ -483,7 +503,7 @@ class MetroTheme {
         circularTrackColor: Colors.transparent,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: isDark ? const Color(0xFF1F1F1F) : canvas,
+        color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF6F6F6),
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -495,7 +515,7 @@ class MetroTheme {
       ),
       tooltipTheme: TooltipThemeData(
         decoration: const BoxDecoration(
-          color: MetroColors.chrome,
+          color: MetroColors.sidebar,
           borderRadius: BorderRadius.zero,
         ),
         textStyle: textTheme.bodySmall?.copyWith(

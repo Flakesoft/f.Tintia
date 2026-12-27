@@ -21,14 +21,14 @@ class LoadingState extends StatelessWidget {
           Container(
             width: 112,
             height: 112,
-            color: metro.accent,
+            color: metro.tile,
             child: Center(
               child: SizedBox(
                 width: 44,
                 height: 44,
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: metro.onAccent,
+                  color: metro.onTile,
                 ),
               ),
             ),

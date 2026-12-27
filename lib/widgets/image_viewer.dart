@@ -9,6 +9,7 @@ class ImageViewer extends StatefulWidget {
   final GlobalKey imageKey;
   final TransformationController transformationController;
   final Function(TapUpDetails) onTap;
+  final double? maxHeight;
 
   const ImageViewer({
     super.key,
@@ -16,6 +17,7 @@ class ImageViewer extends StatefulWidget {
     required this.imageKey,
     required this.transformationController,
     required this.onTap,
+    this.maxHeight,
   });
 
   @override
@@ -67,9 +69,8 @@ class _ImageViewerState extends State<ImageViewer> {
                 ? preferredWidth
                 : availableWidth;
 
-        final maxImageHeight =
-            MediaQuery.of(context).size.height *
-                0.55;
+        final maxImageHeight = widget.maxHeight ??
+            MediaQuery.of(context).size.height * 0.55;
 
         return Column(
           children: [

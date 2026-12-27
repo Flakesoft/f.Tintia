@@ -32,7 +32,8 @@ class _MetroTileState extends State<MetroTile> {
   Widget build(BuildContext context) {
     final borderColor =
         widget.hoverBorderColor ?? MetroColors.inkOn(widget.color);
-    final showBorder = _hovered || _pressed;
+    final showBorder =
+        (_hovered || _pressed) && widget.onTap != null;
 
     return Material(
       color: widget.color,

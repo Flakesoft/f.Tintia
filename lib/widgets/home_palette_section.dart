@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
+import 'companion_tile_grid.dart';
 import 'metro_tile.dart';
 
 class HomePaletteSection extends StatelessWidget {
@@ -30,14 +31,15 @@ class HomePaletteSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Text(
-                l10n.paletteTitle.toUpperCase(),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: metro.accent,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.6,
+                l10n.paletteTitle,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w400,
+                  color: metro.inkSecondary,
                 ),
               ),
             ),
@@ -48,57 +50,18 @@ class HomePaletteSection extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         if (isPaletteLoading)
           _buildLoadingState(context)
         else if (palette.isEmpty)
           _buildEmptyState(context)
         else
-          _buildPalette(context),
+          CompanionTileGrid(
+            children: palette
+                .map((color) => _buildPaletteSwatch(context, color))
+                .toList(),
+          ),
       ],
-    );
-  }
-
-  Widget _buildPalette(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-
-        int columns;
-
-        if (width >= 680) {
-          columns = 8;
-        } else if (width >= 520) {
-          columns = 6;
-        } else if (width >= 360) {
-          columns = 4;
-        } else {
-          columns = 3;
-        }
-
-        const spacing = 8.0;
-        final itemWidth =
-            (width - spacing * (columns - 1)) / columns;
-
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: palette
-              .map(
-                (color) => SizedBox(
-                  width: itemWidth,
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: _buildPaletteSwatch(
-                      context,
-                      color,
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
-        );
-      },
     );
   }
 
@@ -106,6 +69,7 @@ class HomePaletteSection extends StatelessWidget {
     BuildContext context,
     Color color,
   ) {
+    final theme = Theme.of(context);
     final value = SettingsService.instance.formatColor(color);
     final inkOnColor = MetroColors.inkOn(color);
 
@@ -118,7 +82,23 @@ class HomePaletteSection extends StatelessWidget {
           context,
           color,
         ),
-        child: const SizedBox.expand(),
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: inkOnColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -171,6 +151,7 @@ class HomePaletteSection extends StatelessWidget {
     Color color,
   ) async {
     final value = SettingsService.instance.formatColor(color);
+    final l10n = AppLocalizations.of(context);
 
     await Clipboard.setData(
       ClipboardData(text: value),
@@ -183,7 +164,7 @@ class HomePaletteSection extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(context).commonValueCopied(value),
+          l10n.commonValueCopied(value),
         ),
         duration: const Duration(seconds: 2),
       ),
