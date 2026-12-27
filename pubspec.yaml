@@ -27,7 +27,6 @@ dependencies:
   image_picker: ^1.2.0
   image: ^4.5.4
 
-  dynamic_color: ^1.7.0
   shared_preferences: ^2.5.3
 
 dev_dependencies:

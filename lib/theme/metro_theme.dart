@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Windows 8 / Xbox Music design tokens used across the app.
+/// Windows 8 (Metro / Microsoft design language) design tokens.
 ///
-/// The interface is built from a dark charcoal sidebar, a light content canvas,
-/// flat square tiles and a small set of strong accent colors.
+/// One system everywhere: a pure white (light) or pure black (dark) canvas,
+/// flat ink text, hairline dividers, square corners, no shadows, no
+/// gradients, and a single flat user accent color. This mirrors how real
+/// Windows 8 apps behave in both color schemes.
 class MetroColors {
   const MetroColors({
     required this.canvas,
-    required this.companionCanvas,
     required this.subtle,
     required this.rowAlt,
     required this.ink,
@@ -15,22 +16,18 @@ class MetroColors {
     required this.divider,
     required this.accent,
     required this.onAccent,
-    required this.tile,
-    required this.onTile,
     required this.hover,
-    required this.heading,
+    required this.appBarBg,
+    required this.onAppBar,
   });
 
-  /// Main page background (#EBEBEB in light mode).
+  /// Page background: pure white in light mode, pure black in dark mode.
   final Color canvas;
 
-  /// Slightly lighter canvas used by Xbox Companion style pages.
-  final Color companionCanvas;
-
-  /// Slightly darker flat surface used for rows, inputs and placeholders.
+  /// Flat grey surface for tiles, placeholders and inputs.
   final Color subtle;
 
-  /// Alternating row background for playlist style lists.
+  /// Alternating row background for lists.
   final Color rowAlt;
 
   /// Primary text color.
@@ -42,40 +39,23 @@ class MetroColors {
   /// Hairline borders and separators.
   final Color divider;
 
-  /// The single Metro accent color (used for selections and buttons).
+  /// The single Metro accent color chosen by the user.
   final Color accent;
 
   /// Text/icon color on top of [accent].
   final Color onAccent;
 
-  /// The full-color tile green used by Start style tiles.
-  final Color tile;
-
-  /// Text/icon color on top of [tile].
-  final Color onTile;
-
   /// Hover / pressed wash.
   final Color hover;
 
-  /// Very light heading color used by Companion style pages.
-  final Color heading;
+  /// Bottom app bar background: black on a light page, near-black on a
+  /// dark page so the bar stays visible against a black canvas.
+  final Color appBarBg;
 
-  /// Fixed dark sidebar colors.
-  static const Color sidebar = Color(0xFF222222);
-  static const Color sidebarAlt = Color(0xFF333333);
-  static const Color sidebarInk = Color(0xFFFFFFFF);
-  static const Color sidebarInkSecondary = Color(0xFFD6D6D6);
-  static const Color sidebarDivider = Color(0xFF3C3C3C);
-  static const Color sidebarBottom = Color(0xFF101010);
+  /// Text/icon color on top of [appBarBg].
+  final Color onAppBar;
 
-  /// Default Xbox greens.
-  static const Color brandGreen = Color(0xFF107C10);
-  static const Color tileGreen = Color(0xFF65A41F);
-  static const Color darkBrandGreen = Color(0xFF3FB950);
-  static const Color darkTileGreen = Color(0xFF7CC12B);
-
-  static const Color defaultLightAccent = brandGreen;
-  static const Color defaultDarkAccent = darkBrandGreen;
+  static const Color defaultAccent = Color(0xFF1BA1E2);
 
   static MetroColors of(BuildContext context) {
     final theme = Theme.of(context);
@@ -83,116 +63,147 @@ class MetroColors {
     final isDark = theme.brightness == Brightness.dark;
 
     return MetroColors(
-      canvas: isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB),
-      companionCanvas:
-          isDark ? const Color(0xFF141414) : const Color(0xFFF6F6F6),
-      subtle: isDark ? const Color(0xFF1F1F1F) : const Color(0xFFE2E2E2),
-      rowAlt: isDark ? const Color(0xFF1A1A1A) : const Color(0xFFE2E2E2),
+      canvas: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+      subtle: isDark ? const Color(0xFF1F1F1F) : const Color(0xFFF2F2F2),
+      rowAlt: isDark ? const Color(0xFF111111) : const Color(0xFFF2F2F2),
       ink: isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
       inkSecondary:
-          isDark ? const Color(0xFFB3B3B3) : const Color(0xFF6E6E6E),
-      divider: isDark ? const Color(0xFF2E2E2E) : const Color(0xFFD6D6D6),
+          isDark ? const Color(0xFFA6A6A6) : const Color(0xFF595959),
+      divider: isDark ? const Color(0xFF333333) : const Color(0xFFE6E6E6),
       accent: scheme.primary,
       onAccent: scheme.onPrimary,
-      tile: scheme.tertiary,
-      onTile: scheme.onTertiary,
       hover: isDark ? const Color(0x14FFFFFF) : const Color(0x0D000000),
-      heading: isDark ? const Color(0xFF6E6E6E) : const Color(0xFFB1B1B1),
+      appBarBg: isDark ? const Color(0xFF1F1F1F) : const Color(0xFF000000),
+      onAppBar: const Color(0xFFFFFFFF),
     );
   }
 
   /// Picks black or white ink for an arbitrary background color (tiles).
   static Color inkOn(Color background) {
-    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+    return ThemeData.estimateBrightnessForColor(background) ==
+            Brightness.dark
         ? Colors.white
         : Colors.black;
   }
 }
 
+/// The twenty accent colors offered by Windows 8 in Personalize settings.
+class MetroAccents {
+  const MetroAccents._();
+
+  static const List<Color> all = [
+    Color(0xFFA4C400), // lime
+    Color(0xFF60A917), // green
+    Color(0xFF008A00), // emerald
+    Color(0xFF00A300), // teal
+    Color(0xFF1BA1E2), // cyan
+    Color(0xFF0050EF), // blue
+    Color(0xFF6A00FF), // cobalt
+    Color(0xFFAA00FF), // purple
+    Color(0xFFF472D0), // violet
+    Color(0xFFD80073), // pink
+    Color(0xFFFF0097), // magenta
+    Color(0xFFA200FF), // crimson
+    Color(0xFFE51400), // red
+    Color(0xFFFA6800), // orange
+    Color(0xFFF0A30A), // amber
+    Color(0xFFE3C800), // yellow
+    Color(0xFF825A2C), // brown
+    Color(0xFF6D8764), // olive
+    Color(0xFF647687), // steel
+    Color(0xFF76608A), // mauve
+  ];
+}
+
+/// Layout constants shared by every Metro page.
+class MetroLayout {
+  const MetroLayout._();
+
+  /// Gap between Start-style square tiles.
+  static const double tileGap = 4;
+
+  /// Standard page margin: wider on large screens, like Windows 8 apps.
+  static double pageMargin(double width) => width >= 700 ? 48 : 24;
+}
+
+/// The Windows 8 page transition: a short horizontal pan with easing.
+class MetroMotion {
+  const MetroMotion._();
+
+  static const Duration pageDuration = Duration(milliseconds: 250);
+  static const Curve pageCurve = Cubic(0.1, 0.9, 0.2, 1.0);
+}
+
 class MetroTheme {
   const MetroTheme._();
 
-  static ThemeData light({Color? accent}) {
-    return _build(
-      brightness: Brightness.light,
-      accent: accent,
-    );
+  static ThemeData light({required Color accent}) {
+    return _build(brightness: Brightness.light, accent: accent);
   }
 
-  static ThemeData dark({Color? accent}) {
-    return _build(
-      brightness: Brightness.dark,
-      accent: accent,
-    );
+  static ThemeData dark({required Color accent}) {
+    return _build(brightness: Brightness.dark, accent: accent);
   }
 
   static ThemeData _build({
     required Brightness brightness,
-    Color? accent,
+    required Color accent,
   }) {
     final isDark = brightness == Brightness.dark;
+    final onAccent = MetroColors.inkOn(accent);
 
-    final resolvedAccent =
-        accent ??
-        (isDark
-            ? MetroColors.defaultDarkAccent
-            : MetroColors.defaultLightAccent);
-    final onAccent = MetroColors.inkOn(resolvedAccent);
-
-    final resolvedTile =
-        accent ??
-        (isDark ? MetroColors.darkTileGreen : MetroColors.tileGreen);
-    final onTile = MetroColors.inkOn(resolvedTile);
-
-    final canvas = isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB);
-    final subtle = isDark ? const Color(0xFF1F1F1F) : const Color(0xFFE2E2E2);
+    final canvas = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+    final subtle = isDark ? const Color(0xFF1F1F1F) : const Color(0xFFF2F2F2);
     final subtleStrong =
-        isDark ? const Color(0xFF272727) : const Color(0xFFD9D9D9);
+        isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E5E5);
     final ink = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
     final inkSecondary =
-        isDark ? const Color(0xFFB3B3B3) : const Color(0xFF6E6E6E);
-    final divider = isDark ? const Color(0xFF2E2E2E) : const Color(0xFFD6D6D6);
+        isDark ? const Color(0xFFA6A6A6) : const Color(0xFF595959);
+    final divider = isDark ? const Color(0xFF333333) : const Color(0xFFE6E6E6);
     final hover = isDark ? const Color(0x14FFFFFF) : const Color(0x0D000000);
+    final dialogBg =
+        isDark ? const Color(0xFF1F1F1F) : const Color(0xFFFFFFFF);
+    // Toast / tooltip colors invert against the canvas.
+    final inverseBg = ink;
+    final inverseInk = canvas;
 
     final scheme = ColorScheme.fromSeed(
-      seedColor: resolvedAccent,
+      seedColor: accent,
       brightness: brightness,
     ).copyWith(
-      primary: resolvedAccent,
+      primary: accent,
       onPrimary: onAccent,
-      primaryContainer: resolvedAccent,
+      primaryContainer: accent,
       onPrimaryContainer: onAccent,
-      secondary: resolvedTile,
-      onSecondary: onTile,
+      secondary: accent,
+      onSecondary: onAccent,
       secondaryContainer: subtle,
       onSecondaryContainer: ink,
-      tertiary: resolvedTile,
-      onTertiary: onTile,
+      tertiary: accent,
+      onTertiary: onAccent,
       tertiaryContainer: subtle,
       onTertiaryContainer: ink,
       surface: canvas,
       onSurface: ink,
       onSurfaceVariant: inkSecondary,
-      surfaceDim: isDark ? const Color(0xFF0E0E0E) : const Color(0xFFD9D9D9),
-      surfaceBright: isDark ? const Color(0xFF272727) : const Color(0xFFF6F6F6),
-      surfaceContainerLowest: isDark
-          ? const Color(0xFF0F0F0F)
-          : const Color(0xFFF6F6F6),
-      surfaceContainerLow: isDark
-          ? const Color(0xFF171717)
-          : const Color(0xFFF0F0F0),
-      surfaceContainer: isDark
-          ? const Color(0xFF1A1A1A)
-          : const Color(0xFFEBEBEB),
-      surfaceContainerHigh: isDark
-          ? const Color(0xFF222222)
-          : const Color(0xFFE2E2E2),
+      surfaceDim: isDark ? const Color(0xFF0A0A0A) : subtleStrong,
+      surfaceBright: subtle,
+      surfaceContainerLowest:
+          isDark ? const Color(0xFF0A0A0A) : const Color(0xFFFFFFFF),
+      surfaceContainerLow:
+          isDark ? const Color(0xFF111111) : const Color(0xFFF2F2F2),
+      surfaceContainer: canvas,
+      surfaceContainerHigh: subtle,
       surfaceContainerHighest: subtleStrong,
-      outline: isDark ? const Color(0xFF7A7A7A) : const Color(0xFF8A8A8A),
+      outline: inkSecondary,
       outlineVariant: divider,
       surfaceTint: Colors.transparent,
+      shadowColor: Colors.transparent,
     );
 
+    // NOTE: the font family stays Poppins everywhere. Only sizes, weights
+    // and colors follow the Windows 8 type scale (large light titles,
+    // semilight section headers, regular body text).
     final base = ThemeData(
       brightness: brightness,
       colorScheme: scheme,
@@ -226,10 +237,10 @@ class MetroTheme {
         color: ink,
       ),
       displaySmall: baseText.displaySmall?.copyWith(
-        fontSize: 40,
+        fontSize: 42,
         fontWeight: FontWeight.w200,
-        letterSpacing: -0.25,
-        height: 1.15,
+        letterSpacing: -0.5,
+        height: 1.1,
         color: ink,
       ),
       headlineLarge: baseText.headlineLarge?.copyWith(
@@ -258,13 +269,11 @@ class MetroTheme {
       titleMedium: baseText.titleMedium?.copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w500,
-        letterSpacing: 0.1,
         color: ink,
       ),
       titleSmall: baseText.titleSmall?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
         color: ink,
       ),
       bodyLarge: baseText.bodyLarge?.copyWith(
@@ -288,19 +297,19 @@ class MetroTheme {
       labelLarge: baseText.labelLarge?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
+        letterSpacing: 0.2,
         color: ink,
       ),
       labelMedium: baseText.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
+        letterSpacing: 0.4,
         color: ink,
       ),
       labelSmall: baseText.labelSmall?.copyWith(
         fontSize: 11,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.8,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.2,
         color: inkSecondary,
       ),
     );
@@ -308,15 +317,8 @@ class MetroTheme {
     const square = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
     final buttonText = textTheme.labelLarge?.copyWith(
       fontSize: 14,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.4,
-    );
-
-    final appBarTitle = textTheme.titleLarge?.copyWith(
-      fontSize: 20,
-      fontWeight: FontWeight.w400,
-      letterSpacing: 0.1,
-      color: MetroColors.sidebarInk,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.2,
     );
 
     return base.copyWith(
@@ -335,8 +337,8 @@ class MetroTheme {
       iconTheme: IconThemeData(color: ink, size: 24),
       primaryIconTheme: IconThemeData(color: onAccent, size: 24),
       appBarTheme: AppBarThemeData(
-        backgroundColor: MetroColors.sidebar,
-        foregroundColor: MetroColors.sidebarInk,
+        backgroundColor: canvas,
+        foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         shadowColor: Colors.transparent,
@@ -344,15 +346,13 @@ class MetroTheme {
         centerTitle: false,
         toolbarHeight: 56,
         titleSpacing: 8,
-        titleTextStyle: appBarTitle,
-        iconTheme: const IconThemeData(
-          color: MetroColors.sidebarInk,
-          size: 24,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w300,
+          color: ink,
         ),
-        actionsIconTheme: const IconThemeData(
-          color: MetroColors.sidebarInk,
-          size: 24,
-        ),
+        iconTheme: IconThemeData(color: ink, size: 24),
+        actionsIconTheme: IconThemeData(color: ink, size: 24),
       ),
       cardTheme: CardThemeData(
         color: subtle,
@@ -366,7 +366,7 @@ class MetroTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF6F6F6),
+        backgroundColor: dialogBg,
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -375,7 +375,6 @@ class MetroTheme {
           side: BorderSide(color: divider, width: 1),
         ),
         titleTextStyle: textTheme.headlineSmall?.copyWith(
-          fontSize: 22,
           fontWeight: FontWeight.w300,
           color: ink,
         ),
@@ -384,19 +383,23 @@ class MetroTheme {
         ),
         actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
       ),
-      drawerTheme: const DrawerThemeData(
-        backgroundColor: MetroColors.sidebar,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dialogBg,
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        width: 300,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+        ),
+      ),
+      drawerTheme: DrawerThemeData(
+        backgroundColor: dialogBg,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       ),
-      dividerTheme: DividerThemeData(
-        color: divider,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: divider, thickness: 1, space: 1),
       listTileTheme: ListTileThemeData(
         iconColor: inkSecondary,
         textColor: ink,
@@ -410,9 +413,29 @@ class MetroTheme {
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: subtle,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: inkSecondary),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: inkSecondary),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: divider, width: 1),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: divider, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: accent, width: 2),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: resolvedAccent,
+          backgroundColor: accent,
           foregroundColor: onAccent,
           disabledBackgroundColor: divider,
           disabledForegroundColor: inkSecondary,
@@ -430,11 +453,11 @@ class MetroTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: resolvedAccent,
+          foregroundColor: accent,
           disabledForegroundColor: inkSecondary.withValues(alpha: 0.5),
-          overlayColor: resolvedAccent.withValues(alpha: 0.12),
+          overlayColor: accent.withValues(alpha: 0.12),
           shape: square,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           minimumSize: const Size(0, 36),
           iconSize: 18,
           textStyle: buttonText,
@@ -463,9 +486,7 @@ class MetroTheme {
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
             EdgeInsets.all(8),
           ),
-          minimumSize: const WidgetStatePropertyAll<Size>(
-            Size(36, 36),
-          ),
+          minimumSize: const WidgetStatePropertyAll<Size>(Size(36, 36)),
           iconSize: const WidgetStatePropertyAll<double>(20),
           overlayColor: WidgetStateProperty.resolveWith<Color?>(
             (states) {
@@ -483,27 +504,35 @@ class MetroTheme {
           animationDuration: const Duration(milliseconds: 80),
         ),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: accent,
+        foregroundColor: onAccent,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: square,
+      ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF161616),
+        backgroundColor: inverseBg,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: Colors.white,
+          color: inverseInk,
           fontSize: 13,
         ),
-        actionTextColor: resolvedTile,
+        actionTextColor: inverseInk,
         elevation: 0,
-        behavior: SnackBarBehavior.floating,
-        insetPadding: const EdgeInsets.all(16),
+        behavior: SnackBarBehavior.fixed,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: resolvedAccent,
+        color: accent,
         linearTrackColor: divider,
         circularTrackColor: Colors.transparent,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF6F6F6),
+        color: dialogBg,
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -514,12 +543,12 @@ class MetroTheme {
         textStyle: textTheme.bodyMedium?.copyWith(color: ink),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: const BoxDecoration(
-          color: MetroColors.sidebar,
+        decoration: BoxDecoration(
+          color: inverseBg,
           borderRadius: BorderRadius.zero,
         ),
         textStyle: textTheme.bodySmall?.copyWith(
-          color: Colors.white,
+          color: inverseInk,
           fontSize: 12,
         ),
         waitDuration: const Duration(milliseconds: 400),

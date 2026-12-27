@@ -21,8 +21,7 @@ class ImageViewer extends StatefulWidget {
   });
 
   @override
-  State<ImageViewer> createState() =>
-      _ImageViewerState();
+  State<ImageViewer> createState() => _ImageViewerState();
 }
 
 class _ImageViewerState extends State<ImageViewer> {
@@ -38,8 +37,7 @@ class _ImageViewerState extends State<ImageViewer> {
     }
 
     setState(() {
-      _pickerPosition =
-          details.localPosition;
+      _pickerPosition = details.localPosition;
     });
 
     widget.onTap(details);
@@ -52,31 +50,18 @@ class _ImageViewerState extends State<ImageViewer> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final screenWidth =
-            MediaQuery.of(context).size.width;
+        final availableWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.of(context).size.width * 0.9;
 
-        final availableWidth =
-            constraints.maxWidth.isFinite
-                ? constraints.maxWidth
-                : screenWidth * 0.9;
-
-        final preferredWidth = screenWidth > 700
-            ? 600.0
-            : availableWidth * 0.9;
-
-        final maxImageWidth =
-            preferredWidth < availableWidth
-                ? preferredWidth
-                : availableWidth;
-
-        final maxImageHeight = widget.maxHeight ??
+        final maxHeight = widget.maxHeight ??
             MediaQuery.of(context).size.height * 0.55;
 
         return Column(
           children: [
             SizedBox(
-              width: maxImageWidth,
-              height: maxImageHeight,
+              width: availableWidth,
+              height: maxHeight,
               child: Container(
                 color: const Color(0xFF000000),
                 clipBehavior: Clip.hardEdge,

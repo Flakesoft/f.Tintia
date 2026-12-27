@@ -6,27 +6,32 @@ import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
-import '../widgets/companion_tile_grid.dart';
-import '../widgets/metro_tile.dart';
+import '../widgets/metro_app_bar.dart';
+import '../widgets/metro_color_tile.dart';
+import '../widgets/metro_empty_state.dart';
+import '../widgets/metro_page_scaffold.dart';
+import '../widgets/metro_progress.dart';
 
 class ColorPaletteScreen extends StatefulWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onNavigate;
   final ImageState? imageState;
   final List<Color> palette;
   final bool isPaletteLoading;
   final bool isLoadingImage;
   final VoidCallback onSelectImage;
   final VoidCallback onRefreshPalette;
-  final VoidCallback onGoHome;
 
   const ColorPaletteScreen({
     super.key,
+    required this.selectedIndex,
+    required this.onNavigate,
     required this.imageState,
     required this.palette,
     required this.isPaletteLoading,
     required this.isLoadingImage,
     required this.onSelectImage,
     required this.onRefreshPalette,
-    required this.onGoHome,
   });
 
   @override
@@ -34,8 +39,7 @@ class ColorPaletteScreen extends StatefulWidget {
       _ColorPaletteScreenState();
 }
 
-class _ColorPaletteScreenState
-    extends State<ColorPaletteScreen> {
+class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
   Set<int> _savedColors = {};
   bool _isSavingAll = false;
   int _savedLoadGeneration = 0;
@@ -53,8 +57,7 @@ class _ColorPaletteScreenState
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.palette != widget.palette ||
-        oldWidget.imageState?.path !=
-            widget.imageState?.path) {
+        oldWidget.imageState?.path != widget.imageState?.path) {
       _loadSavedColors();
     }
   }
@@ -62,18 +65,15 @@ class _ColorPaletteScreenState
   Future<void> _loadSavedColors() async {
     final generation = ++_savedLoadGeneration;
 
-    final colors =
-        await ColorHistoryService.getSavedColors();
+    final colors = await ColorHistoryService.getSavedColors();
 
-    if (!mounted ||
-        generation != _savedLoadGeneration) {
+    if (!mounted || generation != _savedLoadGeneration) {
       return;
     }
 
     setState(() {
-      _savedColors = colors
-          .map((color) => color.toARGB32())
-          .toSet();
+      _savedColors =
+          colors.map((color) => color.toARGB32()).toSet();
     });
   }
 
@@ -127,9 +127,8 @@ class _ColorPaletteScreenState
 
     _savedLoadGeneration++;
 
-    final added = await ColorHistoryService.saveColors(
-      widget.palette,
-    );
+    final added =
+        await ColorHistoryService.saveColors(widget.palette);
 
     await _loadSavedColors();
 
@@ -157,12 +156,9 @@ class _ColorPaletteScreenState
 
   Future<void> _copyColor(Color color) async {
     final l10n = AppLocalizations.of(context);
-    final value =
-        SettingsService.instance.formatColor(color);
+    final value = SettingsService.instance.formatColor(color);
 
-    await Clipboard.setData(
-      ClipboardData(text: value),
-    );
+    await Clipboard.setData(ClipboardData(text: value));
 
     if (!mounted) {
       return;
@@ -176,365 +172,147 @@ class _ColorPaletteScreenState
     );
   }
 
-  Widget _buildPaletteTile(Color color) {
+  Widget _buildLoading(String message) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final value =
-        SettingsService.instance.formatColor(color);
-    final isSaved =
-        _savedColors.contains(color.toARGB32());
-    final inkOnColor = MetroColors.inkOn(color);
-
-    return MetroTile(
-      color: color,
-      hoverBorderColor: inkOnColor,
-      onTap: () => _copyColor(color),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            left: 8,
-            right: 34,
-            bottom: 8,
-            child: Tooltip(
-              message: value,
-              child: Text(
-                value,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: inkOnColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 2,
-            right: 2,
-            child: IconButton(
-              tooltip: isSaved
-                  ? l10n.commonRemoveSavedColor
-                  : l10n.commonSaveColor,
-              padding: const EdgeInsets.all(4),
-              constraints: const BoxConstraints(
-                minWidth: 28,
-                minHeight: 28,
-              ),
-              style: IconButton.styleFrom(
-                foregroundColor: inkOnColor,
-                overlayColor: inkOnColor.withValues(alpha: 0.18),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.zero,
-                ),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () =>
-                  _toggleSavedColor(color),
-              icon: Icon(
-                isSaved
-                    ? Icons.bookmark
-                    : Icons.bookmark_border,
-                size: 18,
-                color: inkOnColor,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeading(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Flexible(
-          child: Text(
-            l10n.navColorPalette,
-            style: theme.textTheme.displaySmall?.copyWith(
-              fontSize: 44,
-              fontWeight: FontWeight.w200,
-              letterSpacing: -0.5,
-              height: 1.05,
-              color: metro.heading,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Padding(
-          padding: const EdgeInsets.only(top: 3),
-          child: Text(
-            'f.Tintia',
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.2,
-              color: metro.heading,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMessageState(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String message,
-    required List<Widget> actions,
-  }) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
-
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 96,
-                height: 96,
-                color: metro.tile,
-                child: Icon(
-                  icon,
-                  size: 44,
-                  color: metro.onTile,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w300,
-                  color: metro.ink,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: metro.inkSecondary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: actions,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingState(
-    BuildContext context, {
-    required String message,
-  }) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
 
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            color: metro.tile,
-            child: Center(
-              child: SizedBox(
-                width: 42,
-                height: 42,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: metro.onTile,
-                ),
-              ),
-            ),
-          ),
+          const MetroDotsProgress(),
           const SizedBox(height: 20),
-          Text(
-            message,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w400,
-              color: metro.ink,
-            ),
-          ),
+          Text(message, style: theme.textTheme.headlineSmall),
         ],
       ),
     );
   }
 
-  Widget _buildPaletteContent(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
+  Widget _buildContent() {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
+    final l10n = AppLocalizations.of(context);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1400),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final margin = MetroLayout.pageMargin(constraints.maxWidth);
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(margin, 8, margin, 40),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1400),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: _buildHeading(context, l10n),
-                  ),
-                  IconButton(
-                    tooltip: l10n.commonRebuildPalette,
-                    onPressed: widget.onRefreshPalette,
-                    icon: Icon(
-                      Icons.refresh,
+                  Text(
+                    widget.palette.length == 1
+                        ? l10n.paletteSummaryOne
+                        : l10n.paletteSummaryMany(widget.palette.length),
+                    style: theme.textTheme.titleLarge?.copyWith(
                       color: metro.inkSecondary,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                widget.palette.length == 1
-                    ? l10n.paletteSummaryOne
-                    : l10n.paletteSummaryMany(
-                        widget.palette.length,
-                      ),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w400,
-                  color: metro.inkSecondary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _isSavingAll
-                        ? null
-                        : _saveAllColors,
-                    icon: const Icon(
-                      Icons.bookmark_add_outlined,
-                      size: 18,
-                    ),
-                    label: Text(
-                      l10n.commonSaveAllColors,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: widget.onGoHome,
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      size: 18,
-                    ),
-                    label: Text(l10n.commonGoToHome),
+                  const SizedBox(height: 20),
+                  MetroTileGrid(
+                    children: widget.palette.map((color) {
+                      final isSaved =
+                          _savedColors.contains(color.toARGB32());
+                      return MetroColorTile(
+                        color: color,
+                        label:
+                            SettingsService.instance.formatColor(color),
+                        onTap: () => _copyColor(color),
+                        actionIcon: isSaved
+                            ? Icons.bookmark
+                            : Icons.bookmark_border,
+                        actionTooltip: isSaved
+                            ? l10n.commonRemoveSavedColor
+                            : l10n.commonSaveColor,
+                        onAction: () => _toggleSavedColor(color),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              CompanionTileGrid(
-                children: widget.palette
-                    .map(_buildPaletteTile)
-                    .toList(),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
-    Widget content;
-
+    final Widget content;
     if (widget.isLoadingImage) {
-      content = _buildLoadingState(
-        context,
-        message: l10n.loadingImage,
-      );
+      content = _buildLoading(l10n.loadingImage);
     } else if (widget.imageState == null) {
-      content = _buildMessageState(
-        context,
+      content = MetroEmptyState(
         icon: Icons.palette_outlined,
         title: l10n.paletteNoImageTitle,
-        message: l10n.paletteNoImageMessage(
-          'f.Tintia',
-        ),
+        message: l10n.paletteNoImageMessage('f.Tintia'),
         actions: [
           FilledButton.icon(
             onPressed: widget.onSelectImage,
-            icon: const Icon(Icons.image),
+            icon: const Icon(Icons.image_outlined, size: 18),
             label: Text(l10n.commonSelectImage),
           ),
-          TextButton(
-            onPressed: widget.onGoHome,
+          OutlinedButton(
+            onPressed: () => widget.onNavigate(0),
             child: Text(l10n.commonGoToHome),
           ),
         ],
       );
     } else if (widget.isPaletteLoading) {
-      content = _buildLoadingState(
-        context,
-        message: l10n.paletteBuilding,
-      );
+      content = _buildLoading(l10n.paletteBuilding);
     } else if (widget.palette.isEmpty) {
-      content = _buildMessageState(
-        context,
+      content = MetroEmptyState(
         icon: Icons.colorize_outlined,
         title: l10n.paletteNoColorsTitle,
         message: l10n.paletteNoColorsMessage,
         actions: [
           FilledButton.icon(
             onPressed: widget.onRefreshPalette,
-            icon: const Icon(Icons.refresh),
-            label: Text(
-              l10n.commonRebuildPalette,
-            ),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(l10n.commonRebuildPalette),
           ),
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: widget.onSelectImage,
-            icon: const Icon(Icons.image),
-            label: Text(
-              l10n.commonPickAnotherImage,
-            ),
+            icon: const Icon(Icons.image_outlined, size: 18),
+            label: Text(l10n.commonPickAnotherImage),
           ),
         ],
       );
     } else {
-      content = _buildPaletteContent(context, l10n);
+      content = _buildContent();
     }
 
-    return ColoredBox(
-      color: metro.companionCanvas,
+    return MetroPageScaffold(
+      selectedIndex: widget.selectedIndex,
+      onNavigate: widget.onNavigate,
+      commands: [
+        MetroCommand(
+          icon: Icons.bookmark_add_outlined,
+          label: l10n.commonSaveAllColors,
+          onPressed: widget.palette.isEmpty || _isSavingAll
+              ? null
+              : _saveAllColors,
+        ),
+        MetroCommand(
+          icon: Icons.refresh,
+          label: l10n.commonRebuildPalette,
+          onPressed: widget.imageState == null
+              ? null
+              : widget.onRefreshPalette,
+        ),
+        MetroCommand(
+          icon: Icons.image_outlined,
+          label: l10n.commonSelectImage,
+          onPressed: widget.isLoadingImage ? null : widget.onSelectImage,
+        ),
+      ],
       child: content,
     );
   }

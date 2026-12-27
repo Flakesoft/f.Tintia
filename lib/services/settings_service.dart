@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/color_format.dart';
+import '../theme/metro_theme.dart';
 
 class SettingsService extends ChangeNotifier {
   SettingsService._();
@@ -9,7 +10,7 @@ class SettingsService extends ChangeNotifier {
   static final SettingsService instance = SettingsService._();
 
   static const String _themeModeKey = 'settings_theme_mode';
-  static const String _dynamicColorKey = 'settings_dynamic_color';
+  static const String _accentColorKey = 'settings_metro_accent';
   static const String _colorFormatKey = 'settings_color_format';
   static const String _autoSaveKey = 'settings_auto_save';
   static const String _localeKey = 'settings_locale';
@@ -17,14 +18,14 @@ class SettingsService extends ChangeNotifier {
   static const Locale defaultLocale = Locale('en');
 
   ThemeMode _themeMode = ThemeMode.system;
-  bool _useDynamicColor = true;
+  Color _accentColor = MetroColors.defaultAccent;
   ColorFormat _colorFormat = ColorFormat.hex;
   bool _autoSaveColors = false;
   Locale _locale = defaultLocale;
   bool _isLoaded = false;
 
   ThemeMode get themeMode => _themeMode;
-  bool get useDynamicColor => _useDynamicColor;
+  Color get accentColor => _accentColor;
   ColorFormat get colorFormat => _colorFormat;
   bool get autoSaveColors => _autoSaveColors;
   Locale get locale => _locale;
@@ -40,8 +41,10 @@ class SettingsService extends ChangeNotifier {
     _themeMode = _themeModeFromName(
       preferences.getString(_themeModeKey),
     );
-    _useDynamicColor =
-        preferences.getBool(_dynamicColorKey) ?? true;
+    final accentValue = preferences.getInt(_accentColorKey);
+    _accentColor = accentValue == null
+        ? MetroColors.defaultAccent
+        : Color(accentValue);
     _colorFormat = colorFormatFromName(
       preferences.getString(_colorFormatKey),
     );
@@ -70,16 +73,16 @@ class SettingsService extends ChangeNotifier {
     );
   }
 
-  Future<void> setUseDynamicColor(bool value) async {
-    if (_useDynamicColor == value) {
+  Future<void> setAccentColor(Color color) async {
+    if (_accentColor.toARGB32() == color.toARGB32()) {
       return;
     }
 
-    _useDynamicColor = value;
+    _accentColor = color;
     notifyListeners();
 
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(_dynamicColorKey, value);
+    await preferences.setInt(_accentColorKey, color.toARGB32());
   }
 
   Future<void> setColorFormat(ColorFormat format) async {

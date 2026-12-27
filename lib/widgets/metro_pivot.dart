@@ -1,117 +1,95 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/metro_theme.dart';
 
-class MetroPivotItem {
-  final String label;
-
-  const MetroPivotItem({
-    required this.label,
-  });
-}
-
-/// A Windows 8 style Pivot header: a solid accent band with large light
-/// typography and a horizontal row of page titles.
-class MetroPivot extends StatelessWidget {
-  final List<MetroPivotItem> items;
+/// Windows 8 Pivot header used at the top of every top-level page.
+///
+/// The current page title is large and light; the other destinations sit
+/// smaller and dimmed on the same baseline. There is no underline, no
+/// accent band and no app bar: the pivot sits directly on the page canvas,
+/// exactly like built-in Windows 8 apps.
+class MetroPivotHeader extends StatelessWidget {
   final int selectedIndex;
-  final ValueChanged<int> onSelected;
+  final ValueChanged<int> onNavigate;
 
-  const MetroPivot({
+  const MetroPivotHeader({
     super.key,
-    required this.items,
     required this.selectedIndex,
-    required this.onSelected,
+    required this.onNavigate,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
+    final l10n = AppLocalizations.of(context);
+    final margin = MetroLayout.pageMargin(
+      MediaQuery.of(context).size.width,
+    );
 
-    return ColoredBox(
-      color: metro.accent,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'f.Tintia',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.6,
-                  color: metro.onAccent,
-                ),
+    final labels = [
+      l10n.navHome,
+      l10n.navSavedColors,
+      l10n.navColorPalette,
+      l10n.navSettings,
+    ];
+
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(margin, 20, margin, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'f.Tintia',
+              style: theme.textTheme.labelSmall?.copyWith(
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w600,
+                color: metro.inkSecondary,
               ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(
-                    items.length,
-                    (index) {
-                      final item = items[index];
-                      final selected = index == selectedIndex;
-                      final foreground = selected
-                          ? metro.onAccent
-                          : metro.onAccent.withValues(alpha: 0.62);
-
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 36),
-                        child: InkWell(
-                          onTap: () => onSelected(index),
-                          hoverColor:
-                              metro.onAccent.withValues(alpha: 0.10),
-                          highlightColor:
-                              metro.onAccent.withValues(alpha: 0.16),
-                          splashFactory: NoSplash.splashFactory,
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              bottom: 14,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.label,
-                                  style: theme.textTheme.headlineLarge
-                                      ?.copyWith(
-                                    fontSize: selected ? 36 : 28,
-                                    fontWeight: selected
-                                        ? FontWeight.w400
-                                        : FontWeight.w200,
-                                    letterSpacing: 0,
-                                    color: foreground,
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  for (var index = 0; index < labels.length; index++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        right: index == labels.length - 1 ? 0 : 36,
+                      ),
+                      child: InkWell(
+                        onTap: index == selectedIndex
+                            ? null
+                            : () => onNavigate(index),
+                        hoverColor: metro.hover,
+                        highlightColor: metro.hover,
+                        splashFactory: NoSplash.splashFactory,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 6,
+                            horizontal: 2,
+                          ),
+                          child: Text(
+                            labels[index],
+                            style: index == selectedIndex
+                                ? theme.textTheme.displaySmall
+                                : theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w400,
+                                    color: metro.inkSecondary,
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                AnimatedContainer(
-                                  duration:
-                                      const Duration(milliseconds: 180),
-                                  curve: Curves.easeOut,
-                                  height: 5,
-                                  width: selected ? 72 : 0,
-                                  color: metro.onAccent,
-                                ),
-                              ],
-                            ),
                           ),
                         ),
-                      );
-                    },
-                  ),
-                ),
+                      ),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

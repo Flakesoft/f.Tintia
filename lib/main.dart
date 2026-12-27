@@ -1,4 +1,3 @@
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
@@ -25,75 +24,32 @@ class FTintraApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
 
-    return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) {
-        return ListenableBuilder(
-          listenable: settings,
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, child) {
+        const supportedLocales = AppLocalizations.supportedLocales;
+        final locale = supportedLocales.contains(settings.locale)
+            ? settings.locale
+            : SettingsService.defaultLocale;
+
+        return MaterialApp(
+          title: 'f.Tintia',
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: supportedLocales,
           builder: (context, child) {
-            final useDynamicColor =
-                settings.useDynamicColor;
-            const supportedLocales =
-                AppLocalizations.supportedLocales;
-            final locale = supportedLocales.contains(
-              settings.locale,
-            )
-                ? settings.locale
-                : SettingsService.defaultLocale;
-
-            return MaterialApp(
-              title: 'f.Tintia',
-              debugShowCheckedModeBanner: false,
-              locale: locale,
-              localizationsDelegates:
-                  AppLocalizations.localizationsDelegates,
-              supportedLocales: supportedLocales,
-              builder: (context, child) {
-                // ignore: deprecated_member_use
-                return MaterialUiCompatibilityBridge(
-                  child: child!,
-                );
-              },
-
-              themeMode: settings.themeMode,
-
-              theme: _buildTheme(
-                dynamicScheme: useDynamicColor
-                    ? lightDynamic
-                    : null,
-                brightness: Brightness.light,
-              ),
-
-              darkTheme: _buildTheme(
-                dynamicScheme: useDynamicColor
-                    ? darkDynamic
-                    : null,
-                brightness: Brightness.dark,
-              ),
-
-              home: const HomeScreen(),
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: child!,
             );
           },
+          themeMode: settings.themeMode,
+          theme: MetroTheme.light(accent: settings.accentColor),
+          darkTheme: MetroTheme.dark(accent: settings.accentColor),
+          home: const HomeScreen(),
         );
       },
-    );
-  }
-
-  ThemeData _buildTheme({
-    required dynamic dynamicScheme,
-    required Brightness brightness,
-  }) {
-    final accent = dynamicScheme == null
-        ? null
-        : Color(dynamicScheme.primary.toARGB32());
-
-    if (brightness == Brightness.dark) {
-      return MetroTheme.dark(
-        accent: accent,
-      );
-    }
-
-    return MetroTheme.light(
-      accent: accent,
     );
   }
 }

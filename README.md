@@ -4,7 +4,7 @@
 
 f.Tintia is a free and open-source color picker for Android. Simply open an image, tap any pixel, and instantly copy its color in HEX or RGB format.
 
-Built with Flutter and designed with Material 3.  
+Built with Flutter and designed after Windows 8 Metro.  
 
 ## Features
 
@@ -16,7 +16,7 @@ Built with Flutter and designed with Material 3.
 - Copy HSV values
 - Copy HSL values
 - Automatic light and dark mode
-- Dynamic Color support on Android 12+
+- Authentic Windows 8 Metro design with selectable accent colors
 - No ads
 - No tracking
 - 100% Free and Open Source
@@ -55,7 +55,7 @@ See the LICENSE file for details.
 
 ## Built with
 
-Flutter and Material You 3.
+Flutter and a Windows 8 Metro design system.
 
 ## Roadmap
 

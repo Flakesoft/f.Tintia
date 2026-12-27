@@ -2,26 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
-import 'empty_state.dart';
+import '../theme/metro_theme.dart';
 import 'image_viewer.dart';
-import 'loading_state.dart';
+import 'metro_progress.dart';
+import 'metro_tile.dart';
 
+/// The image area of the home page. Before an image is picked it is a
+/// single flat tile; while loading it shows the Metro dots progress;
+/// afterwards it is the zoomable, tappable image itself.
 class ImageSection extends StatelessWidget {
   final bool isLoading;
-
   final ImageState? imageState;
-
   final GlobalKey imageKey;
-
-  final TransformationController
-      transformationController;
-
+  final TransformationController transformationController;
   final GestureTapUpCallback onImageTap;
-
   final VoidCallback onSelectImage;
-
-  final bool showSelectButton;
-
   final double? maxHeight;
 
   const ImageSection({
@@ -32,57 +27,94 @@ class ImageSection extends StatelessWidget {
     required this.transformationController,
     required this.onImageTap,
     required this.onSelectImage,
-    this.showSelectButton = true,
     this.maxHeight,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        AnimatedSwitcher(
-          duration: const Duration(
-            milliseconds: 250,
-          ),
-          child: isLoading
-              ? const LoadingState()
-              : imageState != null
-                  ? ImageViewer(
-                      key: const ValueKey(
-                        'image',
-                      ),
-                      imageState: imageState!,
-                      imageKey: imageKey,
-                      transformationController:
-                          transformationController,
-                      onTap: onImageTap,
-                      maxHeight: maxHeight,
-                    )
-                  : const EmptyState(),
+    if (isLoading) {
+      return _buildLoading(context);
+    }
+
+    if (imageState != null) {
+      return ImageViewer(
+        imageState: imageState!,
+        imageKey: imageKey,
+        transformationController: transformationController,
+        onTap: onImageTap,
+        maxHeight: maxHeight,
+      );
+    }
+
+    return _buildEmpty(context);
+  }
+
+  Widget _buildLoading(BuildContext context) {
+    final metro = MetroColors.of(context);
+    final height = maxHeight ?? 320;
+
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: metro.subtle,
+        border: Border.all(color: metro.divider, width: 1),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const MetroDotsProgress(),
+            const SizedBox(height: 20),
+            Text(
+              AppLocalizations.of(context).loadingImage,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ],
         ),
-        if (showSelectButton) ...[
-          const SizedBox(height: 28),
-          FilledButton.icon(
-            onPressed: isLoading ? null : onSelectImage,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 28,
-                vertical: 12,
-              ),
+      ),
+    );
+  }
+
+  Widget _buildEmpty(BuildContext context) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+    final height = maxHeight ?? 320;
+
+    return SizedBox(
+      height: height,
+      child: MetroTile(
+        color: metro.subtle,
+        hoverBorderColor: metro.ink,
+        onTap: onSelectImage,
+        child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: metro.divider, width: 1),
             ),
-            icon: const Icon(
-              Icons.image,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Center(
+                  child: Icon(
+                    Icons.colorize_outlined,
+                    size: 72,
+                    color: metro.inkSecondary,
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 14,
+                  child: Text(
+                    AppLocalizations.of(context).paletteEmptyPickImage,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: metro.inkSecondary,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            label: Text(
-              imageState == null
-                  ? AppLocalizations.of(context).commonSelectImage
-                  : AppLocalizations.of(context)
-                      .commonPickAnotherImage,
-            ),
-          ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }

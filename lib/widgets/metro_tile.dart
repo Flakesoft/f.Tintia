@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/metro_theme.dart';
 
-/// A flat, solid-color Metro tile.
+/// A flat, solid-color Metro tile, like a Windows 8 Start screen tile.
 ///
-/// The whole tile is the tap target. Like the Windows 8 Start screen, a
-/// contrast-colored border appears on hover or press instead of a ripple.
+/// The whole tile is the tap target. Pressing shrinks the tile slightly
+/// and a contrast-colored border appears on hover or press instead of a
+/// ripple, matching Windows 8 tile behavior.
 class MetroTile extends StatefulWidget {
   final Color color;
   final VoidCallback? onTap;
@@ -32,8 +33,7 @@ class _MetroTileState extends State<MetroTile> {
   Widget build(BuildContext context) {
     final borderColor =
         widget.hoverBorderColor ?? MetroColors.inkOn(widget.color);
-    final showBorder =
-        (_hovered || _pressed) && widget.onTap != null;
+    final showBorder = (_hovered || _pressed) && widget.onTap != null;
 
     return Material(
       color: widget.color,
@@ -56,22 +56,27 @@ class _MetroTileState extends State<MetroTile> {
         hoverColor: Colors.transparent,
         highlightColor: Colors.transparent,
         splashFactory: NoSplash.splashFactory,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            widget.child,
-            if (showBorder)
-              IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: borderColor,
-                      width: 3,
+        child: AnimatedScale(
+          scale: _pressed && widget.onTap != null ? 0.96 : 1,
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.easeOut,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              widget.child,
+              if (showBorder)
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: borderColor,
+                        width: 3,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

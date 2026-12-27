@@ -6,6 +6,9 @@ import '../services/color_history_service.dart';
 import '../services/color_picker_service.dart';
 import '../theme/metro_theme.dart';
 
+/// Details of the picked color: a large square swatch tile next to a
+/// flat list of its HEX, RGB, HSV and HSL values. Tapping a row copies
+/// that value.
 class ColorInfoCard extends StatefulWidget {
   final Color color;
 
@@ -19,9 +22,6 @@ class ColorInfoCard extends StatefulWidget {
 }
 
 class _ColorInfoCardState extends State<ColorInfoCard> {
-  final PageController _pageController = PageController();
-
-  int _currentPage = 0;
   bool _isSaved = false;
   bool _isSaving = false;
 
@@ -42,14 +42,9 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     }
   }
 
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
   Future<void> _checkIfSaved() async {
-    final savedColors = await ColorHistoryService.getSavedColors();
+    final savedColors =
+        await ColorHistoryService.getSavedColors();
 
     if (!mounted) {
       return;
@@ -101,31 +96,24 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     );
   }
 
-  Future<void> _copyText(
-    BuildContext context,
-    String text,
-    String label,
-  ) async {
-    await Clipboard.setData(
-      ClipboardData(text: text),
-    );
+  Future<void> _copyText(String text, String label) async {
+    await Clipboard.setData(ClipboardData(text: text));
 
-    if (!context.mounted) {
+    if (!mounted) {
       return;
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(context)
-              .commonFormatCopied(label),
+          AppLocalizations.of(context).commonFormatCopied(label),
         ),
         duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  Widget _buildFormatPage(
+  Widget _buildFormatRow(
     BuildContext context, {
     required String label,
     required String value,
@@ -133,118 +121,100 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: metro.inkSecondary,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.4,
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: metro.divider, width: 1),
         ),
-        const SizedBox(height: 10),
-        InkWell(
-          onTap: () => _copyText(
-            context,
-            value,
-            label,
-          ),
-          hoverColor: metro.hover,
-          highlightColor: metro.hover,
-          splashFactory: NoSplash.splashFactory,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 14,
-            ),
-            color: metro.subtle,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: metro.ink,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.4,
+      ),
+      child: InkWell(
+        onTap: () => _copyText(value, label),
+        hoverColor: metro.hover,
+        highlightColor: metro.hover,
+        splashFactory: NoSplash.splashFactory,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 56,
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: metro.inkSecondary,
+                    letterSpacing: 1,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Icon(
-                  Icons.copy,
-                  size: 16,
-                  color: metro.inkSecondary,
+              ),
+              Expanded(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Icon(
+                Icons.content_copy_outlined,
+                size: 16,
+                color: metro.inkSecondary,
+              ),
+            ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildSwatch(BuildContext context) {
+    final theme = Theme.of(context);
+    final hex = ColorPickerService.getHex(widget.color);
+
+    return Container(
+      width: 152,
+      height: 152,
+      padding: const EdgeInsets.all(10),
+      alignment: Alignment.bottomLeft,
+      color: widget.color,
+      child: Text(
+        hex.toUpperCase(),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: MetroColors.inkOn(widget.color),
+          letterSpacing: 0.6,
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
-    final hex = ColorPickerService.getHex(widget.color);
-    final rgb = ColorPickerService.getRgb(widget.color);
-    final hsv = ColorPickerService.getHsv(widget.color);
-    final hsl = ColorPickerService.getHsl(widget.color);
-
-    final pages = [
-      _buildFormatPage(
-        context,
-        label: 'HEX',
-        value: hex,
-      ),
-      _buildFormatPage(
-        context,
-        label: 'RGB',
-        value: rgb,
-      ),
-      _buildFormatPage(
-        context,
-        label: 'HSV',
-        value: hsv,
-      ),
-      _buildFormatPage(
-        context,
-        label: 'HSL',
-        value: hsl,
-      ),
+    final formats = [
+      ('HEX', ColorPickerService.getHex(widget.color)),
+      ('RGB', ColorPickerService.getRgb(widget.color)),
+      ('HSV', ColorPickerService.getHsv(widget.color)),
+      ('HSL', ColorPickerService.getHsl(widget.color)),
     ];
 
-    return Column(
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A solid Metro color tile with the HEX value printed inside it.
-        Container(
-          width: 160,
-          height: 160,
-          padding: const EdgeInsets.all(12),
-          alignment: Alignment.bottomLeft,
-          color: widget.color,
-          child: Text(
-            hex.toUpperCase(),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: MetroColors.inkOn(widget.color),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.8,
-            ),
-          ),
+        Text(
+          l10n.paletteSelectedColorTitle,
+          style: theme.textTheme.headlineSmall,
         ),
-
-        const SizedBox(height: 18),
-
+        const SizedBox(height: 8),
+        for (final (label, value) in formats)
+          _buildFormatRow(context, label: label, value: value),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _isSaving ? null : _toggleSavedColor,
           icon: Icon(
             _isSaved ? Icons.bookmark : Icons.bookmark_border,
+            size: 18,
           ),
           label: Text(
             _isSaved
@@ -252,64 +222,31 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
                 : l10n.commonSaveColor,
           ),
         ),
-
-        const SizedBox(height: 4),
-
-        if (_isSaved)
-          TextButton(
-            onPressed: _isSaving ? null : _toggleSavedColor,
-            child: Text(
-              l10n.commonRemoveSavedColor,
-            ),
-          ),
-
-        const SizedBox(height: 8),
-
-        SizedBox(
-          height: 104,
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: pages.length,
-            onPageChanged: (index) {
-              setState(() {
-                _currentPage = index;
-              });
-            },
-            itemBuilder: (context, index) {
-              return pages[index];
-            },
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            pages.length,
-            (index) {
-              final selected = _currentPage == index;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: selected ? 24 : 6,
-                height: 4,
-                color: selected ? metro.accent : metro.divider,
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        Text(
-          l10n.paletteSwipeHint,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: metro.inkSecondary,
-          ),
-        ),
       ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 460) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSwatch(context),
+              const SizedBox(width: 28),
+              Expanded(child: details),
+            ],
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSwatch(context),
+            const SizedBox(height: 20),
+            details,
+          ],
+        );
+      },
     );
   }
 }
