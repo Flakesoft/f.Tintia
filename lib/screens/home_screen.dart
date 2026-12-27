@@ -342,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   l10n: l10n,
                   width: width,
                 )
-              : _buildDesktopScaffold();
+              : _buildDesktopScaffold(),
         );
       },
     );
