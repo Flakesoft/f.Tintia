@@ -198,7 +198,6 @@ class MetroTheme {
       outline: inkSecondary,
       outlineVariant: divider,
       surfaceTint: Colors.transparent,
-      shadowColor: Colors.transparent,
     );
 
     // NOTE: the font family stays Poppins everywhere. Only sizes, weights
@@ -397,7 +396,7 @@ class MetroTheme {
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       ),
       dividerTheme: DividerThemeData(color: divider, thickness: 1, space: 1),
       listTileTheme: ListTileThemeData(
