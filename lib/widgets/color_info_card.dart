@@ -137,9 +137,10 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          label,
+          label.toUpperCase(),
           style: theme.textTheme.labelSmall?.copyWith(
             color: metro.inkSecondary,
+            fontWeight: FontWeight.w600,
             letterSpacing: 1.4,
           ),
         ),
@@ -158,10 +159,7 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
               horizontal: 20,
               vertical: 14,
             ),
-            decoration: BoxDecoration(
-              color: metro.canvas,
-              border: Border.all(color: metro.divider),
-            ),
+            color: metro.subtle,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -223,28 +221,25 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
 
     return Column(
       children: [
-        // Metro-style live tile: flat color block with its value inside it.
+        // A solid Metro color tile with the HEX value printed inside it.
         Container(
-          width: 132,
-          height: 132,
-          padding: const EdgeInsets.all(10),
+          width: 160,
+          height: 160,
+          padding: const EdgeInsets.all(12),
           alignment: Alignment.bottomLeft,
-          decoration: BoxDecoration(
-            color: widget.color,
-            border: Border.all(color: metro.divider),
-          ),
+          color: widget.color,
           child: Text(
             hex.toUpperCase(),
-            style: TextStyle(
+            style: theme.textTheme.titleSmall?.copyWith(
               color: MetroColors.inkOn(widget.color),
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.8,
             ),
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
 
         FilledButton.icon(
           onPressed: _isSaving ? null : _toggleSavedColor,
@@ -297,8 +292,8 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: selected ? 20 : 6,
-                height: 3,
+                width: selected ? 24 : 6,
+                height: 4,
                 color: selected ? metro.accent : metro.divider,
               );
             },

@@ -19,19 +19,16 @@ class EmptyState extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: metro.subtle,
-              border: Border.all(color: metro.divider),
-            ),
+            width: 112,
+            height: 112,
+            color: metro.accent,
             child: Icon(
               Icons.colorize_outlined,
-              size: 40,
-              color: metro.accent,
+              size: 52,
+              color: metro.onAccent,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Text(
             AppLocalizations.of(context).paletteEmptyPickImage,
             textAlign: TextAlign.center,

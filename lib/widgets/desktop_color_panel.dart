@@ -7,6 +7,7 @@ import '../models/image_state.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import 'color_info_card.dart';
+import 'metro_tile.dart';
 
 class DesktopColorPanel extends StatelessWidget {
   final ImageState? imageState;
@@ -27,13 +28,12 @@ class DesktopColorPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: metro.subtle,
+        color: metro.canvas,
         border: Border(
           left: BorderSide(color: metro.divider),
         ),
@@ -45,19 +45,16 @@ class DesktopColorPanel extends StatelessWidget {
               message: l10n.paletteSelectImageHint,
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+              padding: const EdgeInsets.fromLTRB(28, 28, 28, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          l10n.paletteTitle.toUpperCase(),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: metro.inkSecondary,
-                            letterSpacing: 1.4,
-                          ),
+                        child: _buildSectionLabel(
+                          context,
+                          l10n.paletteTitle,
                         ),
                       ),
                       if (palette.isNotEmpty)
@@ -67,29 +64,19 @@ class DesktopColorPanel extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   _buildPalette(context),
                   const SizedBox(height: 32),
                   if (imageState!.selectedColor == null)
                     _buildSelectionHint(context)
                   else ...[
-                    Text(
-                      l10n.paletteSelectedColorTitle.toUpperCase(),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: metro.inkSecondary,
-                        letterSpacing: 1.4,
-                      ),
+                    _buildSectionLabel(
+                      context,
+                      l10n.paletteSelectedColorTitle,
                     ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: metro.canvas,
-                        border: Border.all(color: metro.divider),
-                      ),
-                      child: ColorInfoCard(
-                        color: imageState!.selectedColor!,
-                      ),
+                    const SizedBox(height: 16),
+                    ColorInfoCard(
+                      color: imageState!.selectedColor!,
                     ),
                   ],
                 ],
@@ -98,17 +85,30 @@ class DesktopColorPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildPalette(BuildContext context) {
+  Widget _buildSectionLabel(
+    BuildContext context,
+    String text,
+  ) {
     final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    return Text(
+      text.toUpperCase(),
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: metro.accent,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.6,
+      ),
+    );
+  }
+
+  Widget _buildPalette(BuildContext context) {
     final metro = MetroColors.of(context);
 
     if (isPaletteLoading) {
       return Container(
-        height: 96,
-        decoration: BoxDecoration(
-          color: metro.canvas,
-          border: Border.all(color: metro.divider),
-        ),
+        height: 88,
+        color: metro.subtle,
         child: Center(
           child: SizedBox(
             width: 24,
@@ -124,35 +124,44 @@ class DesktopColorPanel extends StatelessWidget {
 
     if (palette.isEmpty) {
       return Container(
-        height: 96,
+        height: 88,
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: metro.canvas,
-          border: Border.all(color: metro.divider),
-        ),
+        color: metro.subtle,
         child: Center(
           child: Text(
             AppLocalizations.of(context).paletteNoDominantColors,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: metro.inkSecondary,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: metro.inkSecondary,
+                ),
           ),
         ),
       );
     }
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: palette
-          .map(
-            (color) => _buildPaletteSwatch(
-              context,
-              color,
-            ),
-          )
-          .toList(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const columns = 4;
+        const spacing = 8.0;
+        final itemWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: palette
+              .map(
+                (color) => SizedBox(
+                  width: itemWidth,
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: _buildPaletteSwatch(context, color),
+                  ),
+                ),
+              )
+              .toList(),
+        );
+      },
     );
   }
 
@@ -160,27 +169,30 @@ class DesktopColorPanel extends StatelessWidget {
     BuildContext context,
     Color color,
   ) {
-    final metro = MetroColors.of(context);
+    final theme = Theme.of(context);
     final hex = ColorFormat.hex.format(color);
     final inkOnColor = MetroColors.inkOn(color);
 
     return Tooltip(
       message: hex,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          border: Border.all(color: metro.divider),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            hoverColor: inkOnColor.withValues(alpha: 0.12),
-            highlightColor: inkOnColor.withValues(alpha: 0.18),
-            splashFactory: NoSplash.splashFactory,
-            onTap: () => _copyColor(context, color),
-            child: const SizedBox(
-              width: 40,
-              height: 40,
+      child: MetroTile(
+        color: color,
+        hoverBorderColor: inkOnColor,
+        onTap: () => _copyColor(context, color),
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Text(
+              hex,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: inkOnColor,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ),
@@ -218,23 +230,21 @@ class DesktopColorPanel extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: metro.canvas,
-        border: Border.all(color: metro.divider),
-      ),
+      color: metro.accent,
       child: Column(
         children: [
           Icon(
             Icons.colorize_outlined,
-            size: 34,
-            color: metro.inkSecondary,
+            size: 36,
+            color: metro.onAccent,
           ),
           const SizedBox(height: 12),
           Text(
             AppLocalizations.of(context).paletteClickToPick,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: metro.inkSecondary,
+              color: metro.onAccent,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -256,12 +266,17 @@ class DesktopColorPanel extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 44,
-              color: metro.inkSecondary,
+            Container(
+              width: 88,
+              height: 88,
+              color: metro.accent,
+              child: Icon(
+                icon,
+                size: 40,
+                color: metro.onAccent,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Text(
               message,
               textAlign: TextAlign.center,

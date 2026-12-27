@@ -6,6 +6,7 @@ import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
+import '../widgets/metro_tile.dart';
 
 class ColorPaletteScreen extends StatefulWidget {
   final ImageState? imageState;
@@ -176,7 +177,6 @@ class _ColorPaletteScreenState
 
   Widget _buildPaletteTile(Color color) {
     final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
     final value =
         SettingsService.instance.formatColor(color);
@@ -184,81 +184,62 @@ class _ColorPaletteScreenState
         _savedColors.contains(color.toARGB32());
     final inkOnColor = MetroColors.inkOn(color);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: metro.canvas,
-        border: Border.all(color: metro.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+    // A full-color square tile with its value and save toggle in contrast ink.
+    return MetroTile(
+      color: color,
+      hoverBorderColor: inkOnColor,
+      onTap: () => _copyColor(color),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          AspectRatio(
-            aspectRatio: 1.35,
-            child: Material(
-              color: color,
-              child: InkWell(
-                onTap: () => _copyColor(color),
-                hoverColor: inkOnColor.withValues(alpha: 0.10),
-                highlightColor: inkOnColor.withValues(alpha: 0.16),
-                splashFactory: NoSplash.splashFactory,
-                child: const SizedBox.expand(),
+          Positioned(
+            left: 12,
+            right: 44,
+            bottom: 12,
+            child: Tooltip(
+              message: value,
+              child: Text(
+                value,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: inkOnColor,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              10,
-              4,
-              2,
-              4,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Tooltip(
-                    message: value,
-                    child: Text(
-                      value,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: metro.ink,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.2,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: IconButton(
+              tooltip: isSaved
+                  ? l10n.commonRemoveSavedColor
+                  : l10n.commonSaveColor,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.all(6),
+              constraints: const BoxConstraints(
+                minWidth: 32,
+                minHeight: 32,
+              ),
+              style: IconButton.styleFrom(
+                foregroundColor: inkOnColor,
+                overlayColor: inkOnColor.withValues(alpha: 0.18),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.zero,
                 ),
-                IconButton(
-                  tooltip: isSaved
-                      ? l10n.commonRemoveSavedColor
-                      : l10n.commonSaveColor,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(6),
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  style: IconButton.styleFrom(
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.zero,
-                    ),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: () =>
-                      _toggleSavedColor(color),
-                  icon: Icon(
-                    isSaved
-                        ? Icons.bookmark
-                        : Icons.bookmark_border,
-                    size: 18,
-                    color: isSaved
-                        ? metro.accent
-                        : metro.inkSecondary,
-                  ),
-                ),
-              ],
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () =>
+                  _toggleSavedColor(color),
+              icon: Icon(
+                isSaved
+                    ? Icons.bookmark
+                    : Icons.bookmark_border,
+                size: 20,
+                color: inkOnColor,
+              ),
             ),
           ),
         ],
@@ -284,12 +265,17 @@ class _ColorPaletteScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 56,
-                color: metro.inkSecondary,
+              Container(
+                width: 96,
+                height: 96,
+                color: metro.accent,
+                child: Icon(
+                  icon,
+                  size: 44,
+                  color: metro.onAccent,
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Text(
                 title,
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -331,8 +317,20 @@ class _ColorPaletteScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(
+          Container(
+            width: 96,
+            height: 96,
             color: metro.accent,
+            child: Center(
+              child: SizedBox(
+                width: 42,
+                height: 42,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: metro.onAccent,
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 20),
           Text(
@@ -415,7 +413,7 @@ class _ColorPaletteScreenState
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
       children: [
         Center(
           child: ConstrainedBox(
@@ -434,8 +432,8 @@ class _ColorPaletteScreenState
                         children: [
                           Text(
                             l10n.paletteTitle,
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w300,
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              fontWeight: FontWeight.w200,
                               color: metro.ink,
                             ),
                           ),
@@ -458,7 +456,7 @@ class _ColorPaletteScreenState
                       onPressed: widget.onRefreshPalette,
                       icon: Icon(
                         Icons.refresh,
-                        color: metro.inkSecondary,
+                        color: metro.accent,
                       ),
                     ),
                   ],
@@ -494,8 +492,11 @@ class _ColorPaletteScreenState
                           .map(
                             (color) => SizedBox(
                               width: itemWidth,
-                              child: _buildPaletteTile(
-                                color,
+                              child: AspectRatio(
+                                aspectRatio: 1,
+                                child: _buildPaletteTile(
+                                  color,
+                                ),
                               ),
                             ),
                           )

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/metro_theme.dart';
 
+/// A full-color Start-style navigation drawer.
 class AppSidebar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int>? onDestinationSelected;
@@ -15,6 +16,8 @@ class AppSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
     final destinations = <({IconData icon, String label})>[
@@ -25,36 +28,37 @@ class AppSidebar extends StatelessWidget {
     ];
 
     return ColoredBox(
-      color: MetroColors.chrome,
+      color: metro.accent,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, 4),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 4),
               child: Text(
                 'f.Tintia',
-                style: TextStyle(
-                  color: MetroColors.chromeInk,
-                  fontSize: 30,
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontSize: 44,
                   fontWeight: FontWeight.w200,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0,
+                  color: metro.onAccent,
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
               child: Text(
                 l10n.settingsTagline,
-                style: const TextStyle(
-                  color: MetroColors.chromeInkSecondary,
-                  fontSize: 12,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w300,
+                  color: metro.onAccent.withValues(alpha: 0.8),
                 ),
               ),
             ),
             for (var index = 0; index < destinations.length; index++)
               _buildDestination(
-                context,
+                theme: theme,
+                metro: metro,
                 index: index,
                 icon: destinations[index].icon,
                 label: destinations[index].label,
@@ -65,42 +69,44 @@ class AppSidebar extends StatelessWidget {
     );
   }
 
-  Widget _buildDestination(
-    BuildContext context, {
+  Widget _buildDestination({
+    required ThemeData theme,
+    required MetroColors metro,
     required int index,
     required IconData icon,
     required String label,
   }) {
-    final metro = MetroColors.of(context);
     final selected = index == selectedIndex;
-    final foreground = selected ? metro.onAccent : MetroColors.chromeInk;
+    final foreground = selected ? metro.accent : metro.onAccent;
 
     return Material(
-      color: selected ? metro.accent : Colors.transparent,
+      color: selected ? metro.onAccent : Colors.transparent,
       child: InkWell(
         onTap: onDestinationSelected == null
             ? null
             : () => onDestinationSelected!(index),
-        hoverColor: Colors.white.withValues(alpha: 0.08),
-        highlightColor: Colors.white.withValues(alpha: 0.12),
+        hoverColor: selected
+            ? Colors.transparent
+            : metro.onAccent.withValues(alpha: 0.10),
+        highlightColor: metro.onAccent.withValues(alpha: 0.16),
         splashFactory: NoSplash.splashFactory,
         child: SizedBox(
-          height: 52,
+          height: 60,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: foreground),
+                Icon(icon, size: 22, color: foreground),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(
                     label,
-                    style: TextStyle(
-                      color: foreground,
-                      fontSize: 15,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontSize: 19,
                       fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w400,
-                      letterSpacing: 0.2,
+                          selected ? FontWeight.w600 : FontWeight.w300,
+                      letterSpacing: 0.3,
+                      color: foreground,
                     ),
                   ),
                 ),

@@ -50,16 +50,16 @@ class DesktopHomeLayout extends StatelessWidget {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(48, 28, 48, 48),
+            padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'f.Tintia',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontSize: 44,
+                  style: theme.textTheme.displayMedium?.copyWith(
+                    fontSize: 56,
                     fontWeight: FontWeight.w200,
-                    letterSpacing: -0.5,
+                    letterSpacing: -1,
                     color: metro.ink,
                   ),
                 ),
@@ -67,7 +67,7 @@ class DesktopHomeLayout extends StatelessWidget {
                 Text(
                   l10n.settingsTagline,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w400,
+                    fontWeight: FontWeight.w300,
                     color: metro.inkSecondary,
                   ),
                 ),
@@ -88,7 +88,7 @@ class DesktopHomeLayout extends StatelessWidget {
           ),
         ),
         SizedBox(
-          width: 340,
+          width: 360,
           child: DesktopColorPanel(
             imageState: imageState,
             palette: palette,

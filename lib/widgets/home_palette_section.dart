@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
+import 'metro_tile.dart';
 
 class HomePaletteSection extends StatelessWidget {
   final List<Color> palette;
@@ -34,8 +35,9 @@ class HomePaletteSection extends StatelessWidget {
               child: Text(
                 l10n.paletteTitle.toUpperCase(),
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: metro.inkSecondary,
-                  letterSpacing: 1.4,
+                  color: metro.accent,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.6,
                 ),
               ),
             ),
@@ -85,9 +87,12 @@ class HomePaletteSection extends StatelessWidget {
               .map(
                 (color) => SizedBox(
                   width: itemWidth,
-                  child: _buildPaletteSwatch(
-                    context,
-                    color,
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: _buildPaletteSwatch(
+                      context,
+                      color,
+                    ),
                   ),
                 ),
               )
@@ -101,33 +106,19 @@ class HomePaletteSection extends StatelessWidget {
     BuildContext context,
     Color color,
   ) {
-    final metro = MetroColors.of(context);
     final value = SettingsService.instance.formatColor(color);
     final inkOnColor = MetroColors.inkOn(color);
 
     return Tooltip(
       message: value,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            border: Border.all(color: metro.divider),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: () => _copyColor(
-                context,
-                color,
-              ),
-              hoverColor: inkOnColor.withValues(alpha: 0.12),
-              highlightColor: inkOnColor.withValues(alpha: 0.18),
-              splashFactory: NoSplash.splashFactory,
-              child: const SizedBox.expand(),
-            ),
-          ),
+      child: MetroTile(
+        color: color,
+        hoverBorderColor: inkOnColor,
+        onTap: () => _copyColor(
+          context,
+          color,
         ),
+        child: const SizedBox.expand(),
       ),
     );
   }
@@ -139,14 +130,11 @@ class HomePaletteSection extends StatelessWidget {
 
     return Container(
       height: 96,
-      decoration: BoxDecoration(
-        color: metro.subtle,
-        border: Border.all(color: metro.divider),
-      ),
+      color: metro.subtle,
       child: Center(
         child: SizedBox(
-          width: 24,
-          height: 24,
+          width: 26,
+          height: 26,
           child: CircularProgressIndicator(
             strokeWidth: 2.5,
             color: metro.accent,
@@ -165,10 +153,7 @@ class HomePaletteSection extends StatelessWidget {
     return Container(
       height: 96,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: metro.subtle,
-        border: Border.all(color: metro.divider),
-      ),
+      color: metro.subtle,
       child: Center(
         child: Text(
           AppLocalizations.of(context).paletteNoDominantColors,

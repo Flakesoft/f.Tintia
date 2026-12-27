@@ -77,10 +77,7 @@ class _ImageViewerState extends State<ImageViewer> {
               width: maxImageWidth,
               height: maxImageHeight,
               child: Container(
-                decoration: BoxDecoration(
-                  color: metro.subtle,
-                  border: Border.all(color: metro.divider),
-                ),
+                color: const Color(0xFF000000),
                 clipBehavior: Clip.hardEdge,
                 child: InteractiveViewer(
                   transformationController:

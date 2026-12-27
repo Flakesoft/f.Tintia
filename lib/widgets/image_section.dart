@@ -59,7 +59,7 @@ class ImageSection extends StatelessWidget {
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(
-              horizontal: 28,
+              horizontal: 32,
               vertical: 14,
             ),
           ),

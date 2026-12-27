@@ -1,5 +1,4 @@
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
@@ -87,22 +86,14 @@ class FTintraApp extends StatelessWidget {
         ? null
         : Color(dynamicScheme.primary.toARGB32());
 
-    // Metro typography is built on the platform UI font: Segoe UI on
-    // Windows, the system font elsewhere.
-    final fontFamily = defaultTargetPlatform == TargetPlatform.windows
-        ? 'Segoe UI'
-        : null;
-
     if (brightness == Brightness.dark) {
       return MetroTheme.dark(
         accent: accent,
-        fontFamily: fontFamily,
       );
     }
 
     return MetroTheme.light(
       accent: accent,
-      fontFamily: fontFamily,
     );
   }
 }

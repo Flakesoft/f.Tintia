@@ -128,35 +128,25 @@ class _SettingsScreenState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Text(
             title.toUpperCase(),
             style: theme.textTheme.labelMedium?.copyWith(
-              color: metro.inkSecondary,
-              letterSpacing: 1.4,
+              color: metro.accent,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.6,
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: metro.subtle,
-            border: Border.all(color: metro.divider),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                if (index > 0)
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: metro.divider,
-                  ),
-                children[index],
-              ],
-            ],
-          ),
-        ),
+        for (var index = 0; index < children.length; index++) ...[
+          if (index > 0)
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: metro.divider,
+            ),
+          children[index],
+        ],
       ],
     );
   }
@@ -178,13 +168,13 @@ class _SettingsScreenState
       splashFactory: NoSplash.splashFactory,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+          horizontal: 4,
+          vertical: 16,
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: metro.accent),
-            const SizedBox(width: 16),
+            Icon(icon, size: 22, color: metro.accent),
+            const SizedBox(width: 18),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +183,7 @@ class _SettingsScreenState
                   Text(
                     title,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w500,
                       color: metro.ink,
                     ),
@@ -225,6 +215,7 @@ class _SettingsScreenState
     required bool selected,
     required VoidCallback onTap,
   }) {
+    final theme = Theme.of(context);
     final metro = MetroColors.of(context);
 
     return InkWell(
@@ -234,22 +225,22 @@ class _SettingsScreenState
       splashFactory: NoSplash.splashFactory,
       child: Container(
         padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 10,
+          horizontal: 22,
+          vertical: 12,
         ),
         decoration: BoxDecoration(
           color: selected ? metro.accent : Colors.transparent,
           border: Border.all(
             color: selected ? metro.accent : metro.divider,
+            width: 2,
           ),
         ),
         child: Text(
           label.toUpperCase(),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.0,
+          style: theme.textTheme.labelLarge?.copyWith(
             color: selected ? metro.onAccent : metro.ink,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.8,
           ),
         ),
       ),
@@ -273,21 +264,22 @@ class _SettingsScreenState
       builder: (context, child) {
         final theme = Theme.of(context);
         final metro = MetroColors.of(context);
-        final dropdownStyle = theme.textTheme.bodyMedium?.copyWith(
+        final dropdownStyle = theme.textTheme.labelLarge?.copyWith(
           color: metro.accent,
           fontWeight: FontWeight.w600,
+          letterSpacing: 0.4,
         );
 
         return Center(
           child: ConstrainedBox(
             constraints:
-                const BoxConstraints(maxWidth: 760),
+                const BoxConstraints(maxWidth: 900),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                24,
-                24,
-                24,
-                40,
+                32,
+                28,
+                32,
+                48,
               ),
               children: [
                 _buildSection(
@@ -302,8 +294,7 @@ class _SettingsScreenState
                           value: currentLocale,
                           isDense: true,
                           borderRadius: BorderRadius.zero,
-                          dropdownColor:
-                              theme.colorScheme.surfaceContainerHigh,
+                          dropdownColor: metro.canvas,
                           style: dropdownStyle,
                           icon: Icon(
                             Icons.expand_more,
@@ -330,7 +321,7 @@ class _SettingsScreenState
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 36),
                 _buildSection(
                   title: l10n.settingsAppearanceSection,
                   children: [
@@ -343,10 +334,10 @@ class _SettingsScreenState
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        16,
-                        12,
-                        16,
-                        16,
+                        4,
+                        14,
+                        4,
+                        18,
                       ),
                       child: Wrap(
                         spacing: 8,
@@ -381,7 +372,7 @@ class _SettingsScreenState
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 36),
                 _buildSection(
                   title: l10n.settingsColorsSection,
                   children: [
@@ -395,8 +386,7 @@ class _SettingsScreenState
                           value: settings.colorFormat,
                           isDense: true,
                           borderRadius: BorderRadius.zero,
-                          dropdownColor:
-                              theme.colorScheme.surfaceContainerHigh,
+                          dropdownColor: metro.canvas,
                           style: dropdownStyle,
                           icon: Icon(
                             Icons.expand_more,
@@ -432,7 +422,7 @@ class _SettingsScreenState
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 36),
                 _buildSection(
                   title: l10n.settingsDataSection,
                   children: [
@@ -455,7 +445,7 @@ class _SettingsScreenState
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 36),
                 _buildSection(
                   title: l10n.settingsAboutSection,
                   children: [
@@ -465,7 +455,7 @@ class _SettingsScreenState
                       subtitle: l10n.settingsTagline,
                       trailing: Icon(
                         Icons.chevron_right,
-                        size: 20,
+                        size: 22,
                         color: metro.inkSecondary,
                       ),
                       onTap: () {
@@ -500,8 +490,8 @@ class _MetroToggle extends StatelessWidget {
     final metro = MetroColors.of(context);
 
     return Container(
-      width: 44,
-      height: 22,
+      width: 48,
+      height: 24,
       decoration: BoxDecoration(
         color: value ? metro.accent : Colors.transparent,
         border: Border.all(
@@ -515,8 +505,8 @@ class _MetroToggle extends StatelessWidget {
         alignment:
             value ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
-          width: 10,
-          height: 14,
+          width: 12,
+          height: 16,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           color: value ? metro.onAccent : metro.inkSecondary,
         ),

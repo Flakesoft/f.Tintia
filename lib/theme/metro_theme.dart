@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Metro-style design tokens used across the app.
@@ -40,7 +41,7 @@ class MetroColors {
   /// Hover / pressed wash.
   final Color hover;
 
-  /// Dark chrome used for the drawer and navigation surfaces.
+  /// Dark chrome used for overlays and tooltips.
   static const Color chrome = Color(0xFF1F1F1F);
   static const Color chromeInk = Color(0xFFFFFFFF);
   static const Color chromeInkSecondary = Color(0xFFB3B3B3);
@@ -75,26 +76,23 @@ class MetroColors {
 class MetroTheme {
   const MetroTheme._();
 
-  static ThemeData light({Color? accent, String? fontFamily}) {
+  static ThemeData light({Color? accent}) {
     return _build(
       brightness: Brightness.light,
       accent: accent,
-      fontFamily: fontFamily,
     );
   }
 
-  static ThemeData dark({Color? accent, String? fontFamily}) {
+  static ThemeData dark({Color? accent}) {
     return _build(
       brightness: Brightness.dark,
       accent: accent,
-      fontFamily: fontFamily,
     );
   }
 
   static ThemeData _build({
     required Brightness brightness,
     Color? accent,
-    String? fontFamily,
   }) {
     final isDark = brightness == Brightness.dark;
 
@@ -156,7 +154,6 @@ class MetroTheme {
     final base = ThemeData(
       brightness: brightness,
       colorScheme: scheme,
-      fontFamily: fontFamily,
       splashFactory: NoSplash.splashFactory,
       hoverColor: hover,
       highlightColor: hover,
@@ -169,31 +166,31 @@ class MetroTheme {
       displayColor: ink,
     );
 
-    final textTheme = baseText.copyWith(
+    final styledTextTheme = baseText.copyWith(
       displayLarge: baseText.displayLarge?.copyWith(
-        fontSize: 54,
+        fontSize: 64,
         fontWeight: FontWeight.w200,
-        letterSpacing: -0.5,
-        height: 1.1,
+        letterSpacing: -1,
+        height: 1.05,
         color: ink,
       ),
       displayMedium: baseText.displayMedium?.copyWith(
-        fontSize: 44,
+        fontSize: 52,
         fontWeight: FontWeight.w200,
         letterSpacing: -0.5,
-        height: 1.15,
+        height: 1.08,
         color: ink,
       ),
       displaySmall: baseText.displaySmall?.copyWith(
-        fontSize: 36,
+        fontSize: 40,
         fontWeight: FontWeight.w200,
         letterSpacing: -0.25,
-        height: 1.2,
+        height: 1.15,
         color: ink,
       ),
       headlineLarge: baseText.headlineLarge?.copyWith(
-        fontSize: 32,
-        fontWeight: FontWeight.w300,
+        fontSize: 34,
+        fontWeight: FontWeight.w200,
         height: 1.2,
         color: ink,
       ),
@@ -211,12 +208,12 @@ class MetroTheme {
       ),
       titleLarge: baseText.titleLarge?.copyWith(
         fontSize: 20,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w300,
         color: ink,
       ),
       titleMedium: baseText.titleMedium?.copyWith(
         fontSize: 16,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: 0.1,
         color: ink,
       ),
@@ -247,35 +244,39 @@ class MetroTheme {
       labelLarge: baseText.labelLarge?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
+        letterSpacing: 0.6,
         color: ink,
       ),
       labelMedium: baseText.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
+        letterSpacing: 0.8,
         color: ink,
       ),
       labelSmall: baseText.labelSmall?.copyWith(
         fontSize: 11,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: 1.2,
         color: inkSecondary,
       ),
     );
 
+    // Apply Poppins last so each style picks and loads the Poppins variant
+    // matching its final font weight.
+    final textTheme = GoogleFonts.poppinsTextTheme(styledTextTheme);
+
     const square = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
-    const buttonText = TextStyle(
+    final buttonText = textTheme.labelLarge?.copyWith(
       fontSize: 14,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.2,
+      letterSpacing: 0.8,
     );
 
-    final appBarTitle = TextStyle(
-      fontSize: 22,
+    final appBarTitle = textTheme.titleLarge?.copyWith(
+      fontSize: 24,
       fontWeight: FontWeight.w300,
-      letterSpacing: 0,
-      color: ink,
+      letterSpacing: 0.1,
+      color: onAccent,
     );
 
     return base.copyWith(
@@ -288,25 +289,24 @@ class MetroTheme {
       shadowColor: Colors.transparent,
       textTheme: textTheme,
       primaryTextTheme: textTheme.apply(
-        bodyColor: canvas,
-        displayColor: canvas,
+        bodyColor: onAccent,
+        displayColor: onAccent,
       ),
       iconTheme: IconThemeData(color: ink, size: 24),
-      primaryIconTheme: IconThemeData(color: canvas, size: 24),
+      primaryIconTheme: IconThemeData(color: onAccent, size: 24),
       appBarTheme: AppBarThemeData(
-        backgroundColor: canvas,
-        foregroundColor: ink,
+        backgroundColor: resolvedAccent,
+        foregroundColor: onAccent,
         elevation: 0,
         scrolledUnderElevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        toolbarHeight: 56,
+        toolbarHeight: 60,
         titleSpacing: 16,
         titleTextStyle: appBarTitle,
-        iconTheme: IconThemeData(color: ink, size: 24),
-        actionsIconTheme: IconThemeData(color: ink, size: 24),
-        shape: Border(bottom: BorderSide(color: divider, width: 1)),
+        iconTheme: IconThemeData(color: onAccent, size: 24),
+        actionsIconTheme: IconThemeData(color: onAccent, size: 24),
       ),
       cardTheme: CardThemeData(
         color: subtle,
@@ -329,7 +329,7 @@ class MetroTheme {
           side: BorderSide(color: divider, width: 1),
         ),
         titleTextStyle: textTheme.headlineSmall?.copyWith(
-          fontSize: 22,
+          fontSize: 24,
           fontWeight: FontWeight.w300,
           color: ink,
         ),
@@ -338,13 +338,13 @@ class MetroTheme {
         ),
         actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
       ),
-      drawerTheme: const DrawerThemeData(
-        backgroundColor: MetroColors.chrome,
+      drawerTheme: DrawerThemeData(
+        backgroundColor: resolvedAccent,
         elevation: 0,
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        width: 280,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        width: 304,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       ),
       dividerTheme: DividerThemeData(
         color: divider,
@@ -370,12 +370,12 @@ class MetroTheme {
           foregroundColor: onAccent,
           disabledBackgroundColor: divider,
           disabledForegroundColor: inkSecondary,
-          overlayColor: onAccent.withValues(alpha: 0.12),
+          overlayColor: onAccent.withValues(alpha: 0.16),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: square,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+          minimumSize: const Size(0, 44),
           iconSize: 18,
           textStyle: buttonText,
           splashFactory: NoSplash.splashFactory,
@@ -386,10 +386,10 @@ class MetroTheme {
         style: TextButton.styleFrom(
           foregroundColor: resolvedAccent,
           disabledForegroundColor: inkSecondary.withValues(alpha: 0.5),
-          overlayColor: resolvedAccent.withValues(alpha: 0.10),
+          overlayColor: resolvedAccent.withValues(alpha: 0.12),
           shape: square,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          minimumSize: const Size(0, 36),
+          minimumSize: const Size(0, 40),
           iconSize: 18,
           textStyle: buttonText,
           splashFactory: NoSplash.splashFactory,
@@ -400,11 +400,11 @@ class MetroTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
           disabledForegroundColor: inkSecondary.withValues(alpha: 0.5),
-          overlayColor: ink.withValues(alpha: 0.06),
+          overlayColor: ink.withValues(alpha: 0.08),
           side: BorderSide(color: divider, width: 1.5),
           shape: square,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+          minimumSize: const Size(0, 44),
           iconSize: 18,
           textStyle: buttonText,
           splashFactory: NoSplash.splashFactory,
@@ -420,7 +420,6 @@ class MetroTheme {
           minimumSize: const WidgetStatePropertyAll<Size>(
             Size(36, 36),
           ),
-          foregroundColor: WidgetStatePropertyAll<Color>(ink),
           iconSize: const WidgetStatePropertyAll<double>(20),
           overlayColor: WidgetStateProperty.resolveWith<Color?>(
             (states) {
@@ -441,7 +440,7 @@ class MetroTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor:
             isDark ? const Color(0xFF2B2B2B) : const Color(0xFF1F1F1F),
-        contentTextStyle: const TextStyle(
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: Colors.white,
           fontSize: 13,
         ),
@@ -469,13 +468,16 @@ class MetroTheme {
         ),
         textStyle: textTheme.bodyMedium?.copyWith(color: ink),
       ),
-      tooltipTheme: const TooltipThemeData(
-        decoration: BoxDecoration(
+      tooltipTheme: TooltipThemeData(
+        decoration: const BoxDecoration(
           color: MetroColors.chrome,
           borderRadius: BorderRadius.zero,
         ),
-        textStyle: TextStyle(color: Colors.white, fontSize: 12),
-        waitDuration: Duration(milliseconds: 400),
+        textStyle: textTheme.bodySmall?.copyWith(
+          color: Colors.white,
+          fontSize: 12,
+        ),
+        waitDuration: const Duration(milliseconds: 400),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thickness: const WidgetStatePropertyAll<double>(8),

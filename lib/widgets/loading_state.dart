@@ -18,19 +18,26 @@ class LoadingState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
         children: [
-          SizedBox(
-            width: 40,
-            height: 40,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              color: metro.accent,
+          Container(
+            width: 112,
+            height: 112,
+            color: metro.accent,
+            child: Center(
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: metro.onAccent,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Text(
             AppLocalizations.of(context).loadingImage,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w400,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w300,
               color: metro.ink,
             ),
           ),

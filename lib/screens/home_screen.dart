@@ -358,9 +358,12 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: false,
         leading: Builder(
           builder: (context) {
+            final onAccent = Theme.of(context).colorScheme.onPrimary;
+
             return IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.menu,
+                color: onAccent,
               ),
               tooltip: l10n.commonOpenMenu,
               onPressed: () {
@@ -395,13 +398,10 @@ class _HomeScreenState extends State<HomeScreen> {
       key: _scaffoldKey,
       body: Column(
         children: [
-          SafeArea(
-            bottom: false,
-            child: MetroPivot(
-              items: pivotItems,
-              selectedIndex: _selectedIndex,
-              onSelected: _selectPage,
-            ),
+          MetroPivot(
+            items: pivotItems,
+            selectedIndex: _selectedIndex,
+            onSelected: _selectPage,
           ),
           Expanded(
             child: _buildPage(width),
