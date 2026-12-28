@@ -28,7 +28,8 @@ class MetroTurnstileSwitcher extends StatefulWidget {
       _MetroTurnstileSwitcherState();
 }
 
-class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher> {
+class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   int _displayIndex = 0;
