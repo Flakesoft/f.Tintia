@@ -17,6 +17,7 @@ import '../widgets/metro_app_bar.dart';
 import '../widgets/metro_color_tile.dart';
 import '../widgets/metro_page_scaffold.dart';
 import '../widgets/metro_progress.dart';
+import '../widgets/metro_turnstile.dart';
 import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
 import 'settings_screen.dart';
@@ -150,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_extractPalette(currentImage));
   }
 
-  void _onImageTap(TapUpDetails details) {
+  void _onImageTap(Offset localPosition) {
     if (imageState == null) {
       return;
     }
@@ -163,7 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final displayedSize = renderBox.size;
-    final localPosition = details.localPosition;
+    if (displayedSize.width <= 0 || displayedSize.height <= 0) {
+      return;
+    }
 
     final x = (localPosition.dx *
             imageState!.image.width /
@@ -205,8 +208,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Widget _buildPage() {
-    switch (_selectedIndex) {
+  Widget _buildPage(int index) {
+    switch (index) {
       case 1:
         return ColorHistoryScreen(
           selectedIndex: 1,
@@ -254,24 +257,9 @@ class _HomeScreenState extends State<HomeScreen> {
           });
         }
       },
-      child: AnimatedSwitcher(
-        duration: MetroMotion.pageDuration,
-        transitionBuilder: (child, animation) {
-          final offset = Tween<Offset>(
-            begin: const Offset(0.04, 0),
-            end: Offset.zero,
-          ).animate(
-            CurvedAnimation(parent: animation, curve: MetroMotion.pageCurve),
-          );
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(position: offset, child: child),
-          );
-        },
-        child: KeyedSubtree(
-          key: ValueKey<int>(_selectedIndex),
-          child: _buildPage(),
-        ),
+      child: MetroTurnstileSwitcher(
+        index: _selectedIndex,
+        builder: _buildPage,
       ),
     );
   }
@@ -286,7 +274,7 @@ class _HomePage extends StatelessWidget {
   final bool isLoading;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-  final GestureTapUpCallback onImageTap;
+  final ValueChanged<Offset> onImageTap;
   final VoidCallback onSelectImage;
   final VoidCallback onRefreshPalette;
   final List<Color> palette;
@@ -363,7 +351,7 @@ class _HomeBody extends StatelessWidget {
   final bool isLoading;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-  final GestureTapUpCallback onImageTap;
+  final ValueChanged<Offset> onImageTap;
   final VoidCallback onSelectImage;
   final List<Color> palette;
   final bool isPaletteLoading;
@@ -557,6 +545,7 @@ class _HomeBody extends StatelessWidget {
           )
         else
           MetroTileGrid(
+            feather: true,
             children: palette
                 .map(
                   (color) => MetroColorTile(

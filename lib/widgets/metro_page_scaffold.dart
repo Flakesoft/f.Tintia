@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/metro_theme.dart';
 import 'metro_app_bar.dart';
 import 'metro_pivot.dart';
@@ -195,6 +196,43 @@ class _MetroPageScaffoldState extends State<MetroPageScaffold> {
                 ),
               ),
             ),
+            // Windows Phone style ellipsis button: while the bottom
+            // app bar is hidden, "..." stays at the bottom-right corner
+            // and tapping it opens the bar.
+            if (widget.commands.isNotEmpty)
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: Visibility(
+                  visible: !_bottomVisible,
+                  child: Tooltip(
+                    message:
+                        AppLocalizations.of(context).commonOpenMenu,
+                    child: Semantics(
+                      button: true,
+                      label:
+                          AppLocalizations.of(context).commonOpenMenu,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _showBottom(timed: true),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: metro.appBarBg,
+                          ),
+                          child: Icon(
+                            Icons.more_horiz,
+                            size: 20,
+                            color: metro.onAppBar,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // Top app bar, sliding over the pivot header area.
             Positioned(
               top: 0,

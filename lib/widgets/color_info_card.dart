@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/color_history_service.dart';
 import '../services/color_picker_service.dart';
 import '../theme/metro_theme.dart';
+import 'metro_feather.dart';
 
 /// Details of the picked color: a large square swatch tile next to a
 /// flat list of its HEX, RGB, HSV and HSL values. Tapping a row copies
@@ -171,17 +172,20 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     final theme = Theme.of(context);
     final hex = ColorPickerService.getHex(widget.color);
 
-    return Container(
-      width: 152,
-      height: 152,
-      padding: const EdgeInsets.all(10),
-      alignment: Alignment.bottomLeft,
-      color: widget.color,
-      child: Text(
-        hex.toUpperCase(),
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: MetroColors.inkOn(widget.color),
-          letterSpacing: 0.6,
+    return MetroFeather(
+      index: 0,
+      child: Container(
+        width: 152,
+        height: 152,
+        padding: const EdgeInsets.all(10),
+        alignment: Alignment.bottomLeft,
+        color: widget.color,
+        child: Text(
+          hex.toUpperCase(),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: MetroColors.inkOn(widget.color),
+            letterSpacing: 0.6,
+          ),
         ),
       ),
     );
@@ -207,8 +211,15 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
-        for (final (label, value) in formats)
-          _buildFormatRow(context, label: label, value: value),
+        for (var i = 0; i < formats.length; i++)
+          MetroFeather(
+            index: i + 1,
+            child: _buildFormatRow(
+              context,
+              label: formats[i].$1,
+              value: formats[i].$2,
+            ),
+          ),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _isSaving ? null : _toggleSavedColor,

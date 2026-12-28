@@ -4,9 +4,10 @@ import '../theme/metro_theme.dart';
 
 /// A flat, solid-color Metro tile, like a Windows 8 Start screen tile.
 ///
-/// The whole tile is the tap target. Pressing shrinks the tile slightly
-/// and a contrast-colored border appears on hover or press instead of a
-/// ripple, matching Windows 8 tile behavior.
+/// The whole tile is the tap target. Pressing applies the Windows Phone
+/// tilt effect: the tile leans toward the touch point (up to about
+/// 0.3 rad) about the finger itself and sinks slightly, instead of
+/// showing a ripple. On hover a contrast-colored border appears.
 class MetroTile extends StatefulWidget {
   final Color color;
   final VoidCallback? onTap;
@@ -25,9 +26,62 @@ class MetroTile extends StatefulWidget {
   State<MetroTile> createState() => _MetroTileState();
 }
 
-class _MetroTileState extends State<MetroTile> {
+class _MetroTileState extends State<MetroTile>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _tiltController;
+
   bool _hovered = false;
   bool _pressed = false;
+  Offset? _tiltOrigin;
+  Size? _tileSize;
+
+  @override
+  void initState() {
+    super.initState();
+    _tiltController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tiltController.dispose();
+    super.dispose();
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    if (widget.onTap == null) {
+      return;
+    }
+
+    final box = context.findRenderObject() as RenderBox?;
+    setState(() {
+      _pressed = true;
+      _tiltOrigin = event.localPosition;
+      _tileSize = box?.size;
+    });
+    _tiltController.animateTo(
+      1,
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _onPointerReleased() {
+    if (widget.onTap == null) {
+      return;
+    }
+
+    setState(() {
+      _pressed = false;
+    });
+    _tiltController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,47 +89,78 @@ class _MetroTileState extends State<MetroTile> {
         widget.hoverBorderColor ?? MetroColors.inkOn(widget.color);
     final showBorder = (_hovered || _pressed) && widget.onTap != null;
 
-    return Material(
-      color: widget.color,
-      child: InkWell(
-        onTap: widget.onTap,
-        onHover: (hovering) {
-          if (_hovered != hovering) {
-            setState(() {
-              _hovered = hovering;
-            });
+    return Listener(
+      onPointerDown: _onPointerDown,
+      onPointerUp: (_) => _onPointerReleased(),
+      onPointerCancel: (_) => _onPointerReleased(),
+      child: AnimatedBuilder(
+        animation: _tiltController,
+        builder: (context, child) {
+          final t = _tiltController.value;
+          final origin = _tiltOrigin ?? Offset.zero;
+          final size = _tileSize;
+
+          var angleX = 0.0;
+          var angleY = 0.0;
+          if (size != null && size.width > 0 && size.height > 0 && t > 0) {
+            final relativeX = (origin.dx / size.width).clamp(0.0, 1.0);
+            final relativeY = (origin.dy / size.height).clamp(0.0, 1.0);
+            // Lean toward the finger: at most 0.3 rad across the tile.
+            angleY = -(relativeX - 0.5) * 0.3 * t;
+            angleX = (relativeY - 0.5) * 0.3 * t;
           }
+
+          final sink = 1 - 0.03 * t;
+          final matrix = Matrix4.identity()
+            ..setEntry(3, 2, 1 / MetroMotion.perspective)
+            ..rotateX(angleX)
+            ..rotateY(angleY);
+          matrix.multiply(Matrix4.diagonal3Values(sink, sink, 1));
+
+          return Transform(
+            transform: matrix,
+            origin: origin,
+            child: child,
+          );
         },
-        onHighlightChanged: (pressed) {
-          if (_pressed != pressed) {
-            setState(() {
-              _pressed = pressed;
-            });
-          }
-        },
-        hoverColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        splashFactory: NoSplash.splashFactory,
-        child: AnimatedScale(
-          scale: _pressed && widget.onTap != null ? 0.96 : 1,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              widget.child,
-              if (showBorder)
-                IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: borderColor,
-                        width: 3,
+        child: Material(
+          color: widget.color,
+          child: InkWell(
+            onTap: widget.onTap,
+            onHover: (hovering) {
+              if (_hovered != hovering) {
+                setState(() {
+                  _hovered = hovering;
+                });
+              }
+            },
+            onHighlightChanged: (pressed) {
+              if (!pressed && _pressed) {
+                setState(() {
+                  _pressed = false;
+                });
+              }
+            },
+            hoverColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            splashFactory: NoSplash.splashFactory,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                widget.child,
+                if (showBorder)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: borderColor,
+                          width: 3,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

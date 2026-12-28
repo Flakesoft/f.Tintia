@@ -74,14 +74,17 @@ class MetroPivotHeader extends StatelessWidget {
                             vertical: 6,
                             horizontal: 2,
                           ),
-                          child: Text(
-                            labels[index],
+                          child: AnimatedDefaultTextStyle(
+                            duration:
+                                const Duration(milliseconds: 180),
+                            curve: MetroMotion.pageCurve,
                             style: index == selectedIndex
-                                ? theme.textTheme.displaySmall
-                                : theme.textTheme.titleLarge?.copyWith(
+                                ? theme.textTheme.displaySmall!
+                                : theme.textTheme.titleLarge!.copyWith(
                                     fontWeight: FontWeight.w400,
                                     color: metro.inkSecondary,
                                   ),
+                            child: Text(labels[index]),
                           ),
                         ),
                       ),

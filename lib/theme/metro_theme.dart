@@ -126,12 +126,36 @@ class MetroLayout {
   static double pageMargin(double width) => width >= 700 ? 48 : 24;
 }
 
-/// The Windows 8 page transition: a short horizontal pan with easing.
+/// Windows Phone / Windows 8 motion constants.
+///
+/// Page navigation uses the phone turnstile: the outgoing page rotates
+/// away over 128 ms, then the incoming page rotates in over 300 ms,
+/// about a hinge 40 px left of the screen with a 600 px perspective.
+/// The curves are the WinJS cubic-beziers used on Windows Phone 8.1.
 class MetroMotion {
   const MetroMotion._();
 
   static const Duration pageDuration = Duration(milliseconds: 250);
   static const Curve pageCurve = Cubic(0.1, 0.9, 0.2, 1.0);
+
+  /// Turnstile exit: forward ends at -50 degrees, backward at +80.
+  static const Duration turnstileOutDuration = Duration(milliseconds: 128);
+  static const Curve turnstileOutCurve = Cubic(0.4925, 0.01, 0.7675, -0.01);
+
+  /// Turnstile entrance: forward starts at +80 degrees, backward at -50.
+  static const Duration turnstileInDuration = Duration(milliseconds: 300);
+  static const Curve turnstileInCurve = Cubic(0.01, 0.975, 0.4775, 0.9775);
+
+  /// Perspective distance (logical px) for turnstile and tilt transforms.
+  static const double perspective = 600;
+
+  /// Turnstile hinge distance left of the page's left edge.
+  static const double hingeOffset = 40;
+
+  /// Feather stagger: each element starts 40 ms after the previous one,
+  /// then turns in over 350 ms (Windows Phone Toolkit values).
+  static const Duration featherStagger = Duration(milliseconds: 40);
+  static const Duration featherDuration = Duration(milliseconds: 350);
 }
 
 class MetroTheme {

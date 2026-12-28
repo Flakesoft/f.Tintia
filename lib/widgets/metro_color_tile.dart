@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/metro_theme.dart';
+import 'metro_feather.dart';
 import 'metro_tile.dart';
 
 /// A uniform square color tile with its value printed in the bottom-left
@@ -84,12 +85,17 @@ class MetroColorTile extends StatelessWidget {
 
 /// A uniform grid of square tiles with the standard Metro tile gap.
 /// Every tile gets the same size; there is no oversized hero tile.
+///
+/// With [feather] set, tiles turn in one after another (Windows Phone
+/// feather entrance) when the grid first appears.
 class MetroTileGrid extends StatelessWidget {
   final List<Widget> children;
+  final bool feather;
 
   const MetroTileGrid({
     super.key,
     required this.children,
+    this.feather = false,
   });
 
   @override
@@ -118,8 +124,14 @@ class MetroTileGrid extends StatelessWidget {
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (final child in children)
-              SizedBox(width: cell, height: cell, child: child),
+            for (var i = 0; i < children.length; i++)
+              SizedBox(
+                width: cell,
+                height: cell,
+                child: feather
+                    ? MetroFeather(index: i, child: children[i])
+                    : children[i],
+              ),
           ],
         );
       },

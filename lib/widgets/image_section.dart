@@ -15,7 +15,7 @@ class ImageSection extends StatelessWidget {
   final ImageState? imageState;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-  final GestureTapUpCallback onImageTap;
+  final ValueChanged<Offset> onImageTap;
   final VoidCallback onSelectImage;
   final double? maxHeight;
 
