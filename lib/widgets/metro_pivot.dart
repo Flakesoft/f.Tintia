@@ -24,9 +24,11 @@ class MetroPivotHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
-    final margin = MetroLayout.pageMargin(
-      MediaQuery.of(context).size.width,
-    );
+    final screenWidth = MediaQuery.of(context).size.width;
+    final margin = MetroLayout.pageMargin(screenWidth);
+    // Phone sizing: a slightly smaller selected title and tighter
+    // spacing, like the Windows Phone pivot on a handset.
+    final compact = screenWidth < 600;
 
     final labels = [
       l10n.navHome,
@@ -38,7 +40,7 @@ class MetroPivotHeader extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(margin, 20, margin, 16),
+        padding: EdgeInsets.fromLTRB(margin, compact ? 14 : 20, margin, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -60,7 +62,9 @@ class MetroPivotHeader extends StatelessWidget {
                   for (var index = 0; index < labels.length; index++)
                     Padding(
                       padding: EdgeInsets.only(
-                        right: index == labels.length - 1 ? 0 : 36,
+                        right: index == labels.length - 1
+                            ? 0
+                            : (compact ? 24 : 36),
                       ),
                       child: InkWell(
                         onTap: index == selectedIndex
@@ -79,8 +83,11 @@ class MetroPivotHeader extends StatelessWidget {
                                 const Duration(milliseconds: 180),
                             curve: MetroMotion.pageCurve,
                             style: index == selectedIndex
-                                ? theme.textTheme.displaySmall!
+                                ? theme.textTheme.displaySmall!.copyWith(
+                                    fontSize: compact ? 34 : 42,
+                                  )
                                 : theme.textTheme.titleLarge!.copyWith(
+                                    fontSize: compact ? 18 : 20,
                                     fontWeight: FontWeight.w400,
                                     color: metro.inkSecondary,
                                   ),

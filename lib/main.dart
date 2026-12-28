@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
@@ -39,9 +40,34 @@ class FTintraApp extends StatelessWidget {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: supportedLocales,
           builder: (context, child) {
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(
-              child: child!,
+            // Windows Phone style system bars: a black navigation bar
+            // with light glyphs, and a status bar that follows the
+            // page canvas (dark glyphs on white, light on black).
+            final platformBrightness =
+                MediaQuery.platformBrightnessOf(context);
+            final brightness = settings.themeMode == ThemeMode.dark
+                ? Brightness.dark
+                : settings.themeMode == ThemeMode.light
+                    ? Brightness.light
+                    : platformBrightness;
+            final isDark = brightness == Brightness.dark;
+            final overlayStyle = SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+              statusBarBrightness:
+                  isDark ? Brightness.dark : Brightness.light,
+              systemNavigationBarColor:
+                  isDark ? const Color(0xFF1F1F1F) : const Color(0xFF000000),
+              systemNavigationBarIconBrightness: Brightness.light,
+              systemNavigationBarDividerColor: Colors.transparent,
+            );
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: overlayStyle,
+              // ignore: deprecated_member_use
+              child: MaterialUiCompatibilityBridge(
+                child: child!,
+              ),
             );
           },
           themeMode: settings.themeMode,

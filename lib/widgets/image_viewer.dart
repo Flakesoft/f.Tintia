@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../theme/metro_theme.dart';
-import 'metro_feather.dart';
 
 /// Displays the picked image large enough to tap colors from.
 ///
-/// The image is fitted into an explicit stage sized from its true
-/// aspect ratio. Taps are handled by a detector outside the zoom
-/// viewer and converted into the image's own coordinate space through
-/// its render box, so picking stays pixel-accurate at any zoom or pan.
+/// The structure is deliberately the simple proven one: a fixed-size
+/// stage fitted to the image's true aspect ratio, an [InteractiveViewer]
+/// for zoom/pan, and a tap detector around the image stack. Taps are
+/// converted through the image's own render box (`globalToLocal`, zoom
+/// and pan included) into image-local coordinates before being reported.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
@@ -19,6 +19,7 @@ class ImageViewer extends StatefulWidget {
   /// Called with the tapped point in image-local coordinates.
   final ValueChanged<Offset> onTap;
 
+  /// Maximum height of the image stage. Defaults to 55% of screen height.
   final double? maxHeight;
 
   const ImageViewer({
@@ -52,8 +53,6 @@ class _ImageViewerState extends State<ImageViewer> {
       return;
     }
 
-    // Convert the tap through the image's own transform (zoom/pan
-    // included) into image-local coordinates.
     final local = renderBox.globalToLocal(details.globalPosition);
 
     setState(() {
@@ -70,34 +69,39 @@ class _ImageViewerState extends State<ImageViewer> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final viewportWidth = constraints.maxWidth.isFinite
+        final availableWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.of(context).size.width * 0.9;
-        final viewportHeight = widget.maxHeight ??
+        final maxStageHeight = widget.maxHeight ??
             MediaQuery.of(context).size.height * 0.55;
 
+        // Fit the stage to the image aspect within the available box.
         final aspect =
             widget.imageState.image.width / widget.imageState.image.height;
-        var stageWidth = viewportWidth;
+        var stageWidth = availableWidth;
         var stageHeight = stageWidth / aspect;
-        if (stageHeight > viewportHeight) {
-          stageHeight = viewportHeight;
+        if (stageHeight > maxStageHeight) {
+          stageHeight = maxStageHeight;
           stageWidth = stageHeight * aspect;
         }
 
         return Column(
           children: [
-            Container(
-              width: viewportWidth,
-              height: viewportHeight,
-              color: const Color(0xFF000000),
-              clipBehavior: Clip.hardEdge,
-              alignment: Alignment.center,
-              child: MetroFeather(
-                index: 0,
-                child: SizedBox(
-                  width: stageWidth,
-                  height: stageHeight,
+            SizedBox(
+              width: stageWidth,
+              height: stageHeight,
+              child: Container(
+                color: const Color(0xFF000000),
+                clipBehavior: Clip.hardEdge,
+                child: InteractiveViewer(
+                  transformationController:
+                      widget.transformationController,
+                  minScale: 0.8,
+                  maxScale: 5.0,
+                  panEnabled: true,
+                  scaleEnabled: true,
+                  boundaryMargin: const EdgeInsets.all(50),
+                  clipBehavior: Clip.hardEdge,
                   child: Listener(
                     onPointerDown: (_) {
                       _pointerCount++;
@@ -117,54 +121,43 @@ class _ImageViewerState extends State<ImageViewer> {
                       }
                     },
                     child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
                       onTapUp: _handleTap,
-                      child: InteractiveViewer(
-                        transformationController:
-                            widget.transformationController,
-                        minScale: 0.8,
-                        maxScale: 5.0,
-                        panEnabled: true,
-                        scaleEnabled: true,
-                        boundaryMargin: const EdgeInsets.all(50),
-                        clipBehavior: Clip.hardEdge,
-                        child: Stack(
-                          children: [
-                            Image.memory(
-                              key: widget.imageKey,
-                              widget.imageState.previewBytes,
-                              width: stageWidth,
-                              height: stageHeight,
-                              fit: BoxFit.fill,
-                            ),
-                            if (_pickerPosition != null &&
-                                widget.imageState.selectedColor != null)
-                              Positioned(
-                                left: _pickerPosition!.dx - 17,
-                                top: _pickerPosition!.dy - 17,
-                                child: IgnorePointer(
+                      child: Stack(
+                        children: [
+                          Image.memory(
+                            key: widget.imageKey,
+                            widget.imageState.previewBytes,
+                            width: stageWidth,
+                            height: stageHeight,
+                            fit: BoxFit.fill,
+                          ),
+                          if (_pickerPosition != null &&
+                              widget.imageState.selectedColor != null)
+                            Positioned(
+                              left: _pickerPosition!.dx - 17,
+                              top: _pickerPosition!.dy - 17,
+                              child: IgnorePointer(
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  padding: const EdgeInsets.all(3),
+                                  color: Colors.black,
                                   child: Container(
-                                    width: 34,
-                                    height: 34,
-                                    padding: const EdgeInsets.all(3),
-                                    color: Colors.black,
-                                    child: Container(
-                                      width: 28,
-                                      height: 28,
-                                      padding: const EdgeInsets.all(2),
-                                      color: Colors.white,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: widget
-                                              .imageState.selectedColor,
-                                        ),
+                                    width: 28,
+                                    height: 28,
+                                    padding: const EdgeInsets.all(2),
+                                    color: Colors.white,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        color: widget
+                                            .imageState.selectedColor,
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                   ),

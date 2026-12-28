@@ -375,6 +375,10 @@ class _HomeBody extends StatelessWidget {
       builder: (context, constraints) {
         final margin = MetroLayout.pageMargin(constraints.maxWidth);
         final wide = constraints.maxWidth >= 900;
+        // On phones the stage height follows the screen height instead
+        // of a fixed box, so portrait photos get a usable preview.
+        final narrowHeight =
+            (MediaQuery.of(context).size.height * 0.42).clamp(260.0, 420.0);
 
         final imageColumn = ImageSection(
           isLoading: isLoading,
@@ -383,7 +387,7 @@ class _HomeBody extends StatelessWidget {
           transformationController: transformationController,
           onImageTap: onImageTap,
           onSelectImage: onSelectImage,
-          maxHeight: wide ? 440 : 340,
+          maxHeight: wide ? 440 : narrowHeight,
         );
 
         final detailsColumn = _buildDetails(context);
