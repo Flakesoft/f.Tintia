@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../theme/metro_theme.dart';
 
 /// The picked image, shown large enough to tap colors from.
 ///
-/// Deliberately minimal: an explicit-size stage, a tap detector, and
-/// the image painted into it. No zoom transforms in this build — see
-/// git history for the pan/zoom implementation that will be restored
-/// on top of this once painting is verified.
+/// The stage is sized explicitly from the image's aspect ratio and the
+/// image is painted at exactly that size inside an [InteractiveViewer]
+/// (`constrained: false`, so the viewer wraps the stage instead of
+/// dictating its size). Taps convert through the image's render box,
+/// so picking stays correct at any zoom or pan.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
@@ -43,6 +45,7 @@ class _ImageViewerState extends State<ImageViewer> {
       return;
     }
 
+    // Through the viewer's zoom/pan transform into image coordinates.
     final local = renderBox.globalToLocal(details.globalPosition);
 
     setState(() {
@@ -72,6 +75,9 @@ class _ImageViewerState extends State<ImageViewer> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth.isFinite
@@ -89,51 +95,78 @@ class _ImageViewerState extends State<ImageViewer> {
           stageWidth = stageHeight * aspect;
         }
 
-        return SizedBox(
-          width: stageWidth,
-          height: stageHeight,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: _handleTap,
-            child: Stack(
-              children: [
-                Image.memory(
-                  key: widget.imageKey,
-                  widget.imageState.previewBytes,
-                  width: stageWidth,
-                  height: stageHeight,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _buildImageError(context, error),
-                ),
-                if (_markerPosition != null &&
-                    widget.imageState.selectedColor != null)
-                  Positioned(
-                    left: _markerPosition!.dx - 17,
-                    top: _markerPosition!.dy - 17,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        padding: const EdgeInsets.all(3),
-                        color: Colors.black,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          padding: const EdgeInsets.all(2),
-                          color: Colors.white,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: widget.imageState.selectedColor,
+        return Column(
+          children: [
+            SizedBox(
+              width: stageWidth,
+              height: stageHeight,
+              child: Container(
+                color: const Color(0xFF000000),
+                clipBehavior: Clip.hardEdge,
+                child: InteractiveViewer(
+                  constrained: false,
+                  transformationController:
+                      widget.transformationController,
+                  minScale: 0.8,
+                  maxScale: 5.0,
+                  panEnabled: true,
+                  scaleEnabled: true,
+                  boundaryMargin: const EdgeInsets.all(50),
+                  clipBehavior: Clip.hardEdge,
+                  child: GestureDetector(
+                    onTapUp: _handleTap,
+                    child: Stack(
+                      children: [
+                        Image.memory(
+                          key: widget.imageKey,
+                          widget.imageState.previewBytes,
+                          width: stageWidth,
+                          height: stageHeight,
+                          fit: BoxFit.fill,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _buildImageError(context, error),
+                        ),
+                        if (_markerPosition != null &&
+                            widget.imageState.selectedColor != null)
+                          Positioned(
+                            left: _markerPosition!.dx - 17,
+                            top: _markerPosition!.dy - 17,
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                padding: const EdgeInsets.all(3),
+                                color: Colors.black,
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  padding: const EdgeInsets.all(2),
+                                  color: Colors.white,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: widget
+                                          .imageState.selectedColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(
+              AppLocalizations.of(context).paletteZoomHint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: metro.inkSecondary,
+              ),
+            ),
+          ],
         );
       },
     );
