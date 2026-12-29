@@ -1,4 +1,10 @@
+import 'dart:async';
+import 'dart:isolate';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:image/image.dart' as img;
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
@@ -6,11 +12,13 @@ import '../theme/metro_theme.dart';
 
 /// The picked image, shown large enough to tap colors from.
 ///
-/// Rebuilt from scratch around an explicit stage: the image is painted
-/// at exactly the stage size (fitted from its true aspect ratio), zoom
-/// and pan apply a plain scale/translate transform around it, and taps
-/// are converted into image coordinates through the image's own render
-/// box. Nothing in the tree relies on implicit sizing.
+/// The preview bytes are decoded with the `image` package in an
+/// isolate and uploaded as raw pixels (`decodeImageFromPixels`), then
+/// painted with [RawImage] at an explicitly fitted stage size. This
+/// deliberately bypasses the engine's PNG codec and the `Image` widget
+/// stream, neither of which can be trusted to paint in this layout.
+/// Zoom/pan apply a plain scale/translate transform, and taps convert
+/// through the image's own render box.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
@@ -47,6 +55,16 @@ class _ImageViewerState extends State<ImageViewer> {
   Offset _startTranslation = Offset.zero;
   Offset _startFocalPoint = Offset.zero;
 
+  ui.Image? _decodedImage;
+  Object? _decodeError;
+  int _loadGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPixels();
+  }
+
   @override
   void didUpdateWidget(covariant ImageViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -56,6 +74,71 @@ class _ImageViewerState extends State<ImageViewer> {
       _translation = Offset.zero;
       _markerPosition = null;
       _isMultiTouch = false;
+      _loadPixels();
+    }
+  }
+
+  Future<void> _loadPixels() async {
+    final generation = ++_loadGeneration;
+    final bytes = widget.imageState.previewBytes;
+
+    // No setState here: initState/didUpdateWidget already schedule a
+    // build for this frame.
+    _decodeError = null;
+
+    try {
+      // Extract RGBA pixels off the UI isolate. This is the same decode
+      // the palette extraction already relies on successfully.
+      final (pixels, width, height) = await Isolate.run(() {
+        final decoded = img.decodeImage(bytes);
+        if (decoded == null) {
+          throw const FormatException('could not decode image bytes');
+        }
+
+        final rgba = Uint8List(decoded.width * decoded.height * 4);
+        for (var y = 0; y < decoded.height; y++) {
+          for (var x = 0; x < decoded.width; x++) {
+            final pixel = decoded.getPixel(x, y);
+            final offset = (y * decoded.width + x) * 4;
+            rgba[offset] = pixel.r.toInt();
+            rgba[offset + 1] = pixel.g.toInt();
+            rgba[offset + 2] = pixel.b.toInt();
+            rgba[offset + 3] = pixel.a.toInt();
+          }
+        }
+
+        return (rgba, decoded.width, decoded.height);
+      });
+
+      final completer = Completer<ui.Image>();
+      ui.decodeImageFromPixels(
+        pixels,
+        width,
+        height,
+        ui.PixelFormat.rgba8888,
+        completer.complete,
+      );
+      final image = await completer.future;
+
+      if (!mounted || generation != _loadGeneration) {
+        image.dispose();
+        return;
+      }
+
+      final previous = _decodedImage;
+      setState(() {
+        _decodedImage = image;
+        _decodeError = null;
+      });
+      previous?.dispose();
+    } catch (error) {
+      if (!mounted || generation != _loadGeneration) {
+        return;
+      }
+
+      setState(() {
+        _decodeError = error;
+      });
     }
   }
 
@@ -70,8 +153,6 @@ class _ImageViewerState extends State<ImageViewer> {
       return;
     }
 
-    // Through every ancestor transform (zoom/pan included) into the
-    // image's own coordinate space.
     final local = renderBox.globalToLocal(details.globalPosition);
 
     setState(() {
@@ -126,7 +207,7 @@ class _ImageViewerState extends State<ImageViewer> {
     _isMultiTouch = false;
   }
 
-  Widget _buildImageError(BuildContext context, Object error) {
+  Widget _buildPlaceholder(String message) {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
 
@@ -137,14 +218,8 @@ class _ImageViewerState extends State<ImageViewer> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.broken_image_outlined,
-            size: 48,
-            color: metro.inkSecondary,
-          ),
-          const SizedBox(height: 12),
           Text(
-            '$error',
+            message,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: metro.inkSecondary,
@@ -161,6 +236,12 @@ class _ImageViewerState extends State<ImageViewer> {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _decodedImage?.dispose();
+    super.dispose();
   }
 
   @override
@@ -183,6 +264,23 @@ class _ImageViewerState extends State<ImageViewer> {
         if (stageHeight > maxStageHeight) {
           stageHeight = maxStageHeight;
           stageWidth = stageHeight * aspect;
+        }
+
+        final Widget stageContent;
+        if (_decodedImage != null) {
+          stageContent = RawImage(
+            key: widget.imageKey,
+            image: _decodedImage,
+            width: stageWidth,
+            height: stageHeight,
+            fit: BoxFit.fill,
+          );
+        } else if (_decodeError != null) {
+          stageContent = _buildPlaceholder('$_decodeError');
+        } else {
+          stageContent = _buildPlaceholder(
+            AppLocalizations.of(context).loadingImage,
+          );
         }
 
         return Column(
@@ -210,29 +308,7 @@ class _ImageViewerState extends State<ImageViewer> {
                       origin: Offset.zero,
                       child: Stack(
                         children: [
-                          Image.memory(
-                            key: widget.imageKey,
-                            widget.imageState.previewBytes,
-                            width: stageWidth,
-                            height: stageHeight,
-                            fit: BoxFit.fill,
-                            frameBuilder: (
-                              context,
-                              child,
-                              frame,
-                              synchronousCall,
-                            ) {
-                              if (frame != null || synchronousCall) {
-                                return child;
-                              }
-                              return _buildImageError(
-                                context,
-                                'waiting for first frame',
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) =>
-                                _buildImageError(context, error),
-                          ),
+                          stageContent,
                           if (_markerPosition != null &&
                               widget.imageState.selectedColor != null)
                             Positioned(
