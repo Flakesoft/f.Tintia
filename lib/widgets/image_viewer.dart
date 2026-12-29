@@ -4,13 +4,13 @@ import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../theme/metro_theme.dart';
 
-/// Displays the picked image large enough to tap colors from.
+/// The picked image, shown large enough to tap colors from.
 ///
-/// The stage is sized explicitly from the image's aspect ratio and the
-/// image is painted at exactly that size. Zoom and pan are handled
-/// directly with a scale/translation transform around the image stack,
-/// and taps are converted back into image coordinates with the same
-/// transform, so display and picking always agree.
+/// Rebuilt from scratch around an explicit stage: the image is painted
+/// at exactly the stage size (fitted from its true aspect ratio), zoom
+/// and pan apply a plain scale/translate transform around it, and taps
+/// are converted into image coordinates through the image's own render
+/// box. Nothing in the tree relies on implicit sizing.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
@@ -19,7 +19,7 @@ class ImageViewer extends StatefulWidget {
   /// Called with the tapped point in image-local coordinates.
   final ValueChanged<Offset> onTap;
 
-  /// Maximum height of the image stage. Defaults to 55% of screen height.
+  /// Maximum height of the stage. Defaults to 55% of screen height.
   final double? maxHeight;
 
   const ImageViewer({
@@ -64,16 +64,21 @@ class _ImageViewerState extends State<ImageViewer> {
       return;
     }
 
-    final imageLocal = Offset(
-      (details.localPosition.dx - _translation.dx) / _scale,
-      (details.localPosition.dy - _translation.dy) / _scale,
-    );
+    final renderBox =
+        widget.imageKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) {
+      return;
+    }
+
+    // Through every ancestor transform (zoom/pan included) into the
+    // image's own coordinate space.
+    final local = renderBox.globalToLocal(details.globalPosition);
 
     setState(() {
-      _markerPosition = imageLocal;
+      _markerPosition = local;
     });
 
-    widget.onTap(imageLocal);
+    widget.onTap(local);
   }
 
   void _handleScaleStart(ScaleStartDetails details) {
@@ -100,22 +105,15 @@ class _ImageViewerState extends State<ImageViewer> {
 
     final newScale = (_startScale * details.scale).clamp(0.8, 5.0);
     final ratio = newScale / _startScale;
-    var newTranslation = details.localFocalPoint -
-        (_startFocalPoint - _startTranslation) * ratio;
+    var newTranslation =
+        details.localFocalPoint - (_startFocalPoint - _startTranslation) * ratio;
 
-    // Keep at least part of the image reachable inside the stage.
     const margin = 50.0;
     final scaledWidth = stageWidth * newScale;
     final scaledHeight = stageHeight * newScale;
     newTranslation = Offset(
-      newTranslation.dx.clamp(
-        margin - scaledWidth,
-        stageWidth - margin,
-      ),
-      newTranslation.dy.clamp(
-        margin - scaledHeight,
-        stageHeight - margin,
-      ),
+      newTranslation.dx.clamp(margin - scaledWidth, stageWidth - margin),
+      newTranslation.dy.clamp(margin - scaledHeight, stageHeight - margin),
     );
 
     setState(() {
@@ -126,6 +124,43 @@ class _ImageViewerState extends State<ImageViewer> {
 
   void _handleScaleEnd(ScaleEndDetails details) {
     _isMultiTouch = false;
+  }
+
+  Widget _buildImageError(BuildContext context, Object error) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+
+    return Container(
+      color: metro.subtle,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.broken_image_outlined,
+            size: 48,
+            color: metro.inkSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$error',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: metro.inkSecondary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${widget.imageState.previewBytes.length} bytes',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: metro.inkSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -181,17 +216,22 @@ class _ImageViewerState extends State<ImageViewer> {
                             width: stageWidth,
                             height: stageHeight,
                             fit: BoxFit.fill,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: metro.subtle,
-                                alignment: Alignment.center,
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 48,
-                                  color: metro.inkSecondary,
-                                ),
+                            frameBuilder: (
+                              context,
+                              child,
+                              frame,
+                              synchronousCall,
+                            ) {
+                              if (frame != null || synchronousCall) {
+                                return child;
+                              }
+                              return _buildImageError(
+                                context,
+                                'waiting for first frame',
                               );
                             },
+                            errorBuilder: (context, error, stackTrace) =>
+                                _buildImageError(context, error),
                           ),
                           if (_markerPosition != null &&
                               widget.imageState.selectedColor != null)
