@@ -119,6 +119,12 @@ class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
+        // At rest there is no transform wrapper at all: the page sits
+        // in the tree exactly as if no switcher were present.
+        if (!_controller.isAnimating && _pendingIndex == null) {
+          return widget.builder(_displayIndex);
+        }
+
         final elapsedMs = _controller.value * _totalMs;
         final outPhase =
             _pendingIndex != null && !_initial && elapsedMs < _outMs;

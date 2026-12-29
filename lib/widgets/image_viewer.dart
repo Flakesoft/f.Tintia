@@ -4,18 +4,22 @@ import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../theme/metro_theme.dart';
 
-/// The zoomable image used for color picking.
+/// Displays the picked image large enough to tap colors from.
 ///
-/// This is the original shipped implementation: a capped-size black
-/// viewport, an [InteractiveViewer], and a tap detector around the
-/// image stack. Keeping this exact sizing behavior matters — the image
-/// is laid out by the viewer itself rather than by explicit stage
-/// dimensions.
+/// The stage is sized explicitly from the image's aspect ratio and the
+/// image is painted at exactly that size. Zoom and pan are handled
+/// directly with a scale/translation transform around the image stack,
+/// and taps are converted back into image coordinates with the same
+/// transform, so display and picking always agree.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-  final Function(TapUpDetails) onTap;
+
+  /// Called with the tapped point in image-local coordinates.
+  final ValueChanged<Offset> onTap;
+
+  /// Maximum height of the image stage. Defaults to 55% of screen height.
   final double? maxHeight;
 
   const ImageViewer({
@@ -32,22 +36,96 @@ class ImageViewer extends StatefulWidget {
 }
 
 class _ImageViewerState extends State<ImageViewer> {
-  Offset? _pickerPosition;
+  Offset? _markerPosition;
 
   bool _isMultiTouch = false;
 
-  int _pointerCount = 0;
+  double _scale = 1;
+  Offset _translation = Offset.zero;
+
+  double _startScale = 1;
+  Offset _startTranslation = Offset.zero;
+  Offset _startFocalPoint = Offset.zero;
+
+  @override
+  void didUpdateWidget(covariant ImageViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.imageState.path != widget.imageState.path) {
+      _scale = 1;
+      _translation = Offset.zero;
+      _markerPosition = null;
+      _isMultiTouch = false;
+    }
+  }
 
   void _handleTap(TapUpDetails details) {
     if (_isMultiTouch) {
       return;
     }
 
+    final imageLocal = Offset(
+      (details.localPosition.dx - _translation.dx) / _scale,
+      (details.localPosition.dy - _translation.dy) / _scale,
+    );
+
     setState(() {
-      _pickerPosition = details.localPosition;
+      _markerPosition = imageLocal;
     });
 
-    widget.onTap(details);
+    widget.onTap(imageLocal);
+  }
+
+  void _handleScaleStart(ScaleStartDetails details) {
+    _startScale = _scale;
+    _startTranslation = _translation;
+    _startFocalPoint = details.localFocalPoint;
+    _isMultiTouch = details.pointerCount > 1;
+
+    if (_isMultiTouch) {
+      setState(() {
+        _markerPosition = null;
+      });
+    }
+  }
+
+  void _handleScaleUpdate(
+    ScaleUpdateDetails details,
+    double stageWidth,
+    double stageHeight,
+  ) {
+    if (details.pointerCount > 1) {
+      _isMultiTouch = true;
+    }
+
+    final newScale = (_startScale * details.scale).clamp(0.8, 5.0);
+    final ratio = newScale / _startScale;
+    var newTranslation = details.localFocalPoint -
+        (_startFocalPoint - _startTranslation) * ratio;
+
+    // Keep at least part of the image reachable inside the stage.
+    const margin = 50.0;
+    final scaledWidth = stageWidth * newScale;
+    final scaledHeight = stageHeight * newScale;
+    newTranslation = Offset(
+      newTranslation.dx.clamp(
+        margin - scaledWidth,
+        stageWidth - margin,
+      ),
+      newTranslation.dy.clamp(
+        margin - scaledHeight,
+        stageHeight - margin,
+      ),
+    );
+
+    setState(() {
+      _scale = newScale;
+      _translation = newTranslation;
+    });
+  }
+
+  void _handleScaleEnd(ScaleEndDetails details) {
+    _isMultiTouch = false;
   }
 
   @override
@@ -57,70 +135,69 @@ class _ImageViewerState extends State<ImageViewer> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final screenWidth = MediaQuery.of(context).size.width;
-
         final availableWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : screenWidth * 0.9;
-
-        final preferredWidth =
-            screenWidth > 700 ? 600.0 : availableWidth * 0.9;
-
-        final maxImageWidth =
-            preferredWidth < availableWidth ? preferredWidth : availableWidth;
-
-        final maxImageHeight = widget.maxHeight ??
+            : MediaQuery.of(context).size.width * 0.9;
+        final maxStageHeight = widget.maxHeight ??
             MediaQuery.of(context).size.height * 0.55;
+
+        final aspect =
+            widget.imageState.image.width / widget.imageState.image.height;
+        var stageWidth = availableWidth;
+        var stageHeight = stageWidth / aspect;
+        if (stageHeight > maxStageHeight) {
+          stageHeight = maxStageHeight;
+          stageWidth = stageHeight * aspect;
+        }
 
         return Column(
           children: [
             SizedBox(
-              width: maxImageWidth,
-              height: maxImageHeight,
+              width: stageWidth,
+              height: stageHeight,
               child: Container(
                 color: const Color(0xFF000000),
                 clipBehavior: Clip.hardEdge,
-                child: InteractiveViewer(
-                  transformationController:
-                      widget.transformationController,
-                  minScale: 0.8,
-                  maxScale: 5.0,
-                  panEnabled: true,
-                  scaleEnabled: true,
-                  boundaryMargin: const EdgeInsets.all(50),
-                  clipBehavior: Clip.hardEdge,
-                  child: Listener(
-                    onPointerDown: (_) {
-                      _pointerCount++;
-
-                      if (_pointerCount > 1) {
-                        setState(() {
-                          _isMultiTouch = true;
-                          _pickerPosition = null;
-                        });
-                      }
-                    },
-                    onPointerUp: (_) {
-                      _pointerCount--;
-
-                      if (_pointerCount <= 1) {
-                        _isMultiTouch = false;
-                      }
-                    },
-                    child: GestureDetector(
-                      onTapUp: _handleTap,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: _handleTap,
+                  onScaleStart: _handleScaleStart,
+                  onScaleUpdate: (details) => _handleScaleUpdate(
+                    details,
+                    stageWidth,
+                    stageHeight,
+                  ),
+                  onScaleEnd: _handleScaleEnd,
+                  child: Transform.translate(
+                    offset: _translation,
+                    child: Transform.scale(
+                      scale: _scale,
+                      origin: Offset.zero,
                       child: Stack(
                         children: [
                           Image.memory(
                             key: widget.imageKey,
                             widget.imageState.previewBytes,
-                            fit: BoxFit.contain,
+                            width: stageWidth,
+                            height: stageHeight,
+                            fit: BoxFit.fill,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: metro.subtle,
+                                alignment: Alignment.center,
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 48,
+                                  color: metro.inkSecondary,
+                                ),
+                              );
+                            },
                           ),
-                          if (_pickerPosition != null &&
+                          if (_markerPosition != null &&
                               widget.imageState.selectedColor != null)
                             Positioned(
-                              left: _pickerPosition!.dx - 17,
-                              top: _pickerPosition!.dy - 17,
+                              left: _markerPosition!.dx - 17,
+                              top: _markerPosition!.dy - 17,
                               child: IgnorePointer(
                                 child: Container(
                                   width: 34,
