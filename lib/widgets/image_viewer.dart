@@ -4,22 +4,18 @@ import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
 import '../theme/metro_theme.dart';
 
-/// Displays the picked image large enough to tap colors from.
+/// The zoomable image used for color picking.
 ///
-/// The structure is deliberately the simple proven one: a fixed-size
-/// stage fitted to the image's true aspect ratio, an [InteractiveViewer]
-/// for zoom/pan, and a tap detector around the image stack. Taps are
-/// converted through the image's own render box (`globalToLocal`, zoom
-/// and pan included) into image-local coordinates before being reported.
+/// This is the original shipped implementation: a capped-size black
+/// viewport, an [InteractiveViewer], and a tap detector around the
+/// image stack. Keeping this exact sizing behavior matters — the image
+/// is laid out by the viewer itself rather than by explicit stage
+/// dimensions.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-
-  /// Called with the tapped point in image-local coordinates.
-  final ValueChanged<Offset> onTap;
-
-  /// Maximum height of the image stage. Defaults to 55% of screen height.
+  final Function(TapUpDetails) onTap;
   final double? maxHeight;
 
   const ImageViewer({
@@ -47,19 +43,11 @@ class _ImageViewerState extends State<ImageViewer> {
       return;
     }
 
-    final renderBox =
-        widget.imageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox == null || !renderBox.hasSize) {
-      return;
-    }
-
-    final local = renderBox.globalToLocal(details.globalPosition);
-
     setState(() {
-      _pickerPosition = local;
+      _pickerPosition = details.localPosition;
     });
 
-    widget.onTap(local);
+    widget.onTap(details);
   }
 
   @override
@@ -69,27 +57,26 @@ class _ImageViewerState extends State<ImageViewer> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final screenWidth = MediaQuery.of(context).size.width;
+
         final availableWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
-            : MediaQuery.of(context).size.width * 0.9;
-        final maxStageHeight = widget.maxHeight ??
-            MediaQuery.of(context).size.height * 0.55;
+            : screenWidth * 0.9;
 
-        // Fit the stage to the image aspect within the available box.
-        final aspect =
-            widget.imageState.image.width / widget.imageState.image.height;
-        var stageWidth = availableWidth;
-        var stageHeight = stageWidth / aspect;
-        if (stageHeight > maxStageHeight) {
-          stageHeight = maxStageHeight;
-          stageWidth = stageHeight * aspect;
-        }
+        final preferredWidth =
+            screenWidth > 700 ? 600.0 : availableWidth * 0.9;
+
+        final maxImageWidth =
+            preferredWidth < availableWidth ? preferredWidth : availableWidth;
+
+        final maxImageHeight = widget.maxHeight ??
+            MediaQuery.of(context).size.height * 0.55;
 
         return Column(
           children: [
             SizedBox(
-              width: stageWidth,
-              height: stageHeight,
+              width: maxImageWidth,
+              height: maxImageHeight,
               child: Container(
                 color: const Color(0xFF000000),
                 clipBehavior: Clip.hardEdge,
@@ -127,9 +114,7 @@ class _ImageViewerState extends State<ImageViewer> {
                           Image.memory(
                             key: widget.imageKey,
                             widget.imageState.previewBytes,
-                            width: stageWidth,
-                            height: stageHeight,
-                            fit: BoxFit.fill,
+                            fit: BoxFit.contain,
                           ),
                           if (_pickerPosition != null &&
                               widget.imageState.selectedColor != null)

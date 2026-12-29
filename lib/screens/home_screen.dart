@@ -151,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_extractPalette(currentImage));
   }
 
-  void _onImageTap(Offset localPosition) {
+  void _onImageTap(TapUpDetails details) {
     if (imageState == null) {
       return;
     }
@@ -164,9 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final displayedSize = renderBox.size;
-    if (displayedSize.width <= 0 || displayedSize.height <= 0) {
-      return;
-    }
+    final localPosition = details.localPosition;
 
     final x = (localPosition.dx *
             imageState!.image.width /
@@ -274,7 +272,7 @@ class _HomePage extends StatelessWidget {
   final bool isLoading;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-  final ValueChanged<Offset> onImageTap;
+  final GestureTapUpCallback onImageTap;
   final VoidCallback onSelectImage;
   final VoidCallback onRefreshPalette;
   final List<Color> palette;
@@ -351,7 +349,7 @@ class _HomeBody extends StatelessWidget {
   final bool isLoading;
   final GlobalKey imageKey;
   final TransformationController transformationController;
-  final ValueChanged<Offset> onImageTap;
+  final GestureTapUpCallback onImageTap;
   final VoidCallback onSelectImage;
   final List<Color> palette;
   final bool isPaletteLoading;
