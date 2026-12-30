@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
@@ -103,8 +106,8 @@ class _ImageViewerState extends State<ImageViewer> {
 
     final newScale = (_startScale * details.scale).clamp(0.8, 5.0);
     final ratio = newScale / _startScale;
-    var newTranslation =
-        details.localFocalPoint - (_startFocalPoint - _startTranslation) * ratio;
+    var newTranslation = details.localFocalPoint -
+        (_startFocalPoint - _startTranslation) * ratio;
 
     // The pivot for zoom is the stage origin: keep the scaled image
     // reachable inside the viewport with a 50px margin.
@@ -124,6 +127,46 @@ class _ImageViewerState extends State<ImageViewer> {
 
   void _handleScaleEnd(ScaleEndDetails details) {
     _isMultiTouch = false;
+  }
+
+  /// Mouse wheel zoom, anchored at the cursor like in photo viewers.
+  void _handlePointerSignal(
+    PointerSignalEvent event,
+    double viewportWidth,
+    double viewportHeight,
+  ) {
+    if (event is! PointerScrollEvent) {
+      return;
+    }
+
+    final deltaY = event.scrollDelta.dy;
+    if (deltaY == 0) {
+      return;
+    }
+
+    final oldScale = _scale;
+    final newScale = (oldScale * math.exp(-deltaY * 0.0015)).clamp(0.8, 5.0);
+    if (newScale == oldScale) {
+      return;
+    }
+
+    final ratio = newScale / oldScale;
+    final cursor = event.localPosition;
+    var newTranslation = cursor - (cursor - _translation) * ratio;
+
+    const margin = 50.0;
+    final scaledWidth = viewportWidth * newScale;
+    final scaledHeight = viewportHeight * newScale;
+    newTranslation = Offset(
+      newTranslation.dx.clamp(margin - scaledWidth, viewportWidth - margin),
+      newTranslation.dy.clamp(margin - scaledHeight, viewportHeight - margin),
+    );
+
+    setState(() {
+      _scale = newScale;
+      _translation = newTranslation;
+      _markerPosition = null;
+    });
   }
 
   Widget _buildImageError(BuildContext context, Object error) {
@@ -183,8 +226,8 @@ class _ImageViewerState extends State<ImageViewer> {
         final availableWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.of(context).size.width * 0.9;
-        final maxStageHeight = widget.maxHeight ??
-            MediaQuery.of(context).size.height * 0.55;
+        final maxStageHeight =
+            widget.maxHeight ?? MediaQuery.of(context).size.height * 0.55;
 
         final aspect =
             widget.imageState.image.width / widget.imageState.image.height;
@@ -203,46 +246,53 @@ class _ImageViewerState extends State<ImageViewer> {
             SizedBox(
               width: baseWidth,
               height: baseHeight,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: _handleTap,
-                onScaleStart: _handleScaleStart,
-                onScaleUpdate: (details) => _handleScaleUpdate(
-                  details,
-                  baseWidth,
-                  baseHeight,
+              child: Listener(
+                onPointerSignal: (event) => _handlePointerSignal(
+                  event,
                   baseWidth,
                   baseHeight,
                 ),
-                onScaleEnd: _handleScaleEnd,
-                child: Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    Positioned(
-                      left: _translation.dx,
-                      top: _translation.dy,
-                      child: SizedBox(
-                        width: scaledWidth,
-                        height: scaledHeight,
-                        child: Stack(
-                          children: [
-                            Image.memory(
-                              key: widget.imageKey,
-                              widget.imageState.previewBytes,
-                              width: scaledWidth,
-                              height: scaledHeight,
-                              fit: BoxFit.fill,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  _buildImageError(context, error),
-                            ),
-                            if (_markerPosition != null &&
-                                widget.imageState.selectedColor != null)
-                              _buildMarker(_scale),
-                          ],
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: _handleTap,
+                  onScaleStart: _handleScaleStart,
+                  onScaleUpdate: (details) => _handleScaleUpdate(
+                    details,
+                    baseWidth,
+                    baseHeight,
+                    baseWidth,
+                    baseHeight,
+                  ),
+                  onScaleEnd: _handleScaleEnd,
+                  child: Stack(
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      Positioned(
+                        left: _translation.dx,
+                        top: _translation.dy,
+                        child: SizedBox(
+                          width: scaledWidth,
+                          height: scaledHeight,
+                          child: Stack(
+                            children: [
+                              Image.memory(
+                                key: widget.imageKey,
+                                widget.imageState.previewBytes,
+                                width: scaledWidth,
+                                height: scaledHeight,
+                                fit: BoxFit.fill,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    _buildImageError(context, error),
+                              ),
+                              if (_markerPosition != null &&
+                                  widget.imageState.selectedColor != null)
+                                _buildMarker(_scale),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
