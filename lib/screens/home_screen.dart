@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
@@ -20,6 +22,7 @@ import '../widgets/metro_progress.dart';
 import '../widgets/metro_turnstile.dart';
 import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
+import 'mixer_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -29,6 +32,14 @@ class HomeScreen extends StatefulWidget {
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _SelectImageIntent extends Intent {
+  const _SelectImageIntent();
+}
+
+class _UndoPickIntent extends Intent {
+  const _UndoPickIntent();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -41,10 +52,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _selectedIndex = 0;
 
+  final List<(Color, Offset?)> _pickHistory = [];
+  Offset? _selectedMarkerNorm;
+
   final GlobalKey _imageKey = GlobalKey();
 
   final TransformationController _transformationController =
       TransformationController();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreLastImage());
+  }
 
   @override
   void dispose() {
@@ -59,6 +79,12 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    await _openImageFile(imageFile.path);
+  }
+
+  /// Shared entry point for the gallery picker, drag-and-drop and
+  /// restoring the last image on launch.
+  Future<void> _openImageFile(String path) async {
     if (!mounted) {
       return;
     }
@@ -67,8 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
       isLoading = true;
     });
 
-    final processedImage =
-        await ImageProcessingService.processImage(imageFile.path);
+    final processedImage = await ImageProcessingService.processImage(path);
 
     if (processedImage == null) {
       if (!mounted) {
@@ -89,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _transformationController.value = Matrix4.identity();
 
     final newImageState = ImageState(
-      path: imageFile.path,
+      path: path,
       image: processedImage.image,
       previewBytes: processedImage.previewBytes,
     );
@@ -99,9 +124,75 @@ class _HomeScreenState extends State<HomeScreen> {
       isLoading = false;
       palette = const [];
       isPaletteLoading = true;
+      _selectedMarkerNorm = null;
+      _pickHistory.clear();
     });
 
+    unawaited(SettingsService.instance.setLastImagePath(path));
+
     unawaited(_extractPalette(newImageState));
+  }
+
+  Future<void> _restoreLastImage() async {
+    final settings = SettingsService.instance;
+    final path = settings.lastImagePath;
+
+    if (path == null || path.isEmpty) {
+      return;
+    }
+
+    bool exists;
+    try {
+      exists = await File(path).exists();
+    } catch (_) {
+      return;
+    }
+
+    if (!exists || !mounted) {
+      return;
+    }
+
+    await _openImageFile(path);
+
+    final argb = settings.lastImageColor;
+    if (!mounted || argb == null || imageState == null) {
+      return;
+    }
+
+    final color = Color(argb);
+    final normX = settings.lastMarkerX;
+    final normY = settings.lastMarkerY;
+    final norm = (normX != null && normY != null) ? Offset(normX, normY) : null;
+
+    setState(() {
+      imageState = imageState!.copyWith(selectedColor: color);
+      _selectedMarkerNorm = norm;
+      _pickHistory
+        ..clear()
+        ..add((color, norm));
+    });
+  }
+
+  void _undoPick() {
+    if (_pickHistory.length < 2 || imageState == null) {
+      return;
+    }
+
+    _pickHistory.removeLast();
+    final previous = _pickHistory.last;
+
+    setState(() {
+      imageState = imageState!.copyWith(selectedColor: previous.$1);
+      _selectedMarkerNorm = previous.$2;
+    });
+
+    unawaited(
+      SettingsService.instance.setLastImageColor(
+        previous.$1.toARGB32(),
+        previous.$2?.dx ?? 0,
+        previous.$2?.dy ?? 0,
+      ),
+    );
   }
 
   Future<void> _extractPalette(ImageState source) async {
@@ -114,8 +205,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     try {
-      final colors =
-          await PaletteService.extractPalette(source.previewBytes);
+      final colors = await PaletteService.extractPalette(
+        source.previewBytes,
+        colorCount: SettingsService.instance.paletteColorCount,
+      );
 
       if (!mounted ||
           generation != _paletteGeneration ||
@@ -168,30 +261,63 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final x = (localPosition.dx *
-            imageState!.image.width /
-            displayedSize.width)
+    final x = (localPosition.dx * imageState!.image.width / displayedSize.width)
         .clamp(0, imageState!.image.width - 1)
         .round();
 
-    final y = (localPosition.dy *
-            imageState!.image.height /
-            displayedSize.height)
-        .clamp(0, imageState!.image.height - 1)
-        .round();
+    final y =
+        (localPosition.dy * imageState!.image.height / displayedSize.height)
+            .clamp(0, imageState!.image.height - 1)
+            .round();
 
-    final pixel = imageState!.image.getPixel(x, y);
+    // Average a small area around the tap instead of a single noisy
+    // pixel (JPEG artifacts make one-pixel picks unreliable).
+    final source = imageState!.image;
+    var redSum = 0;
+    var greenSum = 0;
+    var blueSum = 0;
+    var alphaSum = 0;
+    var sampleCount = 0;
+
+    const radius = 4;
+    for (var dy = -radius; dy <= radius; dy++) {
+      for (var dx = -radius; dx <= radius; dx++) {
+        final sampleX = (x + dx).clamp(0, source.width - 1);
+        final sampleY = (y + dy).clamp(0, source.height - 1);
+        final pixel = source.getPixel(sampleX, sampleY);
+        redSum += pixel.r.toInt();
+        greenSum += pixel.g.toInt();
+        blueSum += pixel.b.toInt();
+        alphaSum += pixel.a.toInt();
+        sampleCount++;
+      }
+    }
 
     final color = Color.fromARGB(
-      pixel.a.toInt(),
-      pixel.r.toInt(),
-      pixel.g.toInt(),
-      pixel.b.toInt(),
+      alphaSum ~/ sampleCount,
+      redSum ~/ sampleCount,
+      greenSum ~/ sampleCount,
+      blueSum ~/ sampleCount,
+    );
+
+    final normalized = Offset(
+      localPosition.dx / displayedSize.width,
+      localPosition.dy / displayedSize.height,
     );
 
     setState(() {
       imageState = imageState!.copyWith(selectedColor: color);
+      _selectedMarkerNorm = normalized;
+      _pickHistory.add((color, normalized));
     });
+
+    unawaited(
+      SettingsService.instance.setLastImageColor(
+        color.toARGB32(),
+        normalized.dx,
+        normalized.dy,
+      ),
+    );
 
     if (SettingsService.instance.autoSaveColors) {
       unawaited(ColorHistoryService.saveColor(color));
@@ -228,6 +354,14 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       case 3:
         return SettingsScreen(onNavigate: _selectPage);
+      case 4:
+        return MixerScreen(
+          selectedIndex: 4,
+          onNavigate: _selectPage,
+          palette: palette,
+          pickedColor: imageState?.selectedColor,
+          onSelectImage: _selectImage,
+        );
       default:
         return _HomePage(
           imageState: imageState,
@@ -242,6 +376,10 @@ class _HomeScreenState extends State<HomeScreen> {
           onOpenPalette: () => _selectPage(2),
           onOpenSavedColors: () => _selectPage(1),
           onNavigate: _selectPage,
+          onUndoPick: _undoPick,
+          canUndo: _pickHistory.length > 1,
+          externalMarkerNormalized: _selectedMarkerNorm,
+          onOpenFilePath: (path) => unawaited(_openImageFile(path)),
         );
     }
   }
@@ -257,9 +395,36 @@ class _HomeScreenState extends State<HomeScreen> {
           });
         }
       },
-      child: MetroTurnstileSwitcher(
-        index: _selectedIndex,
-        builder: _buildPage,
+      child: Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.keyO, control: true):
+              _SelectImageIntent(),
+          SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+              _UndoPickIntent(),
+        },
+        child: Actions(
+          actions: {
+            _SelectImageIntent: CallbackAction<_SelectImageIntent>(
+              onInvoke: (_) {
+                unawaited(_selectImage());
+                return null;
+              },
+            ),
+            _UndoPickIntent: CallbackAction<_UndoPickIntent>(
+              onInvoke: (_) {
+                _undoPick();
+                return null;
+              },
+            ),
+          },
+          child: Focus(
+            autofocus: true,
+            child: MetroTurnstileSwitcher(
+              index: _selectedIndex,
+              builder: _buildPage,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -282,6 +447,10 @@ class _HomePage extends StatelessWidget {
   final VoidCallback onOpenPalette;
   final VoidCallback onOpenSavedColors;
   final ValueChanged<int> onNavigate;
+  final VoidCallback onUndoPick;
+  final bool canUndo;
+  final Offset? externalMarkerNormalized;
+  final ValueChanged<String> onOpenFilePath;
 
   const _HomePage({
     required this.imageState,
@@ -296,6 +465,10 @@ class _HomePage extends StatelessWidget {
     required this.onOpenPalette,
     required this.onOpenSavedColors,
     required this.onNavigate,
+    required this.onUndoPick,
+    required this.canUndo,
+    required this.externalMarkerNormalized,
+    required this.onOpenFilePath,
   });
 
   @override
@@ -316,9 +489,8 @@ class _HomePage extends StatelessWidget {
         MetroCommand(
           icon: Icons.refresh,
           label: l10n.commonRebuildPalette,
-          onPressed: imageState == null || isPaletteLoading
-              ? null
-              : onRefreshPalette,
+          onPressed:
+              imageState == null || isPaletteLoading ? null : onRefreshPalette,
         ),
         MetroCommand(
           icon: Icons.palette_outlined,
@@ -330,17 +502,33 @@ class _HomePage extends StatelessWidget {
           label: l10n.navSavedColors,
           onPressed: onOpenSavedColors,
         ),
+        MetroCommand(
+          icon: Icons.undo,
+          label: l10n.commonUndo,
+          onPressed: canUndo ? onUndoPick : null,
+        ),
       ],
-      child: _HomeBody(
-        imageState: imageState,
-        isLoading: isLoading,
-        imageKey: imageKey,
-        transformationController: transformationController,
-        onImageTap: onImageTap,
-        onSelectImage: onSelectImage,
-        palette: palette,
-        isPaletteLoading: isPaletteLoading,
-        onOpenPalette: onOpenPalette,
+      child: DropTarget(
+        onDragDone: (details) {
+          if (details.files.isNotEmpty) {
+            final path = details.files.first.path;
+            if (path.isNotEmpty) {
+              onOpenFilePath(path);
+            }
+          }
+        },
+        child: _HomeBody(
+          imageState: imageState,
+          isLoading: isLoading,
+          imageKey: imageKey,
+          transformationController: transformationController,
+          onImageTap: onImageTap,
+          onSelectImage: onSelectImage,
+          palette: palette,
+          isPaletteLoading: isPaletteLoading,
+          onOpenPalette: onOpenPalette,
+          externalMarkerNormalized: externalMarkerNormalized,
+        ),
       ),
     );
   }
@@ -356,6 +544,7 @@ class _HomeBody extends StatelessWidget {
   final List<Color> palette;
   final bool isPaletteLoading;
   final VoidCallback onOpenPalette;
+  final Offset? externalMarkerNormalized;
 
   const _HomeBody({
     required this.imageState,
@@ -367,6 +556,7 @@ class _HomeBody extends StatelessWidget {
     required this.palette,
     required this.isPaletteLoading,
     required this.onOpenPalette,
+    required this.externalMarkerNormalized,
   });
 
   @override
@@ -388,6 +578,7 @@ class _HomeBody extends StatelessWidget {
           onImageTap: onImageTap,
           onSelectImage: onSelectImage,
           maxHeight: wide ? 440 : narrowHeight,
+          externalMarkerNormalized: externalMarkerNormalized,
         );
 
         final detailsColumn = _buildDetails(context);

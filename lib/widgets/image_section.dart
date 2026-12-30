@@ -18,6 +18,7 @@ class ImageSection extends StatelessWidget {
   final ValueChanged<Offset> onImageTap;
   final VoidCallback onSelectImage;
   final double? maxHeight;
+  final Offset? externalMarkerNormalized;
 
   const ImageSection({
     super.key,
@@ -28,6 +29,7 @@ class ImageSection extends StatelessWidget {
     required this.onImageTap,
     required this.onSelectImage,
     this.maxHeight,
+    this.externalMarkerNormalized,
   });
 
   @override
@@ -43,6 +45,7 @@ class ImageSection extends StatelessWidget {
         transformationController: transformationController,
         onTap: onImageTap,
         maxHeight: maxHeight,
+        externalMarkerNormalized: externalMarkerNormalized,
       );
     }
 
@@ -87,32 +90,32 @@ class ImageSection extends StatelessWidget {
         hoverBorderColor: metro.ink,
         onTap: onSelectImage,
         child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: metro.divider, width: 1),
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Center(
-                  child: Icon(
-                    Icons.colorize_outlined,
-                    size: 72,
+          decoration: BoxDecoration(
+            border: Border.all(color: metro.divider, width: 1),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: Icon(
+                  Icons.colorize_outlined,
+                  size: 72,
+                  color: metro.inkSecondary,
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: Text(
+                  AppLocalizations.of(context).paletteEmptyPickImage,
+                  style: theme.textTheme.titleLarge?.copyWith(
                     color: metro.inkSecondary,
                   ),
                 ),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 14,
-                  child: Text(
-                    AppLocalizations.of(context).paletteEmptyPickImage,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: metro.inkSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
+          ),
         ),
       ),
     );

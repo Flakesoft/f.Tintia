@@ -167,8 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               Expanded(
                                 child: Text(
                                   option.label,
-                                  style:
-                                      theme.textTheme.titleMedium?.copyWith(
+                                  style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: option.value == selected
                                         ? FontWeight.w600
                                         : FontWeight.w400,
@@ -217,8 +216,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       selected: currentLocale,
       options: supportedLocales
           .map(
-            (locale) =>
-                _ChoiceOption<Locale>(locale, _localeLabel(locale)),
+            (locale) => _ChoiceOption<Locale>(locale, _localeLabel(locale)),
           )
           .toList(),
     );
@@ -257,8 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       selected: settings.colorFormat,
       options: ColorFormat.values
           .map(
-            (format) =>
-                _ChoiceOption<ColorFormat>(format, format.label),
+            (format) => _ChoiceOption<ColorFormat>(format, format.label),
           )
           .toList(),
     );
@@ -266,6 +263,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (result != null) {
       await settings.setColorFormat(result);
     }
+  }
+
+  Future<void> _choosePaletteSize(AppLocalizations l10n) async {
+    final settings = SettingsService.instance;
+
+    final result = await _showChoiceDialog<int>(
+      title: l10n.settingsPaletteSizeTitle,
+      cancelLabel: l10n.commonCancel,
+      selected: settings.paletteColorCount,
+      options: [8, 16, 24]
+          .map((count) => _ChoiceOption<int>(count, '$count'))
+          .toList(),
+    );
+
+    if (result != null) {
+      await settings.setPaletteColorCount(result);
+    }
+  }
+
+  Future<void> _resetSettings() async {
+    final l10n = AppLocalizations.of(context);
+
+    final shouldReset = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(l10n.settingsResetTitle),
+          content: Text(l10n.settingsResetMessage),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.commonClear),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldReset != true) {
+      return;
+    }
+
+    await SettingsService.instance.resetSettings();
   }
 
   void _showAbout() {
@@ -513,8 +557,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAccentSwatch(Color accent, SettingsService settings) {
-    final selected =
-        settings.accentColor.toARGB32() == accent.toARGB32();
+    final selected = settings.accentColor.toARGB32() == accent.toARGB32();
     final foreground = MetroColors.inkOn(accent);
 
     return GestureDetector(
@@ -553,10 +596,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context, child) {
         final l10n = AppLocalizations.of(context);
         const supportedLocales = AppLocalizations.supportedLocales;
-        final currentLocale =
-            supportedLocales.contains(settings.locale)
-                ? settings.locale
-                : SettingsService.defaultLocale;
+        final currentLocale = supportedLocales.contains(settings.locale)
+            ? settings.locale
+            : SettingsService.defaultLocale;
 
         final savedCountLabel = _isLoadingCount
             ? l10n.commonLoading
@@ -585,8 +627,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final margin =
-                  MetroLayout.pageMargin(constraints.maxWidth);
+              final margin = MetroLayout.pageMargin(constraints.maxWidth);
 
               return SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(margin, 4, margin, 48),
@@ -600,8 +641,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _buildAccentPicker(l10n),
                           _choiceRow(
                             title: l10n.settingsThemeTitle,
-                            subtitle:
-                                l10n.settingsThemeSubtitle('f.Tintia'),
+                            subtitle: l10n.settingsThemeSubtitle('f.Tintia'),
                             value: _themeModeLabel(
                               settings.themeMode,
                               l10n,
@@ -622,6 +662,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: settings.colorFormat.label,
                             onTap: () => _chooseColorFormat(l10n),
                           ),
+                          _choiceRow(
+                            title: l10n.settingsPaletteSizeTitle,
+                            subtitle: l10n.settingsPaletteSizeSubtitle,
+                            value: '${settings.paletteColorCount}',
+                            onTap: () => _choosePaletteSize(l10n),
+                          ),
                           _toggleRow(
                             title: l10n.settingsAutoSaveTitle,
                             subtitle: l10n.settingsAutoSaveSubtitle,
@@ -640,10 +686,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _actionRow(
                             title: l10n.commonClear,
                             subtitle: l10n.settingsSavedColorsTitle,
-                            onTap: _isLoadingCount ||
-                                    _savedColorCount == 0
+                            onTap: _isLoadingCount || _savedColorCount == 0
                                 ? null
                                 : _clearSavedColors,
+                          ),
+                          _actionRow(
+                            title: l10n.settingsResetTitle,
+                            subtitle: l10n.settingsResetMessage,
+                            onTap: _resetSettings,
                           ),
                         ]),
                         _buildSection(l10n.settingsAboutSection, [

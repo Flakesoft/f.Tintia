@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/color_format.dart';
 import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
@@ -35,8 +36,7 @@ class ColorPaletteScreen extends StatefulWidget {
   });
 
   @override
-  State<ColorPaletteScreen> createState() =>
-      _ColorPaletteScreenState();
+  State<ColorPaletteScreen> createState() => _ColorPaletteScreenState();
 }
 
 class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
@@ -72,8 +72,7 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
     }
 
     setState(() {
-      _savedColors =
-          colors.map((color) => color.toARGB32()).toSet();
+      _savedColors = colors.map((color) => color.toARGB32()).toSet();
     });
   }
 
@@ -105,9 +104,7 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          isSaved
-              ? l10n.commonColorRemovedFromSaved
-              : l10n.commonColorSaved,
+          isSaved ? l10n.commonColorRemovedFromSaved : l10n.commonColorSaved,
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -127,8 +124,7 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
 
     _savedLoadGeneration++;
 
-    final added =
-        await ColorHistoryService.saveColors(widget.palette);
+    final added = await ColorHistoryService.saveColors(widget.palette);
 
     await _loadSavedColors();
 
@@ -152,6 +148,42 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _copyPaletteText(String text, String label) async {
+    final l10n = AppLocalizations.of(context);
+
+    await Clipboard.setData(ClipboardData(text: text));
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.commonFormatCopied(label)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _copyPaletteAsCss() {
+    final lines = widget.palette.indexed.map(
+      (entry) =>
+          '  --color-${entry.$1 + 1}: ${ColorFormat.hex.format(entry.$2)};',
+    );
+    _copyPaletteText(':root {\n${lines.join('\n')}\n}', 'CSS');
+  }
+
+  void _copyPaletteAsJson() {
+    final items = widget.palette.map((color) {
+      final hex = ColorFormat.hex.format(color);
+      final red = (color.r * 255).round();
+      final green = (color.g * 255).round();
+      final blue = (color.b * 255).round();
+      return '{"hex":"$hex","rgb":[$red,$green,$blue]}';
+    }).join(',');
+    _copyPaletteText('[$items]', 'JSON');
   }
 
   Future<void> _copyColor(Color color) async {
@@ -215,16 +247,13 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
                   const SizedBox(height: 20),
                   MetroTileGrid(
                     children: widget.palette.map((color) {
-                      final isSaved =
-                          _savedColors.contains(color.toARGB32());
+                      final isSaved = _savedColors.contains(color.toARGB32());
                       return MetroColorTile(
                         color: color,
-                        label:
-                            SettingsService.instance.formatColor(color),
+                        label: SettingsService.instance.formatColor(color),
                         onTap: () => _copyColor(color),
-                        actionIcon: isSaved
-                            ? Icons.bookmark
-                            : Icons.bookmark_border,
+                        actionIcon:
+                            isSaved ? Icons.bookmark : Icons.bookmark_border,
                         actionTooltip: isSaved
                             ? l10n.commonRemoveSavedColor
                             : l10n.commonSaveColor,
@@ -296,16 +325,23 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
         MetroCommand(
           icon: Icons.bookmark_add_outlined,
           label: l10n.commonSaveAllColors,
-          onPressed: widget.palette.isEmpty || _isSavingAll
-              ? null
-              : _saveAllColors,
+          onPressed:
+              widget.palette.isEmpty || _isSavingAll ? null : _saveAllColors,
+        ),
+        MetroCommand(
+          icon: Icons.code,
+          label: l10n.paletteCopyCss,
+          onPressed: widget.palette.isEmpty ? null : _copyPaletteAsCss,
+        ),
+        MetroCommand(
+          icon: Icons.data_object,
+          label: l10n.paletteCopyJson,
+          onPressed: widget.palette.isEmpty ? null : _copyPaletteAsJson,
         ),
         MetroCommand(
           icon: Icons.refresh,
           label: l10n.commonRebuildPalette,
-          onPressed: widget.imageState == null
-              ? null
-              : widget.onRefreshPalette,
+          onPressed: widget.imageState == null ? null : widget.onRefreshPalette,
         ),
         MetroCommand(
           icon: Icons.image_outlined,

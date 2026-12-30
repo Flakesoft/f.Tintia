@@ -25,6 +25,11 @@ class ImageViewer extends StatefulWidget {
   /// Maximum height of the stage. Defaults to 55% of screen height.
   final double? maxHeight;
 
+  /// Normalized (0..1) marker position imposed from outside, used to
+  /// restore the marker after an undo or a relaunch. A fresh tap in
+  /// the viewer takes over until this value changes again.
+  final Offset? externalMarkerNormalized;
+
   const ImageViewer({
     super.key,
     required this.imageState,
@@ -32,6 +37,7 @@ class ImageViewer extends StatefulWidget {
     required this.transformationController,
     required this.onTap,
     this.maxHeight,
+    this.externalMarkerNormalized,
   });
 
   @override
@@ -53,6 +59,12 @@ class _ImageViewerState extends State<ImageViewer> {
   @override
   void didUpdateWidget(covariant ImageViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    // The parent imposed a new marker (undo/restore): drop the local
+    // one so the build derives the marker from the external position.
+    if (widget.externalMarkerNormalized != oldWidget.externalMarkerNormalized) {
+      _markerPosition = null;
+    }
 
     if (oldWidget.imageState.path != widget.imageState.path) {
       _scale = 1;
@@ -187,13 +199,13 @@ class _ImageViewerState extends State<ImageViewer> {
     );
   }
 
-  Widget _buildMarker(double scale) {
+  Widget _buildMarker(Offset position, double scale) {
     final markerSize = 34 * scale;
     final half = markerSize / 2;
 
     return Positioned(
-      left: _markerPosition!.dx - half,
-      top: _markerPosition!.dy - half,
+      left: position.dx - half,
+      top: position.dy - half,
       child: IgnorePointer(
         child: Container(
           width: markerSize,
@@ -241,6 +253,14 @@ class _ImageViewerState extends State<ImageViewer> {
         final scaledWidth = baseWidth * _scale;
         final scaledHeight = baseHeight * _scale;
 
+        final effectiveMarker = _markerPosition ??
+            (widget.externalMarkerNormalized == null
+                ? null
+                : Offset(
+                    widget.externalMarkerNormalized!.dx * scaledWidth,
+                    widget.externalMarkerNormalized!.dy * scaledHeight,
+                  ));
+
         return Column(
           children: [
             SizedBox(
@@ -255,6 +275,13 @@ class _ImageViewerState extends State<ImageViewer> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapUp: _handleTap,
+                  onDoubleTap: () {
+                    setState(() {
+                      _scale = 1;
+                      _translation = Offset.zero;
+                      _markerPosition = null;
+                    });
+                  },
                   onScaleStart: _handleScaleStart,
                   onScaleUpdate: (details) => _handleScaleUpdate(
                     details,
@@ -284,9 +311,9 @@ class _ImageViewerState extends State<ImageViewer> {
                                 errorBuilder: (context, error, stackTrace) =>
                                     _buildImageError(context, error),
                               ),
-                              if (_markerPosition != null &&
+                              if (effectiveMarker != null &&
                                   widget.imageState.selectedColor != null)
-                                _buildMarker(_scale),
+                                _buildMarker(effectiveMarker, _scale),
                             ],
                           ),
                         ),
@@ -299,6 +326,13 @@ class _ImageViewerState extends State<ImageViewer> {
             const SizedBox(height: 10),
             Text(
               AppLocalizations.of(context).paletteZoomHint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: metro.inkSecondary,
+              ),
+            ),
+            Text(
+              '${widget.imageState.image.width} × ${widget.imageState.image.height}',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: metro.inkSecondary,

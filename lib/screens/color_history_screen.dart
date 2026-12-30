@@ -22,18 +22,26 @@ class ColorHistoryScreen extends StatefulWidget {
   });
 
   @override
-  State<ColorHistoryScreen> createState() =>
-      _ColorHistoryScreenState();
+  State<ColorHistoryScreen> createState() => _ColorHistoryScreenState();
 }
 
 class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
   List<Color> _savedColors = [];
   bool _isLoading = true;
+  String _query = '';
+
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _loadColors();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadColors() async {
@@ -60,8 +68,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
 
     setState(() {
       _savedColors.removeWhere(
-        (savedColor) =>
-            savedColor.toARGB32() == color.toARGB32(),
+        (savedColor) => savedColor.toARGB32() == color.toARGB32(),
       );
     });
 
@@ -104,6 +111,10 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
       return;
     }
 
+    // Snapshot in storage order (oldest first) so undo restores the
+    // exact list, order included.
+    final snapshot = _savedColors.reversed.toList();
+
     await ColorHistoryService.clearColors();
 
     if (!mounted) {
@@ -117,7 +128,14 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(l10n.historyCleared),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: l10n.commonUndo,
+          onPressed: () async {
+            await ColorHistoryService.saveColors(snapshot);
+            await _loadColors();
+          },
+        ),
       ),
     );
   }
@@ -182,6 +200,18 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
         ],
       );
     } else {
+      final normalizedQuery = _query.trim().toLowerCase();
+      final visibleColors = normalizedQuery.isEmpty
+          ? _savedColors
+          : _savedColors
+              .where(
+                (color) => SettingsService.instance
+                    .formatColor(color)
+                    .toLowerCase()
+                    .contains(normalizedQuery),
+              )
+              .toList();
+
       content = LayoutBuilder(
         builder: (context, constraints) {
           final margin = MetroLayout.pageMargin(constraints.maxWidth);
@@ -200,20 +230,43 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                         color: metro.inkSecondary,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    MetroTileGrid(
-                      children: _savedColors.map((color) {
-                        return MetroColorTile(
-                          color: color,
-                          label: SettingsService.instance
-                              .formatColor(color),
-                          onTap: () => _copyColor(color),
-                          actionIcon: Icons.close,
-                          actionTooltip: l10n.commonRemoveColor,
-                          onAction: () => _removeColor(color),
-                        );
-                      }).toList(),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {
+                          _query = value;
+                        });
+                      },
+                      decoration: InputDecoration(
+                        hintText: l10n.historySearchHint,
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          size: 20,
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 20),
+                    if (visibleColors.isEmpty)
+                      Text(
+                        l10n.historyNoColors,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: metro.inkSecondary,
+                        ),
+                      )
+                    else
+                      MetroTileGrid(
+                        children: visibleColors.map((color) {
+                          return MetroColorTile(
+                            color: color,
+                            label: SettingsService.instance.formatColor(color),
+                            onTap: () => _copyColor(color),
+                            actionIcon: Icons.close,
+                            actionTooltip: l10n.commonRemoveColor,
+                            onAction: () => _removeColor(color),
+                          );
+                        }).toList(),
+                      ),
                   ],
                 ),
               ),
@@ -230,9 +283,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
         MetroCommand(
           icon: Icons.delete_sweep_outlined,
           label: l10n.commonClear,
-          onPressed: _isLoading || _savedColors.isEmpty
-              ? null
-              : _clearHistory,
+          onPressed: _isLoading || _savedColors.isEmpty ? null : _clearHistory,
         ),
         MetroCommand(
           icon: Icons.home_outlined,

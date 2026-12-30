@@ -35,6 +35,7 @@ class MetroPivotHeader extends StatelessWidget {
       l10n.navSavedColors,
       l10n.navColorPalette,
       l10n.navSettings,
+      l10n.navMixer,
     ];
 
     return SafeArea(
@@ -79,8 +80,7 @@ class MetroPivotHeader extends StatelessWidget {
                             horizontal: 2,
                           ),
                           child: AnimatedDefaultTextStyle(
-                            duration:
-                                const Duration(milliseconds: 180),
+                            duration: const Duration(milliseconds: 180),
                             curve: MetroMotion.pageCurve,
                             style: index == selectedIndex
                                 ? theme.textTheme.displaySmall!.copyWith(

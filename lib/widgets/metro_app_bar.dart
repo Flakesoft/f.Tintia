@@ -85,6 +85,7 @@ class MetroTopAppBar extends StatelessWidget {
       l10n.navSavedColors,
       l10n.navColorPalette,
       l10n.navSettings,
+      l10n.navMixer,
     ];
 
     final foreground = metro.onAppBar;
@@ -142,12 +143,9 @@ class MetroTopAppBar extends StatelessWidget {
                   children: [
                     for (var i = 0; i < labels.length; i++)
                       InkWell(
-                        onTap: i == selectedIndex
-                            ? null
-                            : () => onNavigate(i),
+                        onTap: i == selectedIndex ? null : () => onNavigate(i),
                         hoverColor: foreground.withValues(alpha: 0.10),
-                        highlightColor:
-                            foreground.withValues(alpha: 0.16),
+                        highlightColor: foreground.withValues(alpha: 0.16),
                         splashFactory: NoSplash.splashFactory,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -185,8 +183,7 @@ class _MetroAppBarButton extends StatefulWidget {
   const _MetroAppBarButton({required this.command});
 
   @override
-  State<_MetroAppBarButton> createState() =>
-      _MetroAppBarButtonState();
+  State<_MetroAppBarButton> createState() => _MetroAppBarButtonState();
 }
 
 class _MetroAppBarButtonState extends State<_MetroAppBarButton> {
@@ -198,9 +195,8 @@ class _MetroAppBarButtonState extends State<_MetroAppBarButton> {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
     final enabled = widget.command.onPressed != null;
-    final foreground = enabled
-        ? metro.onAppBar
-        : metro.onAppBar.withValues(alpha: 0.38);
+    final foreground =
+        enabled ? metro.onAppBar : metro.onAppBar.withValues(alpha: 0.38);
     final filled = enabled && (_hovered || _pressed);
 
     return Tooltip(
@@ -219,15 +215,9 @@ class _MetroAppBarButtonState extends State<_MetroAppBarButton> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.command.onPressed,
-          onTapDown: enabled
-              ? (_) => setState(() => _pressed = true)
-              : null,
-          onTapUp: enabled
-              ? (_) => setState(() => _pressed = false)
-              : null,
-          onTapCancel: enabled
-              ? () => setState(() => _pressed = false)
-              : null,
+          onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
           child: Semantics(
             button: true,
             enabled: enabled,

@@ -294,6 +294,58 @@
     "@settingsAccentSubtitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle explaining the accent color picker."
     },
+    "navMixer": "mélangeur",
+    "@navMixer": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label and page title for the color mixer screen."
+    },
+    "mixerHint": "appuyez sur un puits de couleur pour le changer, déplacez le curseur pour mélanger.",
+    "@mixerHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint on the mixer screen explaining the color wells and slider."
+    },
+    "mixerColorA": "couleur a",
+    "@mixerColorA": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the first color well on the mixer screen."
+    },
+    "mixerColorB": "couleur b",
+    "@mixerColorB": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the second color well on the mixer screen."
+    },
+    "paletteCopyCss": "copier la palette en css",
+    "@paletteCopyCss": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton copying the whole palette as CSS variables."
+    },
+    "paletteCopyJson": "copier la palette en json",
+    "@paletteCopyJson": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton copying the whole palette as JSON."
+    },
+    "historySearchHint": "rechercher par valeur",
+    "@historySearchHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint text of the search field on the saved colors screen."
+    },
+    "commonCopyAllFormats": "copier tous les formats",
+    "@commonCopyAllFormats": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton copying all color formats (HEX, RGB, HSV, HSL) at once."
+    },
+    "commonUndo": "annuler",
+    "@commonUndo": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar action reverting the last destructive action, and label for going back to the previous picked color."
+    },
+    "settingsPaletteSizeTitle": "taille de la palette",
+    "@settingsPaletteSizeTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row title for how many dominant colors are extracted from an image."
+    },
+    "settingsPaletteSizeSubtitle": "couleurs extraites de chaque image.",
+    "@settingsPaletteSizeSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row subtitle explaining the palette size option."
+    },
+    "settingsResetTitle": "réinitialiser les réglages",
+    "@settingsResetTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row and dialog title for resetting all settings to defaults."
+    },
+    "settingsResetMessage": "tous les réglages reviendront à leurs valeurs par défaut.",
+    "@settingsResetMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nConfirmation message before resetting all settings."
+    },
     "settingsDynamicColorTitle": "couleur dynamique",
     "@settingsDynamicColorTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

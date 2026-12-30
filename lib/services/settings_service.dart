@@ -14,6 +14,11 @@ class SettingsService extends ChangeNotifier {
   static const String _colorFormatKey = 'settings_color_format';
   static const String _autoSaveKey = 'settings_auto_save';
   static const String _localeKey = 'settings_locale';
+  static const String _paletteColorCountKey = 'settings_palette_color_count';
+  static const String _lastImagePathKey = 'last_image_path';
+  static const String _lastImageColorKey = 'last_image_color';
+  static const String _lastMarkerXKey = 'last_marker_x';
+  static const String _lastMarkerYKey = 'last_marker_y';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -23,6 +28,11 @@ class SettingsService extends ChangeNotifier {
   bool _autoSaveColors = false;
   Locale _locale = defaultLocale;
   bool _isLoaded = false;
+  int _paletteColorCount = 8;
+  String? _lastImagePath;
+  int? _lastImageColor;
+  double? _lastMarkerX;
+  double? _lastMarkerY;
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -30,6 +40,11 @@ class SettingsService extends ChangeNotifier {
   bool get autoSaveColors => _autoSaveColors;
   Locale get locale => _locale;
   bool get isLoaded => _isLoaded;
+  int get paletteColorCount => _paletteColorCount;
+  String? get lastImagePath => _lastImagePath;
+  int? get lastImageColor => _lastImageColor;
+  double? get lastMarkerX => _lastMarkerX;
+  double? get lastMarkerY => _lastMarkerY;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -42,17 +57,20 @@ class SettingsService extends ChangeNotifier {
       preferences.getString(_themeModeKey),
     );
     final accentValue = preferences.getInt(_accentColorKey);
-    _accentColor = accentValue == null
-        ? MetroColors.defaultAccent
-        : Color(accentValue);
+    _accentColor =
+        accentValue == null ? MetroColors.defaultAccent : Color(accentValue);
     _colorFormat = colorFormatFromName(
       preferences.getString(_colorFormatKey),
     );
-    _autoSaveColors =
-        preferences.getBool(_autoSaveKey) ?? false;
+    _autoSaveColors = preferences.getBool(_autoSaveKey) ?? false;
     _locale = _localeFromCode(
       preferences.getString(_localeKey),
     );
+    _paletteColorCount = preferences.getInt(_paletteColorCountKey) ?? 8;
+    _lastImagePath = preferences.getString(_lastImagePathKey);
+    _lastImageColor = preferences.getInt(_lastImageColorKey);
+    _lastMarkerX = preferences.getDouble(_lastMarkerXKey);
+    _lastMarkerY = preferences.getDouble(_lastMarkerYKey);
     _isLoaded = true;
 
     notifyListeners();
@@ -125,6 +143,58 @@ class SettingsService extends ChangeNotifier {
       _localeKey,
       locale.languageCode,
     );
+  }
+
+  Future<void> setPaletteColorCount(int count) async {
+    if (_paletteColorCount == count) {
+      return;
+    }
+
+    _paletteColorCount = count;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_paletteColorCountKey, count);
+  }
+
+  Future<void> setLastImagePath(String path) async {
+    _lastImagePath = path;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_lastImagePathKey, path);
+  }
+
+  Future<void> setLastImageColor(
+    int argb,
+    double normalizedX,
+    double normalizedY,
+  ) async {
+    _lastImageColor = argb;
+    _lastMarkerX = normalizedX;
+    _lastMarkerY = normalizedY;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_lastImageColorKey, argb);
+    await preferences.setDouble(_lastMarkerXKey, normalizedX);
+    await preferences.setDouble(_lastMarkerYKey, normalizedY);
+  }
+
+  Future<void> resetSettings() async {
+    _themeMode = ThemeMode.system;
+    _accentColor = MetroColors.defaultAccent;
+    _colorFormat = ColorFormat.hex;
+    _autoSaveColors = false;
+    _locale = defaultLocale;
+    _paletteColorCount = 8;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_themeModeKey);
+    await preferences.remove(_accentColorKey);
+    await preferences.remove(_colorFormatKey);
+    await preferences.remove(_autoSaveKey);
+    await preferences.remove(_localeKey);
+    await preferences.remove(_paletteColorCountKey);
   }
 
   static Locale _localeFromCode(String? code) {
