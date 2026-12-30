@@ -6,11 +6,11 @@ import '../theme/metro_theme.dart';
 
 /// The picked image, shown large enough to tap colors from.
 ///
-/// The stage is sized explicitly from the image's aspect ratio and the
-/// image is painted at exactly that size inside an [InteractiveViewer]
-/// (`constrained: false`, so the viewer wraps the stage instead of
-/// dictating its size). Taps convert through the image's render box,
-/// so picking stays correct at any zoom or pan.
+/// Zoom and pan are done with plain layout only: pinch scales a
+/// `Positioned` image inside a clipped viewport stack. There are no
+/// transform widgets, no containers and no InteractiveViewer around
+/// the image — those layers made the preview paint blank gray on
+/// Windows, while the bare explicit-size image paints correctly.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
@@ -38,21 +38,92 @@ class ImageViewer extends StatefulWidget {
 class _ImageViewerState extends State<ImageViewer> {
   Offset? _markerPosition;
 
+  bool _isMultiTouch = false;
+
+  double _scale = 1;
+  Offset _translation = Offset.zero;
+
+  double _startScale = 1;
+  Offset _startTranslation = Offset.zero;
+  Offset _startFocalPoint = Offset.zero;
+
+  @override
+  void didUpdateWidget(covariant ImageViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.imageState.path != widget.imageState.path) {
+      _scale = 1;
+      _translation = Offset.zero;
+      _markerPosition = null;
+      _isMultiTouch = false;
+    }
+  }
+
   void _handleTap(TapUpDetails details) {
-    final renderBox =
-        widget.imageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox == null || !renderBox.hasSize) {
+    if (_isMultiTouch) {
       return;
     }
 
-    // Through the viewer's zoom/pan transform into image coordinates.
-    final local = renderBox.globalToLocal(details.globalPosition);
+    // Detector coordinates are viewport coordinates; subtracting the
+    // pan offset lands in the scaled image's coordinate space, which
+    // is what the caller's render-box mapping expects.
+    final local = details.localPosition - _translation;
 
     setState(() {
       _markerPosition = local;
     });
 
     widget.onTap(local);
+  }
+
+  void _handleScaleStart(ScaleStartDetails details) {
+    _startScale = _scale;
+    _startTranslation = _translation;
+    _startFocalPoint = details.localFocalPoint;
+    _isMultiTouch = details.pointerCount > 1;
+
+    if (_isMultiTouch) {
+      setState(() {
+        _markerPosition = null;
+      });
+    }
+  }
+
+  void _handleScaleUpdate(
+    ScaleUpdateDetails details,
+    double viewportWidth,
+    double viewportHeight,
+    double baseWidth,
+    double baseHeight,
+  ) {
+    if (details.pointerCount > 1) {
+      _isMultiTouch = true;
+      _markerPosition = null;
+    }
+
+    final newScale = (_startScale * details.scale).clamp(0.8, 5.0);
+    final ratio = newScale / _startScale;
+    var newTranslation =
+        details.localFocalPoint - (_startFocalPoint - _startTranslation) * ratio;
+
+    // The pivot for zoom is the stage origin: keep the scaled image
+    // reachable inside the viewport with a 50px margin.
+    const margin = 50.0;
+    final scaledWidth = baseWidth * newScale;
+    final scaledHeight = baseHeight * newScale;
+    newTranslation = Offset(
+      newTranslation.dx.clamp(margin - scaledWidth, viewportWidth - margin),
+      newTranslation.dy.clamp(margin - scaledHeight, viewportHeight - margin),
+    );
+
+    setState(() {
+      _scale = newScale;
+      _translation = newTranslation;
+    });
+  }
+
+  void _handleScaleEnd(ScaleEndDetails details) {
+    _isMultiTouch = false;
   }
 
   Widget _buildImageError(BuildContext context, Object error) {
@@ -73,6 +144,35 @@ class _ImageViewerState extends State<ImageViewer> {
     );
   }
 
+  Widget _buildMarker(double scale) {
+    final markerSize = 34 * scale;
+    final half = markerSize / 2;
+
+    return Positioned(
+      left: _markerPosition!.dx - half,
+      top: _markerPosition!.dy - half,
+      child: IgnorePointer(
+        child: Container(
+          width: markerSize,
+          height: markerSize,
+          padding: EdgeInsets.all(3 * scale),
+          color: Colors.black,
+          child: Container(
+            width: 28 * scale,
+            height: 28 * scale,
+            padding: EdgeInsets.all(2 * scale),
+            color: Colors.white,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: widget.imageState.selectedColor,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -88,73 +188,61 @@ class _ImageViewerState extends State<ImageViewer> {
 
         final aspect =
             widget.imageState.image.width / widget.imageState.image.height;
-        var stageWidth = availableWidth;
-        var stageHeight = stageWidth / aspect;
-        if (stageHeight > maxStageHeight) {
-          stageHeight = maxStageHeight;
-          stageWidth = stageHeight * aspect;
+        var baseWidth = availableWidth;
+        var baseHeight = baseWidth / aspect;
+        if (baseHeight > maxStageHeight) {
+          baseHeight = maxStageHeight;
+          baseWidth = baseHeight * aspect;
         }
+
+        final scaledWidth = baseWidth * _scale;
+        final scaledHeight = baseHeight * _scale;
 
         return Column(
           children: [
             SizedBox(
-              width: stageWidth,
-              height: stageHeight,
-              child: Container(
-                color: const Color(0xFF000000),
-                clipBehavior: Clip.hardEdge,
-                child: InteractiveViewer(
-                  constrained: false,
-                  transformationController:
-                      widget.transformationController,
-                  minScale: 0.8,
-                  maxScale: 5.0,
-                  panEnabled: true,
-                  scaleEnabled: true,
-                  boundaryMargin: const EdgeInsets.all(50),
+              width: baseWidth,
+              height: baseHeight,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: _handleTap,
+                onScaleStart: _handleScaleStart,
+                onScaleUpdate: (details) => _handleScaleUpdate(
+                  details,
+                  baseWidth,
+                  baseHeight,
+                  baseWidth,
+                  baseHeight,
+                ),
+                onScaleEnd: _handleScaleEnd,
+                child: Stack(
                   clipBehavior: Clip.hardEdge,
-                  child: GestureDetector(
-                    onTapUp: _handleTap,
-                    child: Stack(
-                      children: [
-                        Image.memory(
-                          key: widget.imageKey,
-                          widget.imageState.previewBytes,
-                          width: stageWidth,
-                          height: stageHeight,
-                          fit: BoxFit.fill,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _buildImageError(context, error),
-                        ),
-                        if (_markerPosition != null &&
-                            widget.imageState.selectedColor != null)
-                          Positioned(
-                            left: _markerPosition!.dx - 17,
-                            top: _markerPosition!.dy - 17,
-                            child: IgnorePointer(
-                              child: Container(
-                                width: 34,
-                                height: 34,
-                                padding: const EdgeInsets.all(3),
-                                color: Colors.black,
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  padding: const EdgeInsets.all(2),
-                                  color: Colors.white,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: widget
-                                          .imageState.selectedColor,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                  children: [
+                    Positioned(
+                      left: _translation.dx,
+                      top: _translation.dy,
+                      child: SizedBox(
+                        width: scaledWidth,
+                        height: scaledHeight,
+                        child: Stack(
+                          children: [
+                            Image.memory(
+                              key: widget.imageKey,
+                              widget.imageState.previewBytes,
+                              width: scaledWidth,
+                              height: scaledHeight,
+                              fit: BoxFit.fill,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildImageError(context, error),
                             ),
-                          ),
-                      ],
+                            if (_markerPosition != null &&
+                                widget.imageState.selectedColor != null)
+                              _buildMarker(_scale),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
