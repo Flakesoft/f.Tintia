@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:pasteboard/pasteboard.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
@@ -40,6 +41,10 @@ class _SelectImageIntent extends Intent {
 
 class _UndoPickIntent extends Intent {
   const _UndoPickIntent();
+}
+
+class _PasteImageIntent extends Intent {
+  const _PasteImageIntent();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -95,19 +100,40 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final processedImage = await ImageProcessingService.processImage(path);
 
-    if (processedImage == null) {
-      if (!mounted) {
-        return;
-      }
+    _applyProcessedImage(processedImage, path);
+  }
 
-      setState(() {
-        isLoading = false;
-      });
-
+  Future<void> _pasteImage() async {
+    Uint8List? bytes;
+    try {
+      bytes = await Pasteboard.image;
+    } catch (_) {
       return;
     }
 
+    if (bytes == null || bytes.isEmpty || !mounted) {
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    final processedImage =
+        await ImageProcessingService.processImageBytes(bytes);
+
+    _applyProcessedImage(processedImage, 'clipboard');
+  }
+
+  void _applyProcessedImage(ProcessedImage? processedImage, String path) {
     if (!mounted) {
+      return;
+    }
+
+    if (processedImage == null) {
+      setState(() {
+        isLoading = false;
+      });
       return;
     }
 
@@ -128,7 +154,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _pickHistory.clear();
     });
 
-    unawaited(SettingsService.instance.setLastImagePath(path));
+    if (path != 'clipboard') {
+      unawaited(SettingsService.instance.setLastImagePath(path));
+    }
 
     unawaited(_extractPalette(newImageState));
   }
@@ -401,6 +429,8 @@ class _HomeScreenState extends State<HomeScreen> {
               _SelectImageIntent(),
           SingleActivator(LogicalKeyboardKey.keyZ, control: true):
               _UndoPickIntent(),
+          SingleActivator(LogicalKeyboardKey.keyV, control: true):
+              _PasteImageIntent(),
         },
         child: Actions(
           actions: {
@@ -413,6 +443,12 @@ class _HomeScreenState extends State<HomeScreen> {
             _UndoPickIntent: CallbackAction<_UndoPickIntent>(
               onInvoke: (_) {
                 _undoPick();
+                return null;
+              },
+            ),
+            _PasteImageIntent: CallbackAction<_PasteImageIntent>(
+              onInvoke: (_) {
+                unawaited(_pasteImage());
                 return null;
               },
             ),

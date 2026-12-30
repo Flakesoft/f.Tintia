@@ -18,36 +18,31 @@ class ImageProcessingService {
   static Future<ProcessedImage?> processImage(
     String path,
   ) async {
+    final bytes = await File(path).readAsBytes();
+    return processImageBytes(bytes);
+  }
+
+  static Future<ProcessedImage?> processImageBytes(
+    Uint8List bytes,
+  ) async {
     return Isolate.run(() {
-
-      final bytes =
-          File(path).readAsBytesSync();
-
-      final decoded =
-          img.decodeImage(bytes);
+      final decoded = img.decodeImage(bytes);
 
       if (decoded == null) {
         return null;
       }
 
-
       // Limit image size for fast color picking
-      final processed =
-          img.copyResize(
-            decoded,
-            width: decoded.width > 1200
-                ? 1200
-                : decoded.width,
-          );
+      final processed = img.copyResize(
+        decoded,
+        width: decoded.width > 1200 ? 1200 : decoded.width,
+      );
 
-
-      final previewBytes =
-          Uint8List.fromList(
-            img.encodePng(
-              processed,
-            ),
-          );
-
+      final previewBytes = Uint8List.fromList(
+        img.encodePng(
+          processed,
+        ),
+      );
 
       return ProcessedImage(
         image: processed,

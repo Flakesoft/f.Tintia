@@ -29,6 +29,8 @@ dependencies:
 
   shared_preferences: ^2.5.3
   desktop_drop: ^0.8.4
+  file_selector: ^1.1.0
+  pasteboard: ^0.6.2
 
 dev_dependencies:
   flutter_test:

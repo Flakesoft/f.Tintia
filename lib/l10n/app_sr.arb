@@ -346,6 +346,22 @@
     "@settingsResetMessage": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nConfirmation message before resetting all settings."
     },
+    "pickerHue": "нијанса",
+    "@pickerHue": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the hue slider in the color picker."
+    },
+    "pickerSaturation": "засићеност",
+    "@pickerSaturation": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the saturation slider in the color picker."
+    },
+    "pickerValue": "вредност",
+    "@pickerValue": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the value (brightness) slider in the color picker."
+    },
+    "paletteExportGpl": "извези палету (.gpl)",
+    "@paletteExportGpl": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton exporting the palette as a GIMP palette (.gpl) file."
+    },
     "settingsDynamicColorTitle": "динамичне боје",
     "@settingsDynamicColorTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

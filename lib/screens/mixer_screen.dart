@@ -6,14 +6,17 @@ import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import '../widgets/metro_app_bar.dart';
+import '../widgets/metro_color_picker.dart';
 import '../widgets/metro_page_scaffold.dart';
+import '../widgets/metro_slider.dart';
 import '../widgets/metro_tile.dart';
 
 /// Color mixer: blend any two source colors with a slider.
 ///
-/// The two wells cycle through the available source colors (picked
-/// color, palette, accent, black, white). The result can be copied in
-/// the chosen format or saved like any other color.
+/// Tapping a well opens a color picker (HSV sliders plus quick
+/// swatches from the picked color, palette, accent, black and white).
+/// The result can be copied in the chosen format or saved like any
+/// other color.
 class MixerScreen extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onNavigate;
@@ -35,8 +38,8 @@ class MixerScreen extends StatefulWidget {
 }
 
 class _MixerScreenState extends State<MixerScreen> {
-  int _indexA = 0;
-  int _indexB = 1;
+  Color? _colorA;
+  Color? _colorB;
   double _amount = 0.5;
 
   List<Color> _sourceColors(BuildContext context) {
@@ -60,10 +63,24 @@ class _MixerScreenState extends State<MixerScreen> {
     return result;
   }
 
-  Color _blended(List<Color> sources) {
-    final a = sources[_indexA % sources.length];
-    final b = sources[_indexB % sources.length];
-    return Color.lerp(a, b, _amount) ?? a;
+  Color _blended(Color a, Color b) => Color.lerp(a, b, _amount) ?? a;
+
+  Future<void> _pickColor({
+    required String title,
+    required Color current,
+    required List<Color> sources,
+    required ValueChanged<Color> onChosen,
+  }) async {
+    final picked = await MetroColorPickerDialog.show(
+      context,
+      title: title,
+      initialColor: current,
+      quickColors: sources,
+    );
+
+    if (picked != null && mounted) {
+      onChosen(picked);
+    }
   }
 
   Future<void> _copyColor(Color color) async {
@@ -154,71 +171,17 @@ class _MixerScreenState extends State<MixerScreen> {
     );
   }
 
-  Widget _buildSlider(BuildContext context) {
-    final metro = MetroColors.of(context);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-
-        void update(Offset local) {
-          setState(() {
-            _amount = (local.dx / width).clamp(0.0, 1.0);
-          });
-        }
-
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (details) => update(details.localPosition),
-          onHorizontalDragUpdate: (details) => update(details.localPosition),
-          child: SizedBox(
-            height: 44,
-            child: Stack(
-              children: [
-                Align(
-                  alignment: Alignment.center,
-                  child: Container(
-                    height: 4,
-                    color: metro.divider,
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: _amount,
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      height: 4,
-                      color: metro.accent,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: (_amount * width - 10).clamp(0.0, width - 20),
-                  top: 12,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    color: metro.accent,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
     final sources = _sourceColors(context);
-    final colorA = sources[_indexA % sources.length];
-    final colorB = sources[_indexB % sources.length];
-    final blended = _blended(sources);
+    _colorA ??= sources.first;
+    _colorB ??= sources.length > 1 ? sources[1] : sources.first;
+    final colorA = _colorA!;
+    final colorB = _colorB!;
+    final blended = _blended(colorA, colorB);
     final blendedValue = SettingsService.instance.formatColor(blended);
     final blendedInk = MetroColors.inkOn(blended);
 
@@ -268,27 +231,44 @@ class _MixerScreenState extends State<MixerScreen> {
                           context,
                           label: l10n.mixerColorA.toUpperCase(),
                           color: colorA,
-                          onTap: () {
-                            setState(() {
-                              _indexA = (_indexA + 1) % sources.length;
-                            });
-                          },
+                          onTap: () => _pickColor(
+                            title: l10n.mixerColorA,
+                            current: colorA,
+                            sources: sources,
+                            onChosen: (picked) {
+                              setState(() {
+                                _colorA = picked;
+                              });
+                            },
+                          ),
                         ),
                         const SizedBox(width: MetroLayout.tileGap),
                         _buildWell(
                           context,
                           label: l10n.mixerColorB.toUpperCase(),
                           color: colorB,
-                          onTap: () {
-                            setState(() {
-                              _indexB = (_indexB + 1) % sources.length;
-                            });
-                          },
+                          onTap: () => _pickColor(
+                            title: l10n.mixerColorB,
+                            current: colorB,
+                            sources: sources,
+                            onChosen: (picked) {
+                              setState(() {
+                                _colorB = picked;
+                              });
+                            },
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 24),
-                    _buildSlider(context),
+                    MetroSlider(
+                      value: _amount,
+                      onChanged: (value) {
+                        setState(() {
+                          _amount = value;
+                        });
+                      },
+                    ),
                     const SizedBox(height: 24),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,

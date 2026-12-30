@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:file_selector/file_selector.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/color_format.dart';
@@ -175,6 +178,52 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
     _copyPaletteText(':root {\n${lines.join('\n')}\n}', 'CSS');
   }
 
+  Future<void> _exportPaletteAsGpl() async {
+    final l10n = AppLocalizations.of(context);
+
+    try {
+      final rows = widget.palette.map((color) {
+        final red = (color.r * 255).round();
+        final green = (color.g * 255).round();
+        final blue = (color.b * 255).round();
+        return '$red $green $blue ${ColorFormat.hex.format(color)}';
+      }).join('\n');
+      final content = 'GIMP Palette\nName: f.Tintia\nColumns: 8\n#\n$rows\n';
+
+      final location = await getSaveLocation(
+        acceptedTypeGroups: [
+          const XTypeGroup(label: 'GIMP palette', extensions: ['gpl']),
+        ],
+        suggestedName: 'f-tintia-palette.gpl',
+      );
+
+      if (location == null || !mounted) {
+        return;
+      }
+
+      await File(location.path).writeAsString(content);
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.commonFormatCopied('GPL')),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$error')),
+      );
+    }
+  }
+
   void _copyPaletteAsJson() {
     final items = widget.palette.map((color) {
       final hex = ColorFormat.hex.format(color);
@@ -337,6 +386,11 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
           icon: Icons.data_object,
           label: l10n.paletteCopyJson,
           onPressed: widget.palette.isEmpty ? null : _copyPaletteAsJson,
+        ),
+        MetroCommand(
+          icon: Icons.save_outlined,
+          label: l10n.paletteExportGpl,
+          onPressed: widget.palette.isEmpty ? null : _exportPaletteAsGpl,
         ),
         MetroCommand(
           icon: Icons.refresh,
