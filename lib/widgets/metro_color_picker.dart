@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/color_format.dart';
 import '../theme/metro_theme.dart';
+import 'metro_dialog.dart';
 import 'metro_slider.dart';
 
 /// A Windows Phone style color picker dialog: big preview swatch,
@@ -26,7 +27,7 @@ class MetroColorPickerDialog extends StatefulWidget {
     required Color initialColor,
     List<Color> quickColors = const [],
   }) {
-    return showDialog<Color>(
+    return showMetroDialog<Color>(
       context: context,
       builder: (context) => MetroColorPickerDialog(
         title: title,

@@ -118,11 +118,28 @@ class _MixerScreenState extends State<MixerScreen> {
     );
   }
 
+  void _cycleWell(bool isA, List<Color> sources) {
+    final current = isA ? _colorA! : _colorB!;
+    final index = sources.indexWhere(
+      (color) => color.toARGB32() == current.toARGB32(),
+    );
+    final next = sources[(index + 1) % sources.length];
+
+    setState(() {
+      if (isA) {
+        _colorA = next;
+      } else {
+        _colorB = next;
+      }
+    });
+  }
+
   Widget _buildWell(
     BuildContext context, {
     required String label,
     required Color color,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
   }) {
     final theme = Theme.of(context);
     final inkOnColor = MetroColors.inkOn(color);
@@ -135,6 +152,7 @@ class _MixerScreenState extends State<MixerScreen> {
           color: color,
           hoverBorderColor: inkOnColor,
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -190,6 +208,17 @@ class _MixerScreenState extends State<MixerScreen> {
       onNavigate: widget.onNavigate,
       commands: [
         MetroCommand(
+          icon: Icons.swap_horiz,
+          label: l10n.mixerSwap,
+          onPressed: () {
+            setState(() {
+              final previous = _colorA;
+              _colorA = _colorB;
+              _colorB = previous;
+            });
+          },
+        ),
+        MetroCommand(
           icon: Icons.bookmark_add_outlined,
           label: l10n.commonSaveColor,
           onPressed: () => _saveColor(blended),
@@ -241,6 +270,7 @@ class _MixerScreenState extends State<MixerScreen> {
                               });
                             },
                           ),
+                          onLongPress: () => _cycleWell(true, sources),
                         ),
                         const SizedBox(width: MetroLayout.tileGap),
                         _buildWell(
@@ -257,6 +287,7 @@ class _MixerScreenState extends State<MixerScreen> {
                               });
                             },
                           ),
+                          onLongPress: () => _cycleWell(false, sources),
                         ),
                       ],
                     ),

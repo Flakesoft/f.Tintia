@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/color_format.dart';
 import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import '../widgets/metro_app_bar.dart';
+import '../widgets/metro_dialog.dart';
 import '../widgets/metro_color_tile.dart';
 import '../widgets/metro_empty_state.dart';
 import '../widgets/metro_page_scaffold.dart';
@@ -87,7 +89,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
 
     final l10n = AppLocalizations.of(context);
 
-    final shouldClear = await showDialog<bool>(
+    final shouldClear = await showMetroDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -136,6 +138,24 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
             await _loadColors();
           },
         ),
+      ),
+    );
+  }
+
+  Future<void> _copyHex(Color color) async {
+    final l10n = AppLocalizations.of(context);
+    final value = ColorFormat.hex.format(color);
+
+    await Clipboard.setData(ClipboardData(text: value));
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.commonValueCopied(value)),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -261,6 +281,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                             color: color,
                             label: SettingsService.instance.formatColor(color),
                             onTap: () => _copyColor(color),
+                            onLongPress: () => _copyHex(color),
                             actionIcon: Icons.close,
                             actionTooltip: l10n.commonRemoveColor,
                             onAction: () => _removeColor(color),

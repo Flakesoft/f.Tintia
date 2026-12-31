@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -224,6 +225,68 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
     }
   }
 
+  Future<void> _exportPaletteAsImage() async {
+    final l10n = AppLocalizations.of(context);
+
+    try {
+      const swatch = 80.0;
+      const height = 80;
+      final width = widget.palette.length * swatch.toInt();
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      for (var i = 0; i < widget.palette.length; i++) {
+        canvas.drawRect(
+          Rect.fromLTWH(i * swatch, 0, swatch, height.toDouble()),
+          Paint()..color = widget.palette[i],
+        );
+      }
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(width, height);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      picture.dispose();
+      image.dispose();
+
+      if (byteData == null || !mounted) {
+        return;
+      }
+
+      final location = await getSaveLocation(
+        acceptedTypeGroups: [
+          const XTypeGroup(label: 'PNG image', extensions: ['png']),
+        ],
+        suggestedName: 'f-tintia-palette.png',
+      );
+
+      if (location == null || !mounted) {
+        return;
+      }
+
+      await File(location.path).writeAsBytes(
+        byteData.buffer.asUint8List(),
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.commonFormatCopied('PNG')),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$error')),
+      );
+    }
+  }
+
   void _copyPaletteAsJson() {
     final items = widget.palette.map((color) {
       final hex = ColorFormat.hex.format(color);
@@ -233,6 +296,24 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
       return '{"hex":"$hex","rgb":[$red,$green,$blue]}';
     }).join(',');
     _copyPaletteText('[$items]', 'JSON');
+  }
+
+  Future<void> _copyHex(Color color) async {
+    final l10n = AppLocalizations.of(context);
+    final value = ColorFormat.hex.format(color);
+
+    await Clipboard.setData(ClipboardData(text: value));
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.commonValueCopied(value)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   Future<void> _copyColor(Color color) async {
@@ -301,6 +382,7 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
                         color: color,
                         label: SettingsService.instance.formatColor(color),
                         onTap: () => _copyColor(color),
+                        onLongPress: () => _copyHex(color),
                         actionIcon:
                             isSaved ? Icons.bookmark : Icons.bookmark_border,
                         actionTooltip: isSaved
@@ -391,6 +473,11 @@ class _ColorPaletteScreenState extends State<ColorPaletteScreen> {
           icon: Icons.save_outlined,
           label: l10n.paletteExportGpl,
           onPressed: widget.palette.isEmpty ? null : _exportPaletteAsGpl,
+        ),
+        MetroCommand(
+          icon: Icons.image_outlined,
+          label: l10n.paletteExportImage,
+          onPressed: widget.palette.isEmpty ? null : _exportPaletteAsImage,
         ),
         MetroCommand(
           icon: Icons.refresh,

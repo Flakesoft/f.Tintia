@@ -7,6 +7,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:pasteboard/pasteboard.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/color_format.dart';
 import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/image_picker_service.dart';
@@ -20,6 +21,7 @@ import '../widgets/metro_app_bar.dart';
 import '../widgets/metro_color_tile.dart';
 import '../widgets/metro_page_scaffold.dart';
 import '../widgets/metro_progress.dart';
+import '../widgets/metro_tile.dart';
 import '../widgets/metro_turnstile.dart';
 import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
@@ -58,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
   final List<(Color, Offset?)> _pickHistory = [];
+  List<(Color, Offset?)> _recentPicks = [];
   Offset? _selectedMarkerNorm;
 
   final GlobalKey _imageKey = GlobalKey();
@@ -68,7 +71,85 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _loadRecentPicks();
     unawaited(_restoreLastImage());
+  }
+
+  void _loadRecentPicks() {
+    final parsed = <(Color, Offset?)>[];
+
+    for (final entry in SettingsService.instance.recentPickEntries) {
+      final parts = entry.split(':');
+      if (parts.length != 3) {
+        continue;
+      }
+      final argb = int.tryParse(parts[0]);
+      final normX = double.tryParse(parts[1]);
+      final normY = double.tryParse(parts[2]);
+      if (argb == null || normX == null || normY == null) {
+        continue;
+      }
+      parsed.add((
+        Color(argb),
+        normX < 0 ? null : Offset(normX, normY),
+      ));
+    }
+
+    _recentPicks = parsed;
+  }
+
+  /// Applies a picked color: updates the selection, marker, pick
+  /// history, recent-picks strip and persisted restore state.
+  void _applyPick(Color color, Offset? norm, {bool record = true}) {
+    if (imageState == null) {
+      return;
+    }
+
+    final updatedRecent = <(Color, Offset?)>[
+      (color, norm),
+      ..._recentPicks.where(
+        (entry) => entry.$1.toARGB32() != color.toARGB32(),
+      ),
+    ].take(12).toList();
+
+    setState(() {
+      imageState = imageState!.copyWith(selectedColor: color);
+      _selectedMarkerNorm = norm;
+      _recentPicks = updatedRecent;
+      if (record) {
+        _pickHistory.add((color, norm));
+      }
+    });
+
+    unawaited(
+      SettingsService.instance.setLastImageColor(
+        color.toARGB32(),
+        norm?.dx ?? 0,
+        norm?.dy ?? 0,
+      ),
+    );
+
+    unawaited(
+      SettingsService.instance.setRecentPickEntries(
+        updatedRecent
+            .map(
+              (entry) =>
+                  '${entry.$1.toARGB32()}:${entry.$2?.dx ?? -1}:${entry.$2?.dy ?? -1}',
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  void _selectRecentColor(Color color) {
+    Offset? norm;
+    for (final entry in _recentPicks) {
+      if (entry.$1.toARGB32() == color.toARGB32()) {
+        norm = entry.$2;
+        break;
+      }
+    }
+    _applyPick(color, norm);
   }
 
   @override
@@ -192,13 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final normY = settings.lastMarkerY;
     final norm = (normX != null && normY != null) ? Offset(normX, normY) : null;
 
-    setState(() {
-      imageState = imageState!.copyWith(selectedColor: color);
-      _selectedMarkerNorm = norm;
-      _pickHistory
-        ..clear()
-        ..add((color, norm));
-    });
+    _applyPick(color, norm);
   }
 
   void _undoPick() {
@@ -209,18 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _pickHistory.removeLast();
     final previous = _pickHistory.last;
 
-    setState(() {
-      imageState = imageState!.copyWith(selectedColor: previous.$1);
-      _selectedMarkerNorm = previous.$2;
-    });
-
-    unawaited(
-      SettingsService.instance.setLastImageColor(
-        previous.$1.toARGB32(),
-        previous.$2?.dx ?? 0,
-        previous.$2?.dy ?? 0,
-      ),
-    );
+    _applyPick(previous.$1, previous.$2, record: false);
   }
 
   Future<void> _extractPalette(ImageState source) async {
@@ -333,19 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
       localPosition.dy / displayedSize.height,
     );
 
-    setState(() {
-      imageState = imageState!.copyWith(selectedColor: color);
-      _selectedMarkerNorm = normalized;
-      _pickHistory.add((color, normalized));
-    });
-
-    unawaited(
-      SettingsService.instance.setLastImageColor(
-        color.toARGB32(),
-        normalized.dx,
-        normalized.dy,
-      ),
-    );
+    _applyPick(color, normalized);
 
     if (SettingsService.instance.autoSaveColors) {
       unawaited(ColorHistoryService.saveColor(color));
@@ -408,6 +460,8 @@ class _HomeScreenState extends State<HomeScreen> {
           canUndo: _pickHistory.length > 1,
           externalMarkerNormalized: _selectedMarkerNorm,
           onOpenFilePath: (path) => unawaited(_openImageFile(path)),
+          recentColors: _recentPicks.map((entry) => entry.$1).toList(),
+          onSelectRecentColor: _selectRecentColor,
         );
     }
   }
@@ -487,6 +541,8 @@ class _HomePage extends StatelessWidget {
   final bool canUndo;
   final Offset? externalMarkerNormalized;
   final ValueChanged<String> onOpenFilePath;
+  final List<Color> recentColors;
+  final ValueChanged<Color> onSelectRecentColor;
 
   const _HomePage({
     required this.imageState,
@@ -505,6 +561,8 @@ class _HomePage extends StatelessWidget {
     required this.canUndo,
     required this.externalMarkerNormalized,
     required this.onOpenFilePath,
+    required this.recentColors,
+    required this.onSelectRecentColor,
   });
 
   @override
@@ -564,6 +622,8 @@ class _HomePage extends StatelessWidget {
           isPaletteLoading: isPaletteLoading,
           onOpenPalette: onOpenPalette,
           externalMarkerNormalized: externalMarkerNormalized,
+          recentColors: recentColors,
+          onSelectRecentColor: onSelectRecentColor,
         ),
       ),
     );
@@ -581,6 +641,8 @@ class _HomeBody extends StatelessWidget {
   final bool isPaletteLoading;
   final VoidCallback onOpenPalette;
   final Offset? externalMarkerNormalized;
+  final List<Color> recentColors;
+  final ValueChanged<Color> onSelectRecentColor;
 
   const _HomeBody({
     required this.imageState,
@@ -593,6 +655,8 @@ class _HomeBody extends StatelessWidget {
     required this.isPaletteLoading,
     required this.onOpenPalette,
     required this.externalMarkerNormalized,
+    required this.recentColors,
+    required this.onSelectRecentColor,
   });
 
   @override
@@ -640,6 +704,35 @@ class _HomeBody extends StatelessWidget {
                     imageColumn,
                     const SizedBox(height: 32),
                     detailsColumn,
+                  ],
+                  if (imageState != null && recentColors.isNotEmpty) ...[
+                    const SizedBox(height: 28),
+                    Text(
+                      AppLocalizations.of(context).homeRecentTitle,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: MetroLayout.tileGap,
+                      runSpacing: MetroLayout.tileGap,
+                      children: [
+                        for (final recent in recentColors)
+                          Tooltip(
+                            message:
+                                SettingsService.instance.formatColor(recent),
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: MetroTile(
+                                color: recent,
+                                hoverBorderColor: MetroColors.inkOn(recent),
+                                onTap: () => onSelectRecentColor(recent),
+                                child: const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                   if (imageState != null) ...[
                     const SizedBox(height: 40),
@@ -746,6 +839,17 @@ class _HomeBody extends StatelessWidget {
               ),
           ],
         ),
+        if (palette.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            palette.length == 1
+                ? l10n.paletteSummaryOne
+                : l10n.paletteSummaryMany(palette.length),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: metro.inkSecondary,
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         if (isPaletteLoading)
           Container(
@@ -783,11 +887,30 @@ class _HomeBody extends StatelessWidget {
                     color: color,
                     label: SettingsService.instance.formatColor(color),
                     onTap: () => _copyColor(context, color),
+                    onLongPress: () => _copyHex(context, color),
                   ),
                 )
                 .toList(),
           ),
       ],
+    );
+  }
+
+  Future<void> _copyHex(BuildContext context, Color color) async {
+    final value = ColorFormat.hex.format(color);
+    final l10n = AppLocalizations.of(context);
+
+    await Clipboard.setData(ClipboardData(text: value));
+
+    if (!context.mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.commonValueCopied(value)),
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 

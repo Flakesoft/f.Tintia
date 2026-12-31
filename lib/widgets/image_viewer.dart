@@ -207,22 +207,9 @@ class _ImageViewerState extends State<ImageViewer> {
       left: position.dx - half,
       top: position.dy - half,
       child: IgnorePointer(
-        child: Container(
-          width: markerSize,
-          height: markerSize,
-          padding: EdgeInsets.all(3 * scale),
-          color: Colors.black,
-          child: Container(
-            width: 28 * scale,
-            height: 28 * scale,
-            padding: EdgeInsets.all(2 * scale),
-            color: Colors.white,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: widget.imageState.selectedColor,
-              ),
-            ),
-          ),
+        child: _PulsingMarker(
+          color: widget.imageState.selectedColor!,
+          scale: scale,
         ),
       ),
     );
@@ -341,6 +328,71 @@ class _ImageViewerState extends State<ImageViewer> {
           ],
         );
       },
+    );
+  }
+}
+
+/// The square picker marker, gently pulsing so the picked point stays
+/// visible while zoomed in.
+class _PulsingMarker extends StatefulWidget {
+  final Color color;
+  final double scale;
+
+  const _PulsingMarker({required this.color, required this.scale});
+
+  @override
+  State<_PulsingMarker> createState() => _PulsingMarkerState();
+}
+
+class _PulsingMarkerState extends State<_PulsingMarker>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = widget.scale;
+    final markerSize = 34 * scale;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final factor = 0.94 + 0.12 * _controller.value;
+        return Transform.scale(
+          scale: factor,
+          alignment: Alignment.center,
+          child: child,
+        );
+      },
+      child: Container(
+        width: markerSize,
+        height: markerSize,
+        padding: EdgeInsets.all(3 * scale),
+        color: Colors.black,
+        child: Container(
+          width: 28 * scale,
+          height: 28 * scale,
+          padding: EdgeInsets.all(2 * scale),
+          color: Colors.white,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: widget.color),
+          ),
+        ),
+      ),
     );
   }
 }

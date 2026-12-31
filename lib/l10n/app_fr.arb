@@ -362,6 +362,50 @@
     "@paletteExportGpl": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton exporting the palette as a GIMP palette (.gpl) file."
     },
+    "contrastOnWhite": "sur blanc",
+    "@contrastOnWhite": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the contrast ratio of the selected color on a white background."
+    },
+    "contrastOnBlack": "sur noir",
+    "@contrastOnBlack": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the contrast ratio of the selected color on a black background."
+    },
+    "harmoniesTitle": "harmonies",
+    "@harmoniesTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSection title for color harmonies derived from the selected color."
+    },
+    "harmonyComplementary": "complémentaire",
+    "@harmonyComplementary": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the complementary color harmony (two opposite colors)."
+    },
+    "harmonyAnalogous": "analogue",
+    "@harmonyAnalogous": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the analogous color harmony (neighboring hues)."
+    },
+    "harmonyTriadic": "triadique",
+    "@harmonyTriadic": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the triadic color harmony (three hues 120 degrees apart)."
+    },
+    "harmonySplitComplementary": "complémentaire divisé",
+    "@harmonySplitComplementary": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the split-complementary color harmony."
+    },
+    "harmonyTetradic": "tétradique",
+    "@harmonyTetradic": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel for the tetradic color harmony (four hues 90 degrees apart)."
+    },
+    "homeRecentTitle": "couleurs récentes",
+    "@homeRecentTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSection title for recently picked colors on the home screen."
+    },
+    "paletteExportImage": "exporter la palette en image",
+    "@paletteExportImage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton exporting the palette as a PNG strip image file."
+    },
+    "mixerSwap": "échanger les couleurs",
+    "@mixerSwap": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton swapping the two mixer colors."
+    },
     "settingsDynamicColorTitle": "couleur dynamique",
     "@settingsDynamicColorTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

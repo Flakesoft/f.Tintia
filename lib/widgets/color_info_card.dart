@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../services/color_history_service.dart';
 import '../services/color_picker_service.dart';
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import 'metro_feather.dart';
 
@@ -212,9 +213,111 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     );
   }
 
+  Widget _buildContrastLine(String label, Color background) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+    final ratio = ColorPickerService.contrastRatio(widget.color, background);
+    final grade = ColorPickerService.contrastGrade(ratio);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 84,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: metro.inkSecondary,
+              ),
+            ),
+          ),
+          Container(
+            width: 14,
+            height: 14,
+            color: background,
+            child: Container(
+              margin: const EdgeInsets.all(1),
+              color: widget.color,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${ratio.toStringAsFixed(1)}:1 · $grade',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: metro.inkSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHarmonyRow(String label, List<double> hueOffsets) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+    final base = HSVColor.fromColor(widget.color);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: metro.inkSecondary,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: MetroLayout.tileGap,
+            runSpacing: MetroLayout.tileGap,
+            children: [
+              for (final offset in hueOffsets)
+                GestureDetector(
+                  onTap: () {
+                    final harmonyColor =
+                        base.withHue((base.hue + offset) % 360).toColor();
+                    _copyValue(
+                      SettingsService.instance.formatColor(harmonyColor),
+                    );
+                  },
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    color: base.withHue((base.hue + offset) % 360).toColor(),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _copyValue(String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context).commonValueCopied(value),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
     final formats = [
@@ -231,6 +334,16 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           l10n.paletteSelectedColorTitle,
           style: theme.textTheme.headlineSmall,
         ),
+        const SizedBox(height: 2),
+        Text(
+          ColorPickerService.colorName(widget.color),
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: metro.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildContrastLine(l10n.contrastOnWhite, Colors.white),
+        _buildContrastLine(l10n.contrastOnBlack, Colors.black),
         const SizedBox(height: 8),
         for (var i = 0; i < formats.length; i++)
           MetroFeather(
@@ -258,6 +371,17 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           icon: const Icon(Icons.copy_all_outlined, size: 18),
           label: Text(l10n.commonCopyAllFormats),
         ),
+        const SizedBox(height: 28),
+        Text(
+          l10n.harmoniesTitle,
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 12),
+        _buildHarmonyRow(l10n.harmonyComplementary, [0, 180]),
+        _buildHarmonyRow(l10n.harmonyAnalogous, [0, 30, 330]),
+        _buildHarmonyRow(l10n.harmonyTriadic, [0, 120, 240]),
+        _buildHarmonyRow(l10n.harmonySplitComplementary, [0, 150, 210]),
+        _buildHarmonyRow(l10n.harmonyTetradic, [0, 90, 180, 270]),
       ],
     );
 

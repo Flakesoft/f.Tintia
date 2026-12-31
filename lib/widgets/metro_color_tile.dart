@@ -11,6 +11,7 @@ class MetroColorTile extends StatelessWidget {
   final Color color;
   final String label;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final IconData? actionIcon;
   final String? actionTooltip;
   final VoidCallback? onAction;
@@ -20,6 +21,7 @@ class MetroColorTile extends StatelessWidget {
     required this.color,
     required this.label,
     this.onTap,
+    this.onLongPress,
     this.actionIcon,
     this.actionTooltip,
     this.onAction,
@@ -36,6 +38,7 @@ class MetroColorTile extends StatelessWidget {
         color: color,
         hoverBorderColor: inkOnColor,
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Stack(
           fit: StackFit.expand,
           children: [

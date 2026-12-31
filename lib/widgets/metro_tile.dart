@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/metro_theme.dart';
 
@@ -11,6 +12,7 @@ import '../theme/metro_theme.dart';
 class MetroTile extends StatefulWidget {
   final Color color;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final Widget child;
   final Color? hoverBorderColor;
 
@@ -19,6 +21,7 @@ class MetroTile extends StatefulWidget {
     required this.color,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.hoverBorderColor,
   });
 
@@ -51,9 +54,11 @@ class _MetroTileState extends State<MetroTile>
   }
 
   void _onPointerDown(PointerDownEvent event) {
-    if (widget.onTap == null) {
+    if (widget.onTap == null && widget.onLongPress == null) {
       return;
     }
+
+    HapticFeedback.selectionClick();
 
     final box = context.findRenderObject() as RenderBox?;
     setState(() {
@@ -69,7 +74,7 @@ class _MetroTileState extends State<MetroTile>
   }
 
   void _onPointerReleased() {
-    if (widget.onTap == null) {
+    if (widget.onTap == null && widget.onLongPress == null) {
       return;
     }
 
@@ -87,7 +92,8 @@ class _MetroTileState extends State<MetroTile>
   Widget build(BuildContext context) {
     final borderColor =
         widget.hoverBorderColor ?? MetroColors.inkOn(widget.color);
-    final showBorder = (_hovered || _pressed) && widget.onTap != null;
+    final showBorder = (_hovered || _pressed) &&
+        (widget.onTap != null || widget.onLongPress != null);
 
     return Listener(
       onPointerDown: _onPointerDown,
@@ -127,6 +133,7 @@ class _MetroTileState extends State<MetroTile>
           color: widget.color,
           child: InkWell(
             onTap: widget.onTap,
+            onLongPress: widget.onLongPress,
             onHover: (hovering) {
               if (_hovered != hovering) {
                 setState(() {

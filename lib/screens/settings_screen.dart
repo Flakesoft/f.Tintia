@@ -6,6 +6,7 @@ import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import '../widgets/metro_app_bar.dart';
+import '../widgets/metro_dialog.dart';
 import '../widgets/metro_page_scaffold.dart';
 import '../widgets/metro_toggle.dart';
 
@@ -54,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final l10n = AppLocalizations.of(context);
 
-    final shouldClear = await showDialog<bool>(
+    final shouldClear = await showMetroDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -130,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required List<_ChoiceOption<T>> options,
     required T selected,
   }) {
-    return showDialog<T>(
+    return showMetroDialog<T>(
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
@@ -285,7 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _resetSettings() async {
     final l10n = AppLocalizations.of(context);
 
-    final shouldReset = await showDialog<bool>(
+    final shouldReset = await showMetroDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -317,7 +318,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
 
-    showDialog<void>(
+    showMetroDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -338,6 +339,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text(
                 l10n.settingsTagline,
                 style: theme.textTheme.bodyMedium?.copyWith(
+                  color: metro.inkSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '1.2.0',
+                style: theme.textTheme.bodySmall?.copyWith(
                   color: metro.inkSecondary,
                 ),
                 textAlign: TextAlign.center,
