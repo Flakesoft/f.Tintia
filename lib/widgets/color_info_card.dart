@@ -14,9 +14,14 @@ import 'metro_feather.dart';
 class ColorInfoCard extends StatefulWidget {
   final Color color;
 
+  /// Pixel coordinates (x, y as doubles) of the pick inside its image,
+  /// shown in the expanded details.
+  final Offset? pixelPosition;
+
   const ColorInfoCard({
     super.key,
     required this.color,
+    this.pixelPosition,
   });
 
   @override
@@ -320,6 +325,7 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
     final theme = Theme.of(context);
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
+    final simpleMode = SettingsService.instance.simpleMode;
 
     final formats = [
       ('HEX', ColorPickerService.getHex(widget.color)),
@@ -369,20 +375,32 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           icon: const Icon(Icons.copy_all_outlined, size: 18),
           label: Text(l10n.commonCopyAllFormats),
         ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () {
-            setState(() {
-              _showMore = !_showMore;
-            });
-          },
-          icon: Icon(
-            _showMore ? Icons.expand_less : Icons.expand_more,
-            size: 18,
+        if (!simpleMode) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _showMore = !_showMore;
+              });
+            },
+            icon: Icon(
+              _showMore ? Icons.expand_less : Icons.expand_more,
+              size: 18,
+            ),
+            label: Text(l10n.commonMore),
           ),
-          label: Text(l10n.commonMore),
-        ),
-        if (_showMore) ...[
+        ],
+        if (_showMore && !simpleMode) ...[
+          if (widget.pixelPosition != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'X ${widget.pixelPosition!.dx.toInt()} · Y ${widget.pixelPosition!.dy.toInt()}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: metro.inkSecondary,
+                ),
+              ),
+            ),
           _buildContrastLine(l10n.contrastOnWhite, Colors.white),
           _buildContrastLine(l10n.contrastOnBlack, Colors.black),
           const SizedBox(height: 20),

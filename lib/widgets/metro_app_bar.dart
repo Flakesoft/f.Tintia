@@ -82,10 +82,11 @@ class MetroTopAppBar extends StatelessWidget {
 
     final labels = [
       l10n.navHome,
-      l10n.navSavedColors,
       l10n.navColorPalette,
-      l10n.navSettings,
       l10n.navMixer,
+      l10n.navGradientLab,
+      l10n.navSavedColors,
+      l10n.navSettings,
     ];
 
     final foreground = metro.onAppBar;

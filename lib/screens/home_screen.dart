@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:pasteboard/pasteboard.dart';
+import 'package:screen_capturer/screen_capturer.dart';
+import 'package:image/image.dart' as img;
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
@@ -17,11 +20,13 @@ import '../theme/metro_theme.dart';
 import '../widgets/color_info_card.dart';
 import '../widgets/image_section.dart';
 import '../widgets/metro_app_bar.dart';
+import '../widgets/metro_dialog.dart';
 import '../widgets/metro_page_scaffold.dart';
 import '../widgets/metro_tile.dart';
 import '../widgets/metro_turnstile.dart';
 import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
+import 'gradient_lab_screen.dart';
 import 'mixer_screen.dart';
 import 'settings_screen.dart';
 
@@ -46,6 +51,10 @@ class _PasteImageIntent extends Intent {
   const _PasteImageIntent();
 }
 
+class _RedoPickIntent extends Intent {
+  const _RedoPickIntent();
+}
+
 class _HomeScreenState extends State<HomeScreen> {
   ImageState? imageState;
   bool isLoading = false;
@@ -57,11 +66,17 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
   final List<(Color, Offset?)> _pickHistory = [];
+  final List<(Color, Offset?)> _redoStack = [];
   List<(Color, Offset?)> _recentPicks = [];
+  ImageState? _compareState;
+  bool _cropMode = false;
+  bool _showAdjustments = false;
+  bool _showCoach = !SettingsService.instance.coachSeen;
   List<String> _recentImagePaths = [];
   Offset? _selectedMarkerNorm;
 
   final GlobalKey _imageKey = GlobalKey();
+  final GlobalKey _compareImageKey = GlobalKey();
 
   final TransformationController _transformationController =
       TransformationController();
@@ -108,9 +123,17 @@ class _HomeScreenState extends State<HomeScreen> {
     await _openImageFile(imageFile.path);
   }
 
+  bool _isFilePath(String path) =>
+      path != 'clipboard' && path != 'screen' && path != 'link';
+
   /// Applies a picked color: updates the selection, marker, pick
   /// history, recent-picks strip and persisted restore state.
-  void _applyPick(Color color, Offset? norm, {bool record = true}) {
+  void _applyPick(
+    Color color,
+    Offset? norm, {
+    bool record = true,
+    bool clearRedo = true,
+  }) {
     if (imageState == null) {
       return;
     }
@@ -128,6 +151,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _recentPicks = updatedRecent;
       if (record) {
         _pickHistory.add((color, norm));
+        if (clearRedo) {
+          _redoStack.clear();
+        }
       }
     });
 
@@ -236,7 +262,8 @@ class _HomeScreenState extends State<HomeScreen> {
       previewBytes: processedImage.previewBytes,
     );
 
-    final updatedRecentImages = path == 'clipboard'
+    final isFilePath = _isFilePath(path);
+    final updatedRecentImages = !isFilePath
         ? _recentImagePaths
         : <String>[
             path,
@@ -253,12 +280,23 @@ class _HomeScreenState extends State<HomeScreen> {
       _recentImagePaths = updatedRecentImages;
     });
 
-    if (path != 'clipboard') {
+    if (isFilePath) {
       unawaited(SettingsService.instance.setLastImagePath(path));
       unawaited(
         SettingsService.instance.setRecentImagePaths(updatedRecentImages),
       );
     }
+
+    // Start with the center color already picked, so the details card
+    // is useful immediately (and first-time users see it work).
+    _applyPick(
+      _sampleAverage(
+        newImageState.image,
+        newImageState.image.width ~/ 2,
+        newImageState.image.height ~/ 2,
+      ),
+      const Offset(0.5, 0.5),
+    );
 
     unawaited(_extractPalette(newImageState));
   }
@@ -302,10 +340,50 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    _pickHistory.removeLast();
+    final undone = _pickHistory.removeLast();
+    _redoStack.add(undone);
     final previous = _pickHistory.last;
 
     _applyPick(previous.$1, previous.$2, record: false);
+  }
+
+  void _redoPick() {
+    if (_redoStack.isEmpty || imageState == null) {
+      return;
+    }
+
+    final entry = _redoStack.removeLast();
+    _applyPick(entry.$1, entry.$2, clearRedo: false);
+  }
+
+  /// Average color of a 9x9 area around an image pixel.
+  Color _sampleAverage(img.Image source, int centerX, int centerY) {
+    var redSum = 0;
+    var greenSum = 0;
+    var blueSum = 0;
+    var alphaSum = 0;
+    var sampleCount = 0;
+
+    const radius = 4;
+    for (var dy = -radius; dy <= radius; dy++) {
+      for (var dx = -radius; dx <= radius; dx++) {
+        final sampleX = (centerX + dx).clamp(0, source.width - 1);
+        final sampleY = (centerY + dy).clamp(0, source.height - 1);
+        final pixel = source.getPixel(sampleX, sampleY);
+        redSum += pixel.r.toInt();
+        greenSum += pixel.g.toInt();
+        blueSum += pixel.b.toInt();
+        alphaSum += pixel.a.toInt();
+        sampleCount++;
+      }
+    }
+
+    return Color.fromARGB(
+      alphaSum ~/ sampleCount,
+      redSum ~/ sampleCount,
+      greenSum ~/ sampleCount,
+      blueSum ~/ sampleCount,
+    );
   }
 
   Future<void> _extractPalette(ImageState source) async {
@@ -357,13 +435,14 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_extractPalette(currentImage));
   }
 
-  void _onImageTap(Offset localPosition) {
-    if (imageState == null) {
+  void _handleImageTap(Offset localPosition, {required bool fromCompare}) {
+    final sourceState = fromCompare ? _compareState : imageState;
+    if (sourceState == null) {
       return;
     }
 
-    final renderBox =
-        _imageKey.currentContext?.findRenderObject() as RenderBox?;
+    final key = fromCompare ? _compareImageKey : _imageKey;
+    final renderBox = key.currentContext?.findRenderObject() as RenderBox?;
 
     if (renderBox == null) {
       return;
@@ -374,55 +453,339 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final x = (localPosition.dx * imageState!.image.width / displayedSize.width)
-        .clamp(0, imageState!.image.width - 1)
+    final x = (localPosition.dx * sourceState.image.width / displayedSize.width)
+        .clamp(0, sourceState.image.width - 1)
         .round();
 
     final y =
-        (localPosition.dy * imageState!.image.height / displayedSize.height)
-            .clamp(0, imageState!.image.height - 1)
+        (localPosition.dy * sourceState.image.height / displayedSize.height)
+            .clamp(0, sourceState.image.height - 1)
             .round();
 
     // Average a small area around the tap instead of a single noisy
     // pixel (JPEG artifacts make one-pixel picks unreliable).
-    final source = imageState!.image;
-    var redSum = 0;
-    var greenSum = 0;
-    var blueSum = 0;
-    var alphaSum = 0;
-    var sampleCount = 0;
+    final color = _sampleAverage(sourceState.image, x, y);
 
-    const radius = 4;
-    for (var dy = -radius; dy <= radius; dy++) {
-      for (var dx = -radius; dx <= radius; dx++) {
-        final sampleX = (x + dx).clamp(0, source.width - 1);
-        final sampleY = (y + dy).clamp(0, source.height - 1);
-        final pixel = source.getPixel(sampleX, sampleY);
-        redSum += pixel.r.toInt();
-        greenSum += pixel.g.toInt();
-        blueSum += pixel.b.toInt();
-        alphaSum += pixel.a.toInt();
-        sampleCount++;
-      }
-    }
-
-    final color = Color.fromARGB(
-      alphaSum ~/ sampleCount,
-      redSum ~/ sampleCount,
-      greenSum ~/ sampleCount,
-      blueSum ~/ sampleCount,
-    );
-
-    final normalized = Offset(
-      localPosition.dx / displayedSize.width,
-      localPosition.dy / displayedSize.height,
-    );
+    final normalized = fromCompare
+        ? null
+        : Offset(
+            localPosition.dx / displayedSize.width,
+            localPosition.dy / displayedSize.height,
+          );
 
     _applyPick(color, normalized);
 
     if (SettingsService.instance.autoSaveColors) {
       unawaited(ColorHistoryService.saveColor(color));
     }
+  }
+
+  void _replaceImage(img.Image transformed) {
+    final current = imageState;
+    if (current == null) {
+      return;
+    }
+
+    final bytes = Uint8List.fromList(img.encodePng(transformed));
+    _applyProcessedImage(
+      ProcessedImage(image: transformed, previewBytes: bytes),
+      current.path,
+    );
+  }
+
+  void _rotateImage() {
+    final current = imageState;
+    if (current == null) {
+      return;
+    }
+    _replaceImage(img.copyRotate(current.image, angle: 90));
+  }
+
+  void _flipImage() {
+    final current = imageState;
+    if (current == null) {
+      return;
+    }
+    _replaceImage(
+      img.flip(current.image, direction: img.FlipDirection.horizontal),
+    );
+  }
+
+  void _toggleCrop() {
+    if (imageState == null) {
+      return;
+    }
+    setState(() {
+      _cropMode = !_cropMode;
+      if (_cropMode) {
+        _showAdjustments = false;
+      }
+    });
+  }
+
+  void _toggleAdjustments() {
+    if (imageState == null) {
+      return;
+    }
+    setState(() {
+      _showAdjustments = !_showAdjustments;
+      if (_showAdjustments) {
+        _cropMode = false;
+      }
+    });
+  }
+
+  void _applyCrop(Rect norm) {
+    final current = imageState;
+    if (current == null) {
+      return;
+    }
+
+    setState(() {
+      _cropMode = false;
+    });
+
+    final source = current.image;
+    final x = (norm.left * source.width).round().clamp(0, source.width - 1);
+    final y = (norm.top * source.height).round().clamp(0, source.height - 1);
+    final width =
+        (norm.width * source.width).round().clamp(1, source.width - x);
+    final height =
+        (norm.height * source.height).round().clamp(1, source.height - y);
+
+    _replaceImage(
+      img.copyCrop(source, x: x, y: y, width: width, height: height),
+    );
+  }
+
+  Future<void> _applyAdjustments((double, double, double) values) async {
+    final current = imageState;
+    if (current == null) {
+      return;
+    }
+
+    setState(() {
+      _showAdjustments = false;
+      isLoading = true;
+    });
+
+    try {
+      final processed = await ImageProcessingService.adjustImageBytes(
+        current.previewBytes,
+        values.$1,
+        values.$2,
+        values.$3,
+      );
+      _applyProcessedImage(processed, current.path);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _toggleCompare() async {
+    if (_compareState != null) {
+      setState(() {
+        _compareState = null;
+      });
+      return;
+    }
+
+    final imageFile = await ImagePickerService.pickImage();
+    if (imageFile == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    final processed = await ImageProcessingService.processImage(imageFile.path);
+
+    if (!mounted) {
+      return;
+    }
+
+    if (processed == null) {
+      setState(() {
+        isLoading = false;
+      });
+      return;
+    }
+
+    final updatedRecentImages = <String>[
+      imageFile.path,
+      ..._recentImagePaths.where((entry) => entry != imageFile.path),
+    ].take(8).toList();
+
+    setState(() {
+      _compareState = ImageState(
+        path: imageFile.path,
+        image: processed.image,
+        previewBytes: processed.previewBytes,
+      );
+      _recentImagePaths = updatedRecentImages;
+      isLoading = false;
+    });
+
+    unawaited(
+      SettingsService.instance.setRecentImagePaths(updatedRecentImages),
+    );
+  }
+
+  Future<void> _openMultipleImages() async {
+    final files = await ImagePickerService.pickMultipleImages();
+    if (files.isEmpty || !mounted) {
+      return;
+    }
+
+    final paths = files.map((file) => file.path).toList();
+    final updatedRecentImages = <String>[
+      ...paths.reversed,
+      ..._recentImagePaths.where((entry) => !paths.contains(entry)),
+    ].take(8).toList();
+
+    setState(() {
+      _recentImagePaths = updatedRecentImages;
+    });
+    unawaited(
+      SettingsService.instance.setRecentImagePaths(updatedRecentImages),
+    );
+
+    await _openImageFile(paths.first);
+  }
+
+  Future<void> _openFromLink() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+
+    final url = await showMetroDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(l10n.commonOpenLink),
+          content: SizedBox(
+            width: 340,
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'https://'),
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(controller.text.trim()),
+              child: Text(l10n.commonOpenLink),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+
+    if (url == null || url.isEmpty || !mounted) {
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final client = HttpClient();
+      final request = await client.getUrl(Uri.parse(url));
+      final response =
+          await request.close().timeout(const Duration(seconds: 20));
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in response) {
+        builder.add(chunk);
+      }
+      client.close(force: true);
+
+      final processed =
+          await ImageProcessingService.processImageBytes(builder.takeBytes());
+      _applyProcessedImage(processed, 'link');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        isLoading = false;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _captureScreen() async {
+    try {
+      final directory = await Directory.systemTemp.createTemp('ftintia');
+      final imagePath = '${directory.path}/capture.png';
+      final captured = await ScreenCapturer.instance.capture(
+        mode: CaptureMode.region,
+        imagePath: imagePath,
+        copyToClipboard: false,
+        silent: false,
+      );
+      final bytes = captured?.imageBytes;
+      if (bytes == null || bytes.isEmpty || !mounted) {
+        return;
+      }
+
+      setState(() {
+        isLoading = true;
+      });
+
+      final processed = await ImageProcessingService.processImageBytes(bytes);
+      _applyProcessedImage(processed, 'screen');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _showInFolder() async {
+    final path = imageState?.path;
+    if (path == null || !_isFilePath(path)) {
+      return;
+    }
+
+    try {
+      if (Platform.isWindows) {
+        await Process.run('explorer', ['/select,', path]);
+      } else if (Platform.isMacOS) {
+        await Process.run('open', ['-R', path]);
+      } else if (Platform.isLinux) {
+        await Process.run('xdg-open', [File(path).parent.path]);
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  void _dismissCoach() {
+    setState(() {
+      _showCoach = false;
+    });
+    unawaited(SettingsService.instance.setCoachSeen());
   }
 
   void _selectPage(int index) {
@@ -438,13 +801,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildPage(int index) {
     switch (index) {
       case 1:
-        return ColorHistoryScreen(
-          selectedIndex: 1,
-          onNavigate: _selectPage,
-        );
-      case 2:
         return ColorPaletteScreen(
-          selectedIndex: 2,
+          selectedIndex: 1,
           onNavigate: _selectPage,
           imageState: imageState,
           palette: palette,
@@ -453,30 +811,44 @@ class _HomeScreenState extends State<HomeScreen> {
           onSelectImage: _selectImage,
           onRefreshPalette: _refreshPalette,
         );
-      case 3:
-        return SettingsScreen(onNavigate: _selectPage);
-      case 4:
+      case 2:
         return MixerScreen(
-          selectedIndex: 4,
+          selectedIndex: 2,
           onNavigate: _selectPage,
           palette: palette,
           pickedColor: imageState?.selectedColor,
           onSelectImage: _selectImage,
         );
+      case 3:
+        return GradientLabScreen(
+          selectedIndex: 3,
+          onNavigate: _selectPage,
+          pickedColor: imageState?.selectedColor,
+          palette: palette,
+          onSelectImage: _selectImage,
+        );
+      case 4:
+        return ColorHistoryScreen(
+          selectedIndex: 4,
+          onNavigate: _selectPage,
+        );
+      case 5:
+        return SettingsScreen(onNavigate: _selectPage);
       default:
         return _HomePage(
           imageState: imageState,
           isLoading: isLoading,
           imageKey: _imageKey,
           transformationController: _transformationController,
-          onImageTap: _onImageTap,
+          onImageTap: (local) => _handleImageTap(local, fromCompare: false),
+          onTapCompare: (local) => _handleImageTap(local, fromCompare: true),
           onSelectImage: _selectImage,
           onRefreshPalette: _refreshPalette,
           isPaletteLoading: isPaletteLoading,
           recentImagePaths: _recentImagePaths,
           onTakePhoto: _takePhoto,
-          onOpenPalette: () => _selectPage(2),
-          onOpenSavedColors: () => _selectPage(1),
+          onOpenPalette: () => _selectPage(1),
+          onOpenSavedColors: () => _selectPage(4),
           onNavigate: _selectPage,
           onUndoPick: _undoPick,
           canUndo: _pickHistory.length > 1,
@@ -484,6 +856,34 @@ class _HomeScreenState extends State<HomeScreen> {
           onOpenFilePath: (path) => unawaited(_openImageFile(path)),
           recentColors: _recentPicks.map((entry) => entry.$1).toList(),
           onSelectRecentColor: _selectRecentColor,
+          onToggleCrop: _toggleCrop,
+          onRotateImage: _rotateImage,
+          onFlipImage: _flipImage,
+          onToggleAdjustments: _toggleAdjustments,
+          onToggleCompare: () => unawaited(_toggleCompare()),
+          compareOn: _compareState != null,
+          onRedoPick: _redoPick,
+          canRedo: _redoStack.isNotEmpty,
+          onCaptureScreen: () => unawaited(_captureScreen()),
+          onShowInFolder: () => unawaited(_showInFolder()),
+          showInFolder: imageState != null && _isFilePath(imageState!.path),
+          showCoach: _showCoach,
+          onDismissCoach: _dismissCoach,
+          onSelectMultipleImages: () => unawaited(_openMultipleImages()),
+          onOpenLink: () => unawaited(_openFromLink()),
+          cropMode: _cropMode,
+          onCropApplied: _applyCrop,
+          onCropCancelled: () => setState(() => _cropMode = false),
+          showAdjustments: _showAdjustments,
+          onApplyAdjustments: (values) => unawaited(_applyAdjustments(values)),
+          comparePreviewBytes: _compareState?.previewBytes,
+          compareImageKey: _compareImageKey,
+          compareImageSize: _compareState == null
+              ? null
+              : Size(
+                  _compareState!.image.width.toDouble(),
+                  _compareState!.image.height.toDouble(),
+                ),
         );
     }
   }
@@ -507,6 +907,13 @@ class _HomeScreenState extends State<HomeScreen> {
               _UndoPickIntent(),
           SingleActivator(LogicalKeyboardKey.keyV, control: true):
               _PasteImageIntent(),
+          SingleActivator(
+            LogicalKeyboardKey.keyZ,
+            control: true,
+            shift: true,
+          ): _RedoPickIntent(),
+          SingleActivator(LogicalKeyboardKey.keyY, control: true):
+              _RedoPickIntent(),
         },
         child: Actions(
           actions: {
@@ -525,6 +932,12 @@ class _HomeScreenState extends State<HomeScreen> {
             _PasteImageIntent: CallbackAction<_PasteImageIntent>(
               onInvoke: (_) {
                 unawaited(_pasteImage());
+                return null;
+              },
+            ),
+            _RedoPickIntent: CallbackAction<_RedoPickIntent>(
+              onInvoke: (_) {
+                _redoPick();
                 return null;
               },
             ),
@@ -566,6 +979,30 @@ class _HomePage extends StatelessWidget {
   final ValueChanged<String> onOpenFilePath;
   final List<Color> recentColors;
   final ValueChanged<Color> onSelectRecentColor;
+  final ValueChanged<Offset>? onTapCompare;
+  final VoidCallback onToggleCrop;
+  final VoidCallback onRotateImage;
+  final VoidCallback onFlipImage;
+  final VoidCallback onToggleAdjustments;
+  final VoidCallback onToggleCompare;
+  final bool compareOn;
+  final VoidCallback onRedoPick;
+  final bool canRedo;
+  final VoidCallback onCaptureScreen;
+  final VoidCallback onShowInFolder;
+  final bool showInFolder;
+  final bool showCoach;
+  final VoidCallback onDismissCoach;
+  final VoidCallback onSelectMultipleImages;
+  final VoidCallback onOpenLink;
+  final bool cropMode;
+  final ValueChanged<Rect> onCropApplied;
+  final VoidCallback onCropCancelled;
+  final bool showAdjustments;
+  final ValueChanged<(double, double, double)> onApplyAdjustments;
+  final Uint8List? comparePreviewBytes;
+  final GlobalKey compareImageKey;
+  final Size? compareImageSize;
 
   const _HomePage({
     required this.imageState,
@@ -587,11 +1024,38 @@ class _HomePage extends StatelessWidget {
     required this.onOpenFilePath,
     required this.recentColors,
     required this.onSelectRecentColor,
+    this.onTapCompare,
+    required this.onToggleCrop,
+    required this.onRotateImage,
+    required this.onFlipImage,
+    required this.onToggleAdjustments,
+    required this.onToggleCompare,
+    required this.compareOn,
+    required this.onRedoPick,
+    required this.canRedo,
+    required this.onCaptureScreen,
+    required this.onShowInFolder,
+    required this.showInFolder,
+    required this.showCoach,
+    required this.onDismissCoach,
+    required this.onSelectMultipleImages,
+    required this.onOpenLink,
+    required this.cropMode,
+    required this.onCropApplied,
+    required this.onCropCancelled,
+    required this.showAdjustments,
+    required this.onApplyAdjustments,
+    required this.comparePreviewBytes,
+    required this.compareImageKey,
+    required this.compareImageSize,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final simpleMode = SettingsService.instance.simpleMode;
+    final isDesktop =
+        Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
     return MetroPageScaffold(
       selectedIndex: 0,
@@ -611,11 +1075,52 @@ class _HomePage extends StatelessWidget {
             onPressed: isLoading ? null : onTakePhoto,
           ),
         MetroCommand(
-          icon: Icons.refresh,
-          label: l10n.commonRebuildPalette,
-          onPressed:
-              imageState == null || isPaletteLoading ? null : onRefreshPalette,
+          icon: Icons.crop,
+          label: l10n.pickerCrop,
+          onPressed: imageState == null || isLoading ? null : onToggleCrop,
         ),
+        MetroCommand(
+          icon: Icons.rotate_right,
+          label: l10n.pickerRotate,
+          onPressed: imageState == null ? null : onRotateImage,
+        ),
+        MetroCommand(
+          icon: Icons.flip_outlined,
+          label: l10n.pickerFlip,
+          onPressed: imageState == null ? null : onFlipImage,
+        ),
+        if (!simpleMode)
+          MetroCommand(
+            icon: Icons.tune,
+            label: l10n.settingsAppearanceSection,
+            onPressed: imageState == null ? null : onToggleAdjustments,
+          ),
+        if (!simpleMode)
+          MetroCommand(
+            icon: Icons.compare_arrows,
+            label: l10n.pickerCompare,
+            onPressed: imageState == null || isLoading ? null : onToggleCompare,
+          ),
+        if (!simpleMode && isDesktop)
+          MetroCommand(
+            icon: Icons.screenshot_outlined,
+            label: l10n.commonCaptureScreen,
+            onPressed: isLoading ? null : onCaptureScreen,
+          ),
+        if (!simpleMode && isDesktop && showInFolder)
+          MetroCommand(
+            icon: Icons.folder_open_outlined,
+            label: l10n.commonShowInFolder,
+            onPressed: onShowInFolder,
+          ),
+        if (!simpleMode)
+          MetroCommand(
+            icon: Icons.refresh,
+            label: l10n.commonRebuildPalette,
+            onPressed: imageState == null || isPaletteLoading
+                ? null
+                : onRefreshPalette,
+          ),
         MetroCommand(
           icon: Icons.palette_outlined,
           label: l10n.navColorPalette,
@@ -626,11 +1131,18 @@ class _HomePage extends StatelessWidget {
           label: l10n.navSavedColors,
           onPressed: onOpenSavedColors,
         ),
-        MetroCommand(
-          icon: Icons.undo,
-          label: l10n.commonUndo,
-          onPressed: canUndo ? onUndoPick : null,
-        ),
+        if (!simpleMode)
+          MetroCommand(
+            icon: Icons.undo,
+            label: l10n.commonUndo,
+            onPressed: canUndo ? onUndoPick : null,
+          ),
+        if (!simpleMode)
+          MetroCommand(
+            icon: Icons.redo,
+            label: l10n.commonRedo,
+            onPressed: canRedo ? onRedoPick : null,
+          ),
       ],
       child: DropTarget(
         onDragDone: (details) {
@@ -653,6 +1165,20 @@ class _HomePage extends StatelessWidget {
           onSelectRecentColor: onSelectRecentColor,
           recentImagePaths: recentImagePaths,
           onOpenFilePath: onOpenFilePath,
+          onTapCompare: onTapCompare,
+          cropMode: cropMode,
+          onCropApplied: onCropApplied,
+          onCropCancelled: onCropCancelled,
+          showAdjustments: showAdjustments,
+          onApplyAdjustments: onApplyAdjustments,
+          comparePreviewBytes: comparePreviewBytes,
+          compareImageKey: compareImageKey,
+          compareImageSize: compareImageSize,
+          dragPickMode: SettingsService.instance.dragPickMode,
+          showCoach: showCoach,
+          onDismissCoach: onDismissCoach,
+          onSelectMultipleImages: onSelectMultipleImages,
+          onOpenLink: onOpenLink,
         ),
       ),
     );
@@ -671,6 +1197,20 @@ class _HomeBody extends StatelessWidget {
   final ValueChanged<Color> onSelectRecentColor;
   final List<String> recentImagePaths;
   final ValueChanged<String> onOpenFilePath;
+  final ValueChanged<Offset>? onTapCompare;
+  final bool cropMode;
+  final ValueChanged<Rect> onCropApplied;
+  final VoidCallback onCropCancelled;
+  final bool showAdjustments;
+  final ValueChanged<(double, double, double)> onApplyAdjustments;
+  final Uint8List? comparePreviewBytes;
+  final GlobalKey compareImageKey;
+  final Size? compareImageSize;
+  final bool dragPickMode;
+  final bool showCoach;
+  final VoidCallback onDismissCoach;
+  final VoidCallback onSelectMultipleImages;
+  final VoidCallback onOpenLink;
 
   const _HomeBody({
     required this.imageState,
@@ -684,6 +1224,20 @@ class _HomeBody extends StatelessWidget {
     required this.onSelectRecentColor,
     required this.recentImagePaths,
     required this.onOpenFilePath,
+    required this.onTapCompare,
+    required this.cropMode,
+    required this.onCropApplied,
+    required this.onCropCancelled,
+    required this.showAdjustments,
+    required this.onApplyAdjustments,
+    required this.comparePreviewBytes,
+    required this.compareImageKey,
+    required this.compareImageSize,
+    required this.dragPickMode,
+    required this.showCoach,
+    required this.onDismissCoach,
+    required this.onSelectMultipleImages,
+    required this.onOpenLink,
   });
 
   @override
@@ -692,6 +1246,7 @@ class _HomeBody extends StatelessWidget {
       builder: (context, constraints) {
         final margin = MetroLayout.pageMargin(constraints.maxWidth);
         final wide = constraints.maxWidth >= 900;
+        final simpleMode = SettingsService.instance.simpleMode;
         // On phones the stage height follows the screen height instead
         // of a fixed box, so portrait photos get a usable preview.
         final narrowHeight =
@@ -706,6 +1261,16 @@ class _HomeBody extends StatelessWidget {
           onSelectImage: onSelectImage,
           maxHeight: wide ? 440 : narrowHeight,
           externalMarkerNormalized: externalMarkerNormalized,
+          cropMode: cropMode,
+          onCropApplied: onCropApplied,
+          onCropCancelled: onCropCancelled,
+          showAdjustments: showAdjustments,
+          onApplyAdjustments: onApplyAdjustments,
+          comparePreviewBytes: comparePreviewBytes,
+          compareImageKey: compareImageKey,
+          compareImageSize: compareImageSize,
+          onTapCompare: onTapCompare,
+          dragPickMode: dragPickMode,
         );
 
         final detailsColumn = _buildDetails(context);
@@ -718,6 +1283,40 @@ class _HomeBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (showCoach) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: MetroColors.of(context).subtle,
+                        border: Border.all(
+                          color: MetroColors.of(context).divider,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.lightbulb_outline,
+                            color: MetroColors.of(context).inkSecondary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context).pickerCoachHint,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: onDismissCoach,
+                            child: Text(
+                              AppLocalizations.of(context).commonGotIt,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   if (wide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -732,7 +1331,9 @@ class _HomeBody extends StatelessWidget {
                     const SizedBox(height: 32),
                     detailsColumn,
                   ],
-                  if (imageState != null && recentColors.isNotEmpty) ...[
+                  if (!simpleMode &&
+                      imageState != null &&
+                      recentColors.isNotEmpty) ...[
                     const SizedBox(height: 28),
                     Text(
                       AppLocalizations.of(context).homeRecentTitle,
@@ -761,7 +1362,7 @@ class _HomeBody extends StatelessWidget {
                       ],
                     ),
                   ],
-                  if (recentImagePaths.isNotEmpty) ...[
+                  if (!simpleMode && recentImagePaths.isNotEmpty) ...[
                     const SizedBox(height: 28),
                     Text(
                       AppLocalizations.of(context).imagesRecentTitle,
@@ -826,6 +1427,23 @@ class _HomeBody extends StatelessWidget {
             icon: const Icon(Icons.image_outlined, size: 18),
             label: Text(l10n.commonSelectImage),
           ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: isLoading ? null : onSelectMultipleImages,
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: Text(l10n.commonSelectMultiple),
+              ),
+              OutlinedButton.icon(
+                onPressed: isLoading ? null : onOpenLink,
+                icon: const Icon(Icons.link, size: 18),
+                label: Text(l10n.commonOpenLink),
+              ),
+            ],
+          ),
         ],
       );
     }
@@ -866,6 +1484,15 @@ class _HomeBody extends StatelessWidget {
       );
     }
 
-    return ColorInfoCard(color: imageState!.selectedColor!);
+    final norm = externalMarkerNormalized;
+    return ColorInfoCard(
+      color: imageState!.selectedColor!,
+      pixelPosition: norm == null
+          ? null
+          : Offset(
+              (norm.dx * (imageState!.image.width - 1)).roundToDouble(),
+              (norm.dy * (imageState!.image.height - 1)).roundToDouble(),
+            ),
+    );
   }
 }

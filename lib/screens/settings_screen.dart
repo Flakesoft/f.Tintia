@@ -618,7 +618,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : l10n.settingsSavedColorsCountMany(_savedColorCount);
 
         return MetroPageScaffold(
-          selectedIndex: 3,
+          selectedIndex: 5,
           onNavigate: widget.onNavigate ?? (_) {},
           commands: [
             MetroCommand(
@@ -626,7 +626,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: l10n.navSavedColors,
               onPressed: widget.onNavigate == null
                   ? null
-                  : () => widget.onNavigate!(1),
+                  : () => widget.onNavigate!(4),
             ),
             MetroCommand(
               icon: Icons.info_outline,
@@ -663,6 +663,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: _localeLabel(currentLocale),
                             onTap: () => _chooseLanguage(l10n),
                           ),
+                          _toggleRow(
+                            title: l10n.settingsSimpleMode,
+                            subtitle: l10n.settingsSimpleModeSubtitle,
+                            value: settings.simpleMode,
+                            onChanged: settings.setSimpleMode,
+                          ),
+                          _toggleRow(
+                            title: l10n.settingsDragPickTitle,
+                            subtitle: l10n.settingsDragPickSubtitle,
+                            value: settings.dragPickMode,
+                            onChanged: settings.setDragPickMode,
+                          ),
+                          _toggleRow(
+                            title: l10n.settingsSimpleMode,
+                            subtitle: l10n.settingsSimpleModeSubtitle,
+                            value: settings.simpleMode,
+                            onChanged: settings.setSimpleMode,
+                          ),
+                          _toggleRow(
+                            title: l10n.settingsDragPickTitle,
+                            subtitle: l10n.settingsDragPickSubtitle,
+                            value: settings.dragPickMode,
+                            onChanged: settings.setDragPickMode,
+                          ),
                         ]),
                         _buildSection(l10n.settingsColorsSection, [
                           _choiceRow(
@@ -690,7 +714,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             subtitle: savedCountLabel,
                             onTap: widget.onNavigate == null
                                 ? null
-                                : () => widget.onNavigate!(1),
+                                : () => widget.onNavigate!(4),
                           ),
                           _actionRow(
                             title: l10n.commonClear,

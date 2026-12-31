@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
@@ -19,6 +21,16 @@ class ImageSection extends StatelessWidget {
   final VoidCallback onSelectImage;
   final double? maxHeight;
   final Offset? externalMarkerNormalized;
+  final bool cropMode;
+  final ValueChanged<Rect>? onCropApplied;
+  final VoidCallback? onCropCancelled;
+  final bool showAdjustments;
+  final ValueChanged<(double, double, double)>? onApplyAdjustments;
+  final Uint8List? comparePreviewBytes;
+  final GlobalKey? compareImageKey;
+  final Size? compareImageSize;
+  final ValueChanged<Offset>? onTapCompare;
+  final bool dragPickMode;
 
   const ImageSection({
     super.key,
@@ -30,6 +42,16 @@ class ImageSection extends StatelessWidget {
     required this.onSelectImage,
     this.maxHeight,
     this.externalMarkerNormalized,
+    this.cropMode = false,
+    this.onCropApplied,
+    this.onCropCancelled,
+    this.showAdjustments = false,
+    this.onApplyAdjustments,
+    this.comparePreviewBytes,
+    this.compareImageKey,
+    this.compareImageSize,
+    this.onTapCompare,
+    this.dragPickMode = false,
   });
 
   @override
@@ -46,6 +68,16 @@ class ImageSection extends StatelessWidget {
         onTap: onImageTap,
         maxHeight: maxHeight,
         externalMarkerNormalized: externalMarkerNormalized,
+        cropMode: cropMode,
+        onCropApplied: onCropApplied,
+        onCropCancelled: onCropCancelled,
+        showAdjustments: showAdjustments,
+        onApplyAdjustments: onApplyAdjustments,
+        comparePreviewBytes: comparePreviewBytes,
+        compareImageKey: compareImageKey,
+        compareImageSize: compareImageSize,
+        onTapCompare: onTapCompare,
+        dragPickMode: dragPickMode,
       );
     }
 

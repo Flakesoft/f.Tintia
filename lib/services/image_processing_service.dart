@@ -15,6 +15,34 @@ class ProcessedImage {
 }
 
 class ImageProcessingService {
+  /// Applies brightness/contrast/saturation deltas (each -1..1) to the
+  /// given image bytes and re-encodes the result.
+  static Future<ProcessedImage> adjustImageBytes(
+    Uint8List bytes,
+    double brightness,
+    double contrast,
+    double saturation,
+  ) async {
+    return Isolate.run(() {
+      final decoded = img.decodeImage(bytes);
+
+      if (decoded == null) {
+        throw const FormatException('could not decode image bytes');
+      }
+
+      final adjusted = img.adjustColor(
+        decoded,
+        brightness: 1 + brightness,
+        contrast: 1 + contrast,
+        saturation: 1 + saturation,
+      );
+
+      final out = Uint8List.fromList(img.encodePng(adjusted));
+
+      return ProcessedImage(image: adjusted, previewBytes: out);
+    });
+  }
+
   static Future<ProcessedImage?> processImage(
     String path,
   ) async {

@@ -87,15 +87,15 @@
     "@commonSaveAllColors": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nButton label for saving every color in the palette to saved colors."
     },
-    "navHome": "почетна страница",
+    "navHome": "пипета",
     "@navHome": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label for the home screen."
     },
-    "navSavedColors": "сачуване боје",
+    "navSavedColors": "сачуване",
     "@navSavedColors": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label and page title for the saved colors screen."
     },
-    "navColorPalette": "палета боја",
+    "navColorPalette": "палета",
     "@navColorPalette": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and ICU syntax unchanged.\nNavigation label and page title for the color palette screen."
     },
@@ -417,6 +417,98 @@
     "imagesRecentTitle": "недавне слике",
     "@imagesRecentTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSection title for recently opened images on the picker screen."
+    },
+    "navGradientLab": "лаб градијената",
+    "@navGradientLab": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNavigation label and page title for the gradient lab screen."
+    },
+    "pickerSamplePhoto": "пробај пример слике",
+    "@pickerSamplePhoto": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton opening a built-in sample photo for trying color picking."
+    },
+    "settingsSimpleMode": "једноставан режим",
+    "@settingsSimpleMode": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle showing only essentials on the picker screen."
+    },
+    "settingsSimpleModeSubtitle": "бирач приказује само најважније",
+    "@settingsSimpleModeSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSubtitle explaining simple mode hides advanced picker sections."
+    },
+    "pickerCoachHint": "додирните било коју боју на фотографији. увећајте штипањем, котрљањем или дугмадима + и −. притисните и повуците за пипету.",
+    "@pickerCoachHint": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nFirst-run hint banner on the picker screen."
+    },
+    "commonGotIt": "разумем",
+    "@commonGotIt": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton dismissing the first-run hint banner."
+    },
+    "pickerCrop": "изрежи",
+    "@pickerCrop": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton toggling crop mode on the picker screen."
+    },
+    "pickerRotate": "ротирај",
+    "@pickerRotate": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton rotating the image by 90 degrees."
+    },
+    "pickerFlip": "окрени",
+    "@pickerFlip": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton flipping the image horizontally."
+    },
+    "pickerBrightness": "осветљеност",
+    "@pickerBrightness": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the brightness adjustment slider."
+    },
+    "pickerContrast": "контраст",
+    "@pickerContrast": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the contrast adjustment slider."
+    },
+    "pickerSaturation": "засићеност",
+    "@pickerSaturation": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nLabel of the saturation adjustment slider."
+    },
+    "pickerCompare": "упореди",
+    "@pickerCompare": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton toggling two-image compare mode."
+    },
+    "commonRedo": "понови",
+    "@commonRedo": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton reapplying the last undone pick."
+    },
+    "commonSelectMultiple": "изабери више",
+    "@commonSelectMultiple": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton opening several images at once into recent images."
+    },
+    "commonOpenLink": "отвори са везе",
+    "@commonOpenLink": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton opening an image from a pasted URL."
+    },
+    "commonShowInFolder": "прикажи у фасцикли",
+    "@commonShowInFolder": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton revealing the current image file in the system file manager."
+    },
+    "settingsDragPickTitle": "повуци за избор",
+    "@settingsDragPickTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle making one-finger drags pick colors immediately."
+    },
+    "settingsDragPickSubtitle": "повлачење по слици бира боје уместо померања",
+    "@settingsDragPickSubtitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSubtitle explaining the drag-to-pick toggle."
+    },
+    "gradientRandom": "насумични градијент",
+    "@gradientRandom": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton generating a random gradient in the gradient lab."
+    },
+    "gradientCopyCss": "копирај css градијент",
+    "@gradientCopyCss": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton copying the gradient as a CSS linear-gradient."
+    },
+    "commonApply": "примени",
+    "@commonApply": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton applying pending image adjustments."
+    },
+    "commonCaptureScreen": "сними екран",
+    "@commonCaptureScreen": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton capturing the screen as an image to pick colors from."
     },
     "settingsDynamicColorTitle": "динамичне боје",
     "@settingsDynamicColorTitle": {

@@ -21,6 +21,9 @@ class SettingsService extends ChangeNotifier {
   static const String _lastMarkerYKey = 'last_marker_y';
   static const String _recentPicksKey = 'recent_picks';
   static const String _recentImagesKey = 'recent_images';
+  static const String _simpleModeKey = 'settings_simple_mode';
+  static const String _dragPickModeKey = 'settings_drag_pick_mode';
+  static const String _coachSeenKey = 'coach_seen';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -37,6 +40,9 @@ class SettingsService extends ChangeNotifier {
   double? _lastMarkerY;
   List<String> _recentPickEntries = const [];
   List<String> _recentImagePaths = const [];
+  bool _simpleMode = true;
+  bool _dragPickMode = false;
+  bool _coachSeen = false;
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -51,6 +57,9 @@ class SettingsService extends ChangeNotifier {
   double? get lastMarkerY => _lastMarkerY;
   List<String> get recentPickEntries => _recentPickEntries;
   List<String> get recentImagePaths => _recentImagePaths;
+  bool get simpleMode => _simpleMode;
+  bool get dragPickMode => _dragPickMode;
+  bool get coachSeen => _coachSeen;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -79,6 +88,12 @@ class SettingsService extends ChangeNotifier {
     _lastMarkerY = preferences.getDouble(_lastMarkerYKey);
     _recentPickEntries = preferences.getStringList(_recentPicksKey) ?? const [];
     _recentImagePaths = preferences.getStringList(_recentImagesKey) ?? const [];
+    _simpleMode = preferences.getBool(_simpleModeKey) ?? true;
+    _dragPickMode = preferences.getBool(_dragPickModeKey) ?? false;
+    _coachSeen = preferences.getBool(_coachSeenKey) ?? false;
+    _simpleMode = preferences.getBool(_simpleModeKey) ?? true;
+    _dragPickMode = preferences.getBool(_dragPickModeKey) ?? false;
+    _coachSeen = preferences.getBool(_coachSeenKey) ?? false;
     _isLoaded = true;
 
     notifyListeners();
@@ -201,6 +216,41 @@ class SettingsService extends ChangeNotifier {
     await preferences.setStringList(_recentImagesKey, paths);
   }
 
+  Future<void> setSimpleMode(bool value) async {
+    if (_simpleMode == value) {
+      return;
+    }
+
+    _simpleMode = value;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_simpleModeKey, value);
+  }
+
+  Future<void> setDragPickMode(bool value) async {
+    if (_dragPickMode == value) {
+      return;
+    }
+
+    _dragPickMode = value;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_dragPickModeKey, value);
+  }
+
+  Future<void> setCoachSeen() async {
+    if (_coachSeen) {
+      return;
+    }
+
+    _coachSeen = true;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_coachSeenKey, true);
+  }
+
   Future<void> resetSettings() async {
     _themeMode = ThemeMode.system;
     _accentColor = MetroColors.defaultAccent;
@@ -208,6 +258,8 @@ class SettingsService extends ChangeNotifier {
     _autoSaveColors = false;
     _locale = defaultLocale;
     _paletteColorCount = 8;
+    _simpleMode = true;
+    _dragPickMode = false;
     notifyListeners();
 
     final preferences = await SharedPreferences.getInstance();
@@ -217,6 +269,8 @@ class SettingsService extends ChangeNotifier {
     await preferences.remove(_autoSaveKey);
     await preferences.remove(_localeKey);
     await preferences.remove(_paletteColorCountKey);
+    await preferences.remove(_simpleModeKey);
+    await preferences.remove(_dragPickModeKey);
   }
 
   static Locale _localeFromCode(String? code) {

@@ -9,6 +9,10 @@ class ImagePickerService {
     );
   }
 
+  static Future<List<XFile>> pickMultipleImages() async {
+    return await _picker.pickMultiImage();
+  }
+
   static Future<XFile?> pickFromCamera() async {
     return await _picker.pickImage(
       source: ImageSource.camera,
