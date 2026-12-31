@@ -511,6 +511,50 @@
   "@commonCaptureScreen": {
     "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton capturing the screen as an image to pick colors from."
   },
+  "wizardTagline": "magic world of colors, under your fingertips.",
+  "@wizardTagline": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nWelcome page tagline of the setup wizard. Keep it lowercase."
+  },
+  "wizardSkip": "skip",
+  "@wizardSkip": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSkip button of the setup wizard. Keep it lowercase."
+  },
+  "wizardNext": "next",
+  "@wizardNext": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nNext button of the setup wizard. Keep it lowercase."
+  },
+  "wizardBack": "back",
+  "@wizardBack": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nBack button of the setup wizard. Keep it lowercase."
+  },
+  "wizardPersonalize": "make it yours",
+  "@wizardPersonalize": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the personalize page of the setup wizard. Keep it lowercase."
+  },
+  "wizardTryTitle": "try it",
+  "@wizardTryTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the try-it page of the setup wizard. Keep it lowercase."
+  },
+  "wizardTryHint": "select a photo and tap any color on it",
+  "@wizardTryHint": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint on the try-it page of the setup wizard. Keep it lowercase."
+  },
+  "wizardDoneTitle": "you're ready",
+  "@wizardDoneTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the done page of the setup wizard. Keep it lowercase."
+  },
+  "wizardDoneHint": "have fun picking colors",
+  "@wizardDoneHint": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nHint on the done page of the setup wizard. Keep it lowercase."
+  },
+  "wizardStart": "start",
+  "@wizardStart": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nStart button finishing the setup wizard. Keep it lowercase."
+  },
+  "settingsWizardTitle": "setup wizard",
+  "@settingsWizardTitle": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row reopening the setup wizard. Keep it lowercase."
+  },
   "settingsDynamicColorTitle": "dynamic color",
   "@settingsDynamicColorTitle": {
     "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

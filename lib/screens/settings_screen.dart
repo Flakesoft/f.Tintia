@@ -15,10 +15,12 @@ import '../widgets/metro_toggle.dart';
 /// pill toggles and a Personalize-style accent color grid.
 class SettingsScreen extends StatefulWidget {
   final ValueChanged<int>? onNavigate;
+  final VoidCallback? onReplayWizard;
 
   const SettingsScreen({
     super.key,
     this.onNavigate,
+    this.onReplayWizard,
   });
 
   @override
@@ -718,6 +720,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ]),
                         _buildSection(l10n.settingsAboutSection, [
+                          _actionRow(
+                            title: l10n.settingsWizardTitle,
+                            subtitle: l10n.wizardTagline,
+                            onTap: widget.onReplayWizard,
+                          ),
                           _actionRow(
                             title: l10n.settingsAboutSection,
                             subtitle: l10n.settingsTagline,

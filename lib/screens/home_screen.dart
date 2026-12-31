@@ -28,6 +28,7 @@ import 'color_history_screen.dart';
 import 'color_palette_screen.dart';
 import 'gradient_lab_screen.dart';
 import 'mixer_screen.dart';
+import 'setup_wizard.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -72,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _cropMode = false;
   bool _showAdjustments = false;
   bool _showCoach = !SettingsService.instance.coachSeen;
+  bool _showWizard = !SettingsService.instance.wizardSeen;
   List<String> _recentImagePaths = [];
   Offset? _selectedMarkerNorm;
 
@@ -781,6 +783,25 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _finishWizard() {
+    setState(() {
+      _showWizard = false;
+    });
+    unawaited(SettingsService.instance.setWizardSeen());
+    unawaited(SettingsService.instance.setCoachSeen());
+  }
+
+  void _finishWizardAndPick() {
+    _finishWizard();
+    unawaited(_selectImage());
+  }
+
+  void _openWizard() {
+    setState(() {
+      _showWizard = true;
+    });
+  }
+
   void _dismissCoach() {
     setState(() {
       _showCoach = false;
@@ -833,7 +854,10 @@ class _HomeScreenState extends State<HomeScreen> {
           onNavigate: _selectPage,
         );
       case 5:
-        return SettingsScreen(onNavigate: _selectPage);
+        return SettingsScreen(
+          onNavigate: _selectPage,
+          onReplayWizard: _openWizard,
+        );
       default:
         return _HomePage(
           imageState: imageState,
@@ -899,57 +923,68 @@ class _HomeScreenState extends State<HomeScreen> {
           });
         }
       },
-      child: Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.keyO, control: true):
-              _SelectImageIntent(),
-          SingleActivator(LogicalKeyboardKey.keyZ, control: true):
-              _UndoPickIntent(),
-          SingleActivator(LogicalKeyboardKey.keyV, control: true):
-              _PasteImageIntent(),
-          SingleActivator(
-            LogicalKeyboardKey.keyZ,
-            control: true,
-            shift: true,
-          ): _RedoPickIntent(),
-          SingleActivator(LogicalKeyboardKey.keyY, control: true):
-              _RedoPickIntent(),
-        },
-        child: Actions(
-          actions: {
-            _SelectImageIntent: CallbackAction<_SelectImageIntent>(
-              onInvoke: (_) {
-                unawaited(_selectImage());
-                return null;
+      child: Stack(
+        children: [
+          Shortcuts(
+            shortcuts: const {
+              SingleActivator(LogicalKeyboardKey.keyO, control: true):
+                  _SelectImageIntent(),
+              SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+                  _UndoPickIntent(),
+              SingleActivator(LogicalKeyboardKey.keyV, control: true):
+                  _PasteImageIntent(),
+              SingleActivator(
+                LogicalKeyboardKey.keyZ,
+                control: true,
+                shift: true,
+              ): _RedoPickIntent(),
+              SingleActivator(LogicalKeyboardKey.keyY, control: true):
+                  _RedoPickIntent(),
+            },
+            child: Actions(
+              actions: {
+                _SelectImageIntent: CallbackAction<_SelectImageIntent>(
+                  onInvoke: (_) {
+                    unawaited(_selectImage());
+                    return null;
+                  },
+                ),
+                _UndoPickIntent: CallbackAction<_UndoPickIntent>(
+                  onInvoke: (_) {
+                    _undoPick();
+                    return null;
+                  },
+                ),
+                _PasteImageIntent: CallbackAction<_PasteImageIntent>(
+                  onInvoke: (_) {
+                    unawaited(_pasteImage());
+                    return null;
+                  },
+                ),
+                _RedoPickIntent: CallbackAction<_RedoPickIntent>(
+                  onInvoke: (_) {
+                    _redoPick();
+                    return null;
+                  },
+                ),
               },
-            ),
-            _UndoPickIntent: CallbackAction<_UndoPickIntent>(
-              onInvoke: (_) {
-                _undoPick();
-                return null;
-              },
-            ),
-            _PasteImageIntent: CallbackAction<_PasteImageIntent>(
-              onInvoke: (_) {
-                unawaited(_pasteImage());
-                return null;
-              },
-            ),
-            _RedoPickIntent: CallbackAction<_RedoPickIntent>(
-              onInvoke: (_) {
-                _redoPick();
-                return null;
-              },
-            ),
-          },
-          child: Focus(
-            autofocus: true,
-            child: MetroTurnstileSwitcher(
-              index: _selectedIndex,
-              builder: _buildPage,
+              child: Focus(
+                autofocus: true,
+                child: MetroTurnstileSwitcher(
+                  index: _selectedIndex,
+                  builder: _buildPage,
+                ),
+              ),
             ),
           ),
-        ),
+          if (_showWizard)
+            Positioned.fill(
+              child: SetupWizard(
+                onFinish: _finishWizard,
+                onTryPhoto: _finishWizardAndPick,
+              ),
+            ),
+        ],
       ),
     );
   }

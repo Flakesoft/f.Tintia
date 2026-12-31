@@ -24,6 +24,7 @@ class SettingsService extends ChangeNotifier {
   static const String _simpleModeKey = 'settings_simple_mode';
   static const String _dragPickModeKey = 'settings_drag_pick_mode';
   static const String _coachSeenKey = 'coach_seen';
+  static const String _wizardSeenKey = 'wizard_seen';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -43,6 +44,7 @@ class SettingsService extends ChangeNotifier {
   bool _simpleMode = true;
   bool _dragPickMode = false;
   bool _coachSeen = false;
+  bool _wizardSeen = false;
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -60,6 +62,7 @@ class SettingsService extends ChangeNotifier {
   bool get simpleMode => _simpleMode;
   bool get dragPickMode => _dragPickMode;
   bool get coachSeen => _coachSeen;
+  bool get wizardSeen => _wizardSeen;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -91,9 +94,7 @@ class SettingsService extends ChangeNotifier {
     _simpleMode = preferences.getBool(_simpleModeKey) ?? true;
     _dragPickMode = preferences.getBool(_dragPickModeKey) ?? false;
     _coachSeen = preferences.getBool(_coachSeenKey) ?? false;
-    _simpleMode = preferences.getBool(_simpleModeKey) ?? true;
-    _dragPickMode = preferences.getBool(_dragPickModeKey) ?? false;
-    _coachSeen = preferences.getBool(_coachSeenKey) ?? false;
+    _wizardSeen = preferences.getBool(_wizardSeenKey) ?? false;
     _isLoaded = true;
 
     notifyListeners();
@@ -251,6 +252,17 @@ class SettingsService extends ChangeNotifier {
     await preferences.setBool(_coachSeenKey, true);
   }
 
+  Future<void> setWizardSeen() async {
+    if (_wizardSeen) {
+      return;
+    }
+
+    _wizardSeen = true;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_wizardSeenKey, true);
+  }
+
   Future<void> resetSettings() async {
     _themeMode = ThemeMode.system;
     _accentColor = MetroColors.defaultAccent;
@@ -260,6 +272,7 @@ class SettingsService extends ChangeNotifier {
     _paletteColorCount = 8;
     _simpleMode = true;
     _dragPickMode = false;
+    _wizardSeen = false;
     notifyListeners();
 
     final preferences = await SharedPreferences.getInstance();
@@ -271,6 +284,7 @@ class SettingsService extends ChangeNotifier {
     await preferences.remove(_paletteColorCountKey);
     await preferences.remove(_simpleModeKey);
     await preferences.remove(_dragPickModeKey);
+    await preferences.remove(_wizardSeenKey);
   }
 
   static Locale _localeFromCode(String? code) {
