@@ -8,4 +8,10 @@ class ImagePickerService {
       source: ImageSource.gallery,
     );
   }
+
+  static Future<XFile?> pickFromCamera() async {
+    return await _picker.pickImage(
+      source: ImageSource.camera,
+    );
+  }
 }

@@ -20,6 +20,7 @@ class SettingsService extends ChangeNotifier {
   static const String _lastMarkerXKey = 'last_marker_x';
   static const String _lastMarkerYKey = 'last_marker_y';
   static const String _recentPicksKey = 'recent_picks';
+  static const String _recentImagesKey = 'recent_images';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -35,6 +36,7 @@ class SettingsService extends ChangeNotifier {
   double? _lastMarkerX;
   double? _lastMarkerY;
   List<String> _recentPickEntries = const [];
+  List<String> _recentImagePaths = const [];
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -48,6 +50,7 @@ class SettingsService extends ChangeNotifier {
   double? get lastMarkerX => _lastMarkerX;
   double? get lastMarkerY => _lastMarkerY;
   List<String> get recentPickEntries => _recentPickEntries;
+  List<String> get recentImagePaths => _recentImagePaths;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -75,6 +78,7 @@ class SettingsService extends ChangeNotifier {
     _lastMarkerX = preferences.getDouble(_lastMarkerXKey);
     _lastMarkerY = preferences.getDouble(_lastMarkerYKey);
     _recentPickEntries = preferences.getStringList(_recentPicksKey) ?? const [];
+    _recentImagePaths = preferences.getStringList(_recentImagesKey) ?? const [];
     _isLoaded = true;
 
     notifyListeners();
@@ -188,6 +192,13 @@ class SettingsService extends ChangeNotifier {
 
     final preferences = await SharedPreferences.getInstance();
     await preferences.setStringList(_recentPicksKey, entries);
+  }
+
+  Future<void> setRecentImagePaths(List<String> paths) async {
+    _recentImagePaths = paths;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_recentImagesKey, paths);
   }
 
   Future<void> resetSettings() async {

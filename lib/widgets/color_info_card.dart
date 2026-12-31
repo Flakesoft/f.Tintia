@@ -25,6 +25,7 @@ class ColorInfoCard extends StatefulWidget {
 
 class _ColorInfoCardState extends State<ColorInfoCard> {
   bool _isSaved = false;
+  bool _showMore = false;
   bool _isSaving = false;
 
   @override
@@ -342,9 +343,6 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           ),
         ),
         const SizedBox(height: 8),
-        _buildContrastLine(l10n.contrastOnWhite, Colors.white),
-        _buildContrastLine(l10n.contrastOnBlack, Colors.black),
-        const SizedBox(height: 8),
         for (var i = 0; i < formats.length; i++)
           MetroFeather(
             index: i + 1,
@@ -371,17 +369,34 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           icon: const Icon(Icons.copy_all_outlined, size: 18),
           label: Text(l10n.commonCopyAllFormats),
         ),
-        const SizedBox(height: 28),
-        Text(
-          l10n.harmoniesTitle,
-          style: theme.textTheme.headlineSmall,
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () {
+            setState(() {
+              _showMore = !_showMore;
+            });
+          },
+          icon: Icon(
+            _showMore ? Icons.expand_less : Icons.expand_more,
+            size: 18,
+          ),
+          label: Text(l10n.commonMore),
         ),
-        const SizedBox(height: 12),
-        _buildHarmonyRow(l10n.harmonyComplementary, [0, 180]),
-        _buildHarmonyRow(l10n.harmonyAnalogous, [0, 30, 330]),
-        _buildHarmonyRow(l10n.harmonyTriadic, [0, 120, 240]),
-        _buildHarmonyRow(l10n.harmonySplitComplementary, [0, 150, 210]),
-        _buildHarmonyRow(l10n.harmonyTetradic, [0, 90, 180, 270]),
+        if (_showMore) ...[
+          _buildContrastLine(l10n.contrastOnWhite, Colors.white),
+          _buildContrastLine(l10n.contrastOnBlack, Colors.black),
+          const SizedBox(height: 20),
+          Text(
+            l10n.harmoniesTitle,
+            style: theme.textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 12),
+          _buildHarmonyRow(l10n.harmonyComplementary, [0, 180]),
+          _buildHarmonyRow(l10n.harmonyAnalogous, [0, 30, 330]),
+          _buildHarmonyRow(l10n.harmonyTriadic, [0, 120, 240]),
+          _buildHarmonyRow(l10n.harmonySplitComplementary, [0, 150, 210]),
+          _buildHarmonyRow(l10n.harmonyTetradic, [0, 90, 180, 270]),
+        ],
       ],
     );
 

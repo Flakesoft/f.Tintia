@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
+import 'package:image/image.dart' as img;
 
 import '../l10n/app_localizations.dart';
+import '../models/color_format.dart';
 import '../models/image_state.dart';
 import '../theme/metro_theme.dart';
 
@@ -56,6 +59,15 @@ class _ImageViewerState extends State<ImageViewer> {
   Offset _startTranslation = Offset.zero;
   Offset _startFocalPoint = Offset.zero;
 
+  // Press-and-hold drag eyedropper + hover loupe state.
+  bool _scaling = false;
+  bool _panIntended = false;
+  bool _eyedropperActive = false;
+  Offset? _livePick;
+  Offset? _hoverLocal;
+  Offset _currentFocal = Offset.zero;
+  Timer? _eyedropperTimer;
+
   @override
   void didUpdateWidget(covariant ImageViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -74,6 +86,14 @@ class _ImageViewerState extends State<ImageViewer> {
     }
   }
 
+  void _commitPick(Offset scaledLocal) {
+    setState(() {
+      _markerPosition = scaledLocal;
+    });
+
+    widget.onTap(scaledLocal);
+  }
+
   void _handleTap(TapUpDetails details) {
     if (_isMultiTouch) {
       return;
@@ -82,19 +102,18 @@ class _ImageViewerState extends State<ImageViewer> {
     // Detector coordinates are viewport coordinates; subtracting the
     // pan offset lands in the scaled image's coordinate space, which
     // is what the caller's render-box mapping expects.
-    final local = details.localPosition - _translation;
-
-    setState(() {
-      _markerPosition = local;
-    });
-
-    widget.onTap(local);
+    _commitPick(details.localPosition - _translation);
   }
 
   void _handleScaleStart(ScaleStartDetails details) {
     _startScale = _scale;
     _startTranslation = _translation;
     _startFocalPoint = details.localFocalPoint;
+    _currentFocal = details.localFocalPoint;
+    _scaling = true;
+    _panIntended = false;
+    _eyedropperActive = false;
+    _livePick = null;
     _isMultiTouch = details.pointerCount > 1;
 
     if (_isMultiTouch) {
@@ -102,6 +121,20 @@ class _ImageViewerState extends State<ImageViewer> {
         _markerPosition = null;
       });
     }
+
+    // Press-and-hold turns the drag into an eyedropper: if the pointer
+    // stays (nearly) still for 250 ms, the loupe grabs the pick and
+    // the release commits it. Moving early means pan, as before.
+    _eyedropperTimer?.cancel();
+    _eyedropperTimer = Timer(const Duration(milliseconds: 250), () {
+      if (mounted && _scaling && !_panIntended && !_isMultiTouch) {
+        setState(() {
+          _eyedropperActive = true;
+          _livePick = _currentFocal - _translation;
+          _markerPosition = _livePick;
+        });
+      }
+    });
   }
 
   void _handleScaleUpdate(
@@ -111,9 +144,26 @@ class _ImageViewerState extends State<ImageViewer> {
     double baseWidth,
     double baseHeight,
   ) {
+    _currentFocal = details.localFocalPoint;
+
     if (details.pointerCount > 1) {
       _isMultiTouch = true;
       _markerPosition = null;
+    }
+
+    if (_eyedropperActive) {
+      final live = details.localFocalPoint - _translation;
+      setState(() {
+        _livePick = live;
+        _markerPosition = live;
+      });
+      return;
+    }
+
+    if (!_panIntended &&
+        (details.localFocalPoint - _startFocalPoint).distance > 12) {
+      _panIntended = true;
+      _eyedropperTimer?.cancel();
     }
 
     final newScale = (_startScale * details.scale).clamp(0.8, 5.0);
@@ -138,6 +188,18 @@ class _ImageViewerState extends State<ImageViewer> {
   }
 
   void _handleScaleEnd(ScaleEndDetails details) {
+    _scaling = false;
+    _eyedropperTimer?.cancel();
+
+    if (_eyedropperActive) {
+      final live = _livePick;
+      _eyedropperActive = false;
+      _livePick = null;
+      if (live != null) {
+        _commitPick(live);
+      }
+    }
+
     _isMultiTouch = false;
   }
 
@@ -199,6 +261,12 @@ class _ImageViewerState extends State<ImageViewer> {
     );
   }
 
+  @override
+  void dispose() {
+    _eyedropperTimer?.cancel();
+    super.dispose();
+  }
+
   Widget _buildMarker(Offset position, double scale) {
     final markerSize = 34 * scale;
     final half = markerSize / 2;
@@ -248,64 +316,157 @@ class _ImageViewerState extends State<ImageViewer> {
                     widget.externalMarkerNormalized!.dy * scaledHeight,
                   ));
 
+        // Loupe: follows the mouse hover, or the finger while the
+        // press-and-hold eyedropper is dragging.
+        final loupeCursor = _eyedropperActive ? _currentFocal : _hoverLocal;
+        Offset? loupeImagePoint;
+        String? loupeLabel;
+        if (loupeCursor != null) {
+          final imageX = (loupeCursor.dx - _translation.dx) / _scale;
+          final imageY = (loupeCursor.dy - _translation.dy) / _scale;
+          loupeImagePoint = Offset(imageX, imageY);
+
+          final source = widget.imageState.image;
+          final cx = imageX.round().clamp(0, source.width - 1);
+          final cy = imageY.round().clamp(0, source.height - 1);
+          final pixel = source.getPixel(cx, cy);
+          final centerColor = Color.fromARGB(
+            pixel.a.toInt(),
+            pixel.r.toInt(),
+            pixel.g.toInt(),
+            pixel.b.toInt(),
+          );
+          loupeLabel = '${ColorFormat.hex.format(centerColor)} · $cx,$cy';
+        }
+        final loupeLeft = loupeCursor == null
+            ? 0.0
+            : (loupeCursor.dx + 16).clamp(
+                0.0,
+                baseWidth > 132 ? baseWidth - 132 : 0.0,
+              );
+        final loupeTop = loupeCursor == null
+            ? 0.0
+            : (loupeCursor.dy - 148).clamp(
+                0.0,
+                baseHeight > 154 ? baseHeight - 154 : 0.0,
+              );
+
         return Column(
           children: [
             SizedBox(
               width: baseWidth,
               height: baseHeight,
-              child: Listener(
-                onPointerSignal: (event) => _handlePointerSignal(
-                  event,
-                  baseWidth,
-                  baseHeight,
-                ),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: _handleTap,
-                  onDoubleTap: () {
+              child: MouseRegion(
+                onExit: (_) {
+                  if (_hoverLocal != null) {
                     setState(() {
-                      _scale = 1;
-                      _translation = Offset.zero;
-                      _markerPosition = null;
+                      _hoverLocal = null;
                     });
-                  },
-                  onScaleStart: _handleScaleStart,
-                  onScaleUpdate: (details) => _handleScaleUpdate(
-                    details,
-                    baseWidth,
-                    baseHeight,
+                  }
+                },
+                child: Listener(
+                  onPointerSignal: (event) => _handlePointerSignal(
+                    event,
                     baseWidth,
                     baseHeight,
                   ),
-                  onScaleEnd: _handleScaleEnd,
-                  child: Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      Positioned(
-                        left: _translation.dx,
-                        top: _translation.dy,
-                        child: SizedBox(
-                          width: scaledWidth,
-                          height: scaledHeight,
-                          child: Stack(
-                            children: [
-                              Image.memory(
-                                key: widget.imageKey,
-                                widget.imageState.previewBytes,
-                                width: scaledWidth,
-                                height: scaledHeight,
-                                fit: BoxFit.fill,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildImageError(context, error),
-                              ),
-                              if (effectiveMarker != null &&
-                                  widget.imageState.selectedColor != null)
-                                _buildMarker(effectiveMarker, _scale),
-                            ],
+                  onPointerHover: (event) {
+                    setState(() {
+                      _hoverLocal = event.localPosition;
+                    });
+                  },
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: _handleTap,
+                    onDoubleTap: () {
+                      setState(() {
+                        _scale = 1;
+                        _translation = Offset.zero;
+                        _markerPosition = null;
+                      });
+                    },
+                    onScaleStart: _handleScaleStart,
+                    onScaleUpdate: (details) => _handleScaleUpdate(
+                      details,
+                      baseWidth,
+                      baseHeight,
+                      baseWidth,
+                      baseHeight,
+                    ),
+                    onScaleEnd: _handleScaleEnd,
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        Positioned(
+                          left: _translation.dx,
+                          top: _translation.dy,
+                          child: SizedBox(
+                            width: scaledWidth,
+                            height: scaledHeight,
+                            child: Stack(
+                              children: [
+                                Image.memory(
+                                  key: widget.imageKey,
+                                  widget.imageState.previewBytes,
+                                  width: scaledWidth,
+                                  height: scaledHeight,
+                                  fit: BoxFit.fill,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      _buildImageError(context, error),
+                                ),
+                                if (effectiveMarker != null &&
+                                    widget.imageState.selectedColor != null)
+                                  _buildMarker(effectiveMarker, _scale),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                        if (loupeCursor != null && loupeImagePoint != null)
+                          Positioned(
+                            left: loupeLeft,
+                            top: loupeTop,
+                            child: IgnorePointer(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: metro.accent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: CustomPaint(
+                                      size: const Size(132, 132),
+                                      painter: _LoupePainter(
+                                        image: widget.imageState.image,
+                                        centerX: loupeImagePoint.dx,
+                                        centerY: loupeImagePoint.dy,
+                                        accent: metro.accent,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    color: Colors.black,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    child: Text(
+                                      loupeLabel ?? '',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -394,5 +555,72 @@ class _PulsingMarkerState extends State<_PulsingMarker>
         ),
       ),
     );
+  }
+}
+
+/// Paints an 11×11 pixel neighborhood of the source image, each pixel
+/// as a filled cell, with the center cell outlined in the accent.
+class _LoupePainter extends CustomPainter {
+  final img.Image image;
+  final double centerX;
+  final double centerY;
+  final Color accent;
+
+  const _LoupePainter({
+    required this.image,
+    required this.centerX,
+    required this.centerY,
+    required this.accent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const cells = 11;
+    final cellSize = size.width / cells;
+    final centerPixelX = centerX.round();
+    final centerPixelY = centerY.round();
+    final gridPaint = Paint()..style = PaintingStyle.stroke;
+    gridPaint.color = Colors.black.withValues(alpha: 0.15);
+
+    for (var dy = -5; dy <= 5; dy++) {
+      for (var dx = -5; dx <= 5; dx++) {
+        final sampleX = (centerPixelX + dx).clamp(0, image.width - 1);
+        final sampleY = (centerPixelY + dy).clamp(0, image.height - 1);
+        final pixel = image.getPixel(sampleX, sampleY);
+        final rect = Rect.fromLTWH(
+          (dx + 5) * cellSize,
+          (dy + 5) * cellSize,
+          cellSize,
+          cellSize,
+        );
+        canvas.drawRect(
+          rect,
+          Paint()
+            ..color = Color.fromARGB(
+              pixel.a.toInt(),
+              pixel.r.toInt(),
+              pixel.g.toInt(),
+              pixel.b.toInt(),
+            ),
+        );
+        canvas.drawRect(rect, gridPaint);
+      }
+    }
+
+    canvas.drawRect(
+      Rect.fromLTWH(5 * cellSize, 5 * cellSize, cellSize, cellSize),
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LoupePainter oldDelegate) {
+    return oldDelegate.centerX != centerX ||
+        oldDelegate.centerY != centerY ||
+        oldDelegate.accent != accent ||
+        !identical(oldDelegate.image, image);
   }
 }

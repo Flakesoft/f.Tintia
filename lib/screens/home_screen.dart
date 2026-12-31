@@ -7,7 +7,6 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:pasteboard/pasteboard.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/color_format.dart';
 import '../models/image_state.dart';
 import '../services/color_history_service.dart';
 import '../services/image_picker_service.dart';
@@ -18,9 +17,7 @@ import '../theme/metro_theme.dart';
 import '../widgets/color_info_card.dart';
 import '../widgets/image_section.dart';
 import '../widgets/metro_app_bar.dart';
-import '../widgets/metro_color_tile.dart';
 import '../widgets/metro_page_scaffold.dart';
-import '../widgets/metro_progress.dart';
 import '../widgets/metro_tile.dart';
 import '../widgets/metro_turnstile.dart';
 import 'color_history_screen.dart';
@@ -61,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<(Color, Offset?)> _pickHistory = [];
   List<(Color, Offset?)> _recentPicks = [];
+  List<String> _recentImagePaths = [];
   Offset? _selectedMarkerNorm;
 
   final GlobalKey _imageKey = GlobalKey();
@@ -96,6 +94,18 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     _recentPicks = parsed;
+    _recentImagePaths =
+        List.unmodifiable(SettingsService.instance.recentImagePaths);
+  }
+
+  Future<void> _takePhoto() async {
+    final imageFile = await ImagePickerService.pickFromCamera();
+
+    if (imageFile == null) {
+      return;
+    }
+
+    await _openImageFile(imageFile.path);
   }
 
   /// Applies a picked color: updates the selection, marker, pick
@@ -226,6 +236,13 @@ class _HomeScreenState extends State<HomeScreen> {
       previewBytes: processedImage.previewBytes,
     );
 
+    final updatedRecentImages = path == 'clipboard'
+        ? _recentImagePaths
+        : <String>[
+            path,
+            ..._recentImagePaths.where((entry) => entry != path),
+          ].take(8).toList();
+
     setState(() {
       imageState = newImageState;
       isLoading = false;
@@ -233,10 +250,14 @@ class _HomeScreenState extends State<HomeScreen> {
       isPaletteLoading = true;
       _selectedMarkerNorm = null;
       _pickHistory.clear();
+      _recentImagePaths = updatedRecentImages;
     });
 
     if (path != 'clipboard') {
       unawaited(SettingsService.instance.setLastImagePath(path));
+      unawaited(
+        SettingsService.instance.setRecentImagePaths(updatedRecentImages),
+      );
     }
 
     unawaited(_extractPalette(newImageState));
@@ -451,8 +472,9 @@ class _HomeScreenState extends State<HomeScreen> {
           onImageTap: _onImageTap,
           onSelectImage: _selectImage,
           onRefreshPalette: _refreshPalette,
-          palette: palette,
           isPaletteLoading: isPaletteLoading,
+          recentImagePaths: _recentImagePaths,
+          onTakePhoto: _takePhoto,
           onOpenPalette: () => _selectPage(2),
           onOpenSavedColors: () => _selectPage(1),
           onNavigate: _selectPage,
@@ -532,8 +554,9 @@ class _HomePage extends StatelessWidget {
   final ValueChanged<Offset> onImageTap;
   final VoidCallback onSelectImage;
   final VoidCallback onRefreshPalette;
-  final List<Color> palette;
   final bool isPaletteLoading;
+  final List<String> recentImagePaths;
+  final VoidCallback onTakePhoto;
   final VoidCallback onOpenPalette;
   final VoidCallback onOpenSavedColors;
   final ValueChanged<int> onNavigate;
@@ -552,8 +575,9 @@ class _HomePage extends StatelessWidget {
     required this.onImageTap,
     required this.onSelectImage,
     required this.onRefreshPalette,
-    required this.palette,
     required this.isPaletteLoading,
+    required this.recentImagePaths,
+    required this.onTakePhoto,
     required this.onOpenPalette,
     required this.onOpenSavedColors,
     required this.onNavigate,
@@ -580,6 +604,12 @@ class _HomePage extends StatelessWidget {
               : l10n.commonPickAnotherImage,
           onPressed: isLoading ? null : onSelectImage,
         ),
+        if (Platform.isAndroid || Platform.isIOS)
+          MetroCommand(
+            icon: Icons.photo_camera_outlined,
+            label: l10n.commonTakePhoto,
+            onPressed: isLoading ? null : onTakePhoto,
+          ),
         MetroCommand(
           icon: Icons.refresh,
           label: l10n.commonRebuildPalette,
@@ -618,12 +648,11 @@ class _HomePage extends StatelessWidget {
           transformationController: transformationController,
           onImageTap: onImageTap,
           onSelectImage: onSelectImage,
-          palette: palette,
-          isPaletteLoading: isPaletteLoading,
-          onOpenPalette: onOpenPalette,
           externalMarkerNormalized: externalMarkerNormalized,
           recentColors: recentColors,
           onSelectRecentColor: onSelectRecentColor,
+          recentImagePaths: recentImagePaths,
+          onOpenFilePath: onOpenFilePath,
         ),
       ),
     );
@@ -637,12 +666,11 @@ class _HomeBody extends StatelessWidget {
   final TransformationController transformationController;
   final ValueChanged<Offset> onImageTap;
   final VoidCallback onSelectImage;
-  final List<Color> palette;
-  final bool isPaletteLoading;
-  final VoidCallback onOpenPalette;
   final Offset? externalMarkerNormalized;
   final List<Color> recentColors;
   final ValueChanged<Color> onSelectRecentColor;
+  final List<String> recentImagePaths;
+  final ValueChanged<String> onOpenFilePath;
 
   const _HomeBody({
     required this.imageState,
@@ -651,12 +679,11 @@ class _HomeBody extends StatelessWidget {
     required this.transformationController,
     required this.onImageTap,
     required this.onSelectImage,
-    required this.palette,
-    required this.isPaletteLoading,
-    required this.onOpenPalette,
     required this.externalMarkerNormalized,
     required this.recentColors,
     required this.onSelectRecentColor,
+    required this.recentImagePaths,
+    required this.onOpenFilePath,
   });
 
   @override
@@ -734,9 +761,35 @@ class _HomeBody extends StatelessWidget {
                       ],
                     ),
                   ],
-                  if (imageState != null) ...[
-                    const SizedBox(height: 40),
-                    _buildPaletteSection(context),
+                  if (recentImagePaths.isNotEmpty) ...[
+                    const SizedBox(height: 28),
+                    Text(
+                      AppLocalizations.of(context).imagesRecentTitle,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: MetroLayout.tileGap,
+                      runSpacing: MetroLayout.tileGap,
+                      children: [
+                        for (final path in recentImagePaths)
+                          GestureDetector(
+                            onTap: () => onOpenFilePath(path),
+                            child: SizedBox(
+                              width: 64,
+                              height: 64,
+                              child: Image.file(
+                                File(path),
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ],
               ),
@@ -814,121 +867,5 @@ class _HomeBody extends StatelessWidget {
     }
 
     return ColorInfoCard(color: imageState!.selectedColor!);
-  }
-
-  Widget _buildPaletteSection(BuildContext context) {
-    final theme = Theme.of(context);
-    final metro = MetroColors.of(context);
-    final l10n = AppLocalizations.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.paletteTitle,
-                style: theme.textTheme.headlineSmall,
-              ),
-            ),
-            if (palette.isNotEmpty)
-              OutlinedButton(
-                onPressed: onOpenPalette,
-                child: Text(l10n.commonViewAll),
-              ),
-          ],
-        ),
-        if (palette.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            palette.length == 1
-                ? l10n.paletteSummaryOne
-                : l10n.paletteSummaryMany(palette.length),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: metro.inkSecondary,
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (isPaletteLoading)
-          Container(
-            height: 96,
-            decoration: BoxDecoration(
-              color: metro.subtle,
-              border: Border.all(color: metro.divider, width: 1),
-            ),
-            child: const Center(child: MetroDotsProgress()),
-          )
-        else if (palette.isEmpty)
-          Container(
-            height: 96,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: metro.subtle,
-              border: Border.all(color: metro.divider, width: 1),
-            ),
-            child: Center(
-              child: Text(
-                l10n.paletteNoDominantColors,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: metro.inkSecondary,
-                ),
-              ),
-            ),
-          )
-        else
-          MetroTileGrid(
-            feather: true,
-            children: palette
-                .map(
-                  (color) => MetroColorTile(
-                    color: color,
-                    label: SettingsService.instance.formatColor(color),
-                    onTap: () => _copyColor(context, color),
-                    onLongPress: () => _copyHex(context, color),
-                  ),
-                )
-                .toList(),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _copyHex(BuildContext context, Color color) async {
-    final value = ColorFormat.hex.format(color);
-    final l10n = AppLocalizations.of(context);
-
-    await Clipboard.setData(ClipboardData(text: value));
-
-    if (!context.mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.commonValueCopied(value)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  Future<void> _copyColor(BuildContext context, Color color) async {
-    final value = SettingsService.instance.formatColor(color);
-    final l10n = AppLocalizations.of(context);
-
-    await Clipboard.setData(ClipboardData(text: value));
-
-    if (!context.mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.commonValueCopied(value)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 }
