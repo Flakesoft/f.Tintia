@@ -102,6 +102,7 @@ class _ImageViewerState extends State<ImageViewer> {
   bool _scaling = false;
   bool _panIntended = false;
   bool _eyedropperActive = false;
+  bool _eyedropperCommitted = false;
   Offset? _livePick;
   Offset? _hoverLocal;
   Offset _currentFocal = Offset.zero;
@@ -213,6 +214,13 @@ class _ImageViewerState extends State<ImageViewer> {
   }
 
   void _handleTap(TapUpDetails details) {
+    // The eyedropper already committed this release in _handleScaleEnd;
+    // don't pick twice for one gesture.
+    if (_eyedropperCommitted) {
+      _eyedropperCommitted = false;
+      return;
+    }
+
     if (_isMultiTouch || widget.cropMode) {
       return;
     }
@@ -268,6 +276,7 @@ class _ImageViewerState extends State<ImageViewer> {
     _scaling = true;
     _panIntended = false;
     _eyedropperActive = false;
+    _eyedropperCommitted = false;
     _livePick = null;
     _isMultiTouch = details.pointerCount > 1;
 
@@ -291,7 +300,11 @@ class _ImageViewerState extends State<ImageViewer> {
     // the release commits it. Moving early means pan, as before.
     _eyedropperTimer?.cancel();
     _eyedropperTimer = Timer(const Duration(milliseconds: 250), () {
-      if (mounted && _scaling && !_panIntended && !_isMultiTouch) {
+      if (mounted &&
+          _scaling &&
+          !_panIntended &&
+          !_isMultiTouch &&
+          (_currentFocal - _startFocalPoint).distance < 6) {
         setState(() {
           _eyedropperActive = true;
           _livePick = _currentFocal - _translation;
@@ -322,7 +335,12 @@ class _ImageViewerState extends State<ImageViewer> {
     }
 
     if (details.pointerCount > 1) {
+      // A second finger means pinch: abandon the eyedropper so the
+      // zoom below takes over instead of being swallowed by it.
       _isMultiTouch = true;
+      _eyedropperActive = false;
+      _livePick = null;
+      _eyedropperTimer?.cancel();
       _markerPosition = null;
     }
 
@@ -380,6 +398,7 @@ class _ImageViewerState extends State<ImageViewer> {
       _eyedropperActive = false;
       _livePick = null;
       if (live != null) {
+        _eyedropperCommitted = true;
         _commitPick(live);
       }
     }
@@ -967,7 +986,9 @@ class _ImageViewerState extends State<ImageViewer> {
         // Loupe: follows the mouse hover, or the finger while the
         // press-and-hold eyedropper is dragging.
         final loupeCursor = (!_compareOn && !widget.cropMode)
-            ? (_eyedropperActive ? _currentFocal : _hoverLocal)
+            ? (_eyedropperActive
+                ? _currentFocal
+                : (_scaling ? null : _hoverLocal))
             : null;
         Offset? loupeImagePoint;
         String? loupeLabel;
@@ -1033,6 +1054,20 @@ class _ImageViewerState extends State<ImageViewer> {
                         setState(() {
                           _hoverLocal = event.localPosition;
                         });
+                      },
+                      onPointerCancel: (_) {
+                        // System stole the gesture: drop any pending
+                        // eyedropper state instead of leaving it stuck.
+                        _eyedropperTimer?.cancel();
+                        _scaling = false;
+                        if (_eyedropperActive || _livePick != null) {
+                          setState(() {
+                            _eyedropperActive = false;
+                            _livePick = null;
+                            _markerPosition = null;
+                          });
+                        }
+                        _isMultiTouch = false;
                       },
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,

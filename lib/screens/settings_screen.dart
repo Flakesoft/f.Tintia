@@ -675,18 +675,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: settings.dragPickMode,
                             onChanged: settings.setDragPickMode,
                           ),
-                          _toggleRow(
-                            title: l10n.settingsSimpleMode,
-                            subtitle: l10n.settingsSimpleModeSubtitle,
-                            value: settings.simpleMode,
-                            onChanged: settings.setSimpleMode,
-                          ),
-                          _toggleRow(
-                            title: l10n.settingsDragPickTitle,
-                            subtitle: l10n.settingsDragPickSubtitle,
-                            value: settings.dragPickMode,
-                            onChanged: settings.setDragPickMode,
-                          ),
                         ]),
                         _buildSection(l10n.settingsColorsSection, [
                           _choiceRow(
