@@ -638,6 +638,22 @@
     "@recipeSaved": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nConfirmation shown after saving a mixer or gradient recipe. Keep it lowercase."
     },
+    "deleteConfirmTitle": "izbrisati ovo?",
+    "@deleteConfirmTitle": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTitle of the deletion confirmation dialog. Keep it lowercase."
+    },
+    "deleteConfirmMessage": "ovo se ne može poništiti.",
+    "@deleteConfirmMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nBody of the deletion confirmation dialog. Keep it lowercase."
+    },
+    "commonDelete": "izbriši",
+    "@commonDelete": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nDestructive button label in confirmation dialogs. Keep it lowercase."
+    },
+    "deletedMessage": "izbrisano",
+    "@deletedMessage": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSnackbar text confirming a deletion. Keep it lowercase."
+    },
     "settingsDynamicColorTitle": "dinamičke boje",
     "@settingsDynamicColorTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

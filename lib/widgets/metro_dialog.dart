@@ -2,7 +2,35 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/metro_theme.dart';
+
+/// Asks before a destructive action ("delete this?" / "this cannot be
+/// undone."). Returns true only when the user confirms.
+Future<bool> confirmDelete(
+  BuildContext context, {
+  required String title,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final confirmed = await showMetroDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(l10n.deleteConfirmMessage),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.commonDelete),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
 
 /// Shows a dialog with the Windows Phone swivel entrance: the dialog
 /// turns in about its horizontal center axis (-45 degrees to flat,

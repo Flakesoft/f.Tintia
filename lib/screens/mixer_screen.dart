@@ -9,6 +9,7 @@ import '../services/color_history_service.dart';
 import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import '../widgets/metro_app_bar.dart';
+import '../widgets/metro_dialog.dart';
 import '../widgets/metro_color_picker.dart';
 import '../widgets/metro_page_scaffold.dart';
 import '../widgets/metro_slider.dart';
@@ -75,6 +76,29 @@ class _MixerScreenState extends State<MixerScreen> {
       }
     }
     _recipes = parsed;
+  }
+
+  Future<void> _confirmDeleteRecipe(int index) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await confirmDelete(
+      context,
+      title: l10n.mixerSaveRecipe,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _recipes.removeAt(index);
+    });
+    _persistRecipes();
+
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.deletedMessage)),
+    );
   }
 
   void _persistRecipes() {
@@ -595,11 +619,12 @@ class _MixerScreenState extends State<MixerScreen> {
                                       _amount = _recipes[i].$2;
                                     });
                                   },
-                                  onLongPress: () {
-                                    setState(() {
-                                      _recipes.removeAt(i);
-                                    });
-                                    _persistRecipes();
+                                  onLongPress: () =>
+                                      unawaited(_confirmDeleteRecipe(i)),
+                                  onSecondaryTapDown: (_) {
+                                    MetroSecondaryTapSuppressor.suppressNext =
+                                        true;
+                                    unawaited(_confirmDeleteRecipe(i));
                                   },
                                   child: Container(
                                     width: 96,
@@ -613,12 +638,8 @@ class _MixerScreenState extends State<MixerScreen> {
                                 ),
                                 IconButton(
                                   tooltip: l10n.commonRemoveColor,
-                                  onPressed: () {
-                                    setState(() {
-                                      _recipes.removeAt(i);
-                                    });
-                                    _persistRecipes();
-                                  },
+                                  onPressed: () =>
+                                      unawaited(_confirmDeleteRecipe(i)),
                                   icon: const Icon(
                                     Icons.delete_outline,
                                     size: 18,

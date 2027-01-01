@@ -183,8 +183,21 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
     );
   }
 
-  Future<void> _removeEntry(SavedColorEntry entry) async {
+  Future<void> _removeEntry(
+    SavedColorEntry entry, {
+    bool skipConfirm = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
+
+    if (!skipConfirm) {
+      final confirmed = await confirmDelete(
+        context,
+        title: ColorFormat.hex.format(entry.color),
+      );
+      if (!confirmed || !mounted) {
+        return;
+      }
+    }
 
     await ColorHistoryService.removeColor(entry.color);
 
@@ -357,9 +370,16 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    final confirmed = await confirmDelete(
+                      dialogContext,
+                      title: ColorFormat.hex.format(entry.color),
+                    );
+                    if (!confirmed || !dialogContext.mounted) {
+                      return;
+                    }
                     Navigator.of(dialogContext).pop();
-                    _removeEntry(entry);
+                    _removeEntry(entry, skipConfirm: true);
                   },
                   child: Text(l10n.commonRemoveColor),
                 ),
@@ -735,6 +755,11 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
       return;
     }
 
+    final confirmed = await confirmDelete(context, title: folder);
+    if (!confirmed || !mounted) {
+      return;
+    }
+
     setState(() {
       for (final entry in _entries) {
         if (entry.folder == folder) {
@@ -752,6 +777,14 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
           .where((name) => name != folder)
           .toList(),
     );
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).deletedMessage)),
+    );
   }
 
   Widget _buildFolderChip(String? folder, AppLocalizations l10n) {
@@ -767,6 +800,12 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
       },
       onLongPress:
           folder == null || folder.isEmpty ? null : () => _deleteFolder(folder),
+      onSecondaryTapDown: folder == null || folder.isEmpty
+          ? null
+          : (_) {
+              MetroSecondaryTapSuppressor.suppressNext = true;
+              _deleteFolder(folder);
+            },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -967,6 +1006,10 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
           child: GestureDetector(
             onTap: onTap,
             onLongPress: onDelete,
+            onSecondaryTapDown: (_) {
+              MetroSecondaryTapSuppressor.suppressNext = true;
+              onDelete();
+            },
             child: Container(
               height: 56,
               decoration: BoxDecoration(
@@ -990,6 +1033,69 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
           icon: const Icon(Icons.delete_outline),
         ),
       ],
+    );
+  }
+
+  Future<void> _confirmDeleteMixerRecipe(int index) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await confirmDelete(
+      context,
+      title: l10n.savedSectionRecipes,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+
+    final updated = [...SettingsService.instance.mixerRecipes]..removeAt(index);
+    await SettingsService.instance.setMixerRecipes(updated);
+
+    if (!mounted) {
+      return;
+    }
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.deletedMessage)),
+    );
+  }
+
+  Future<void> _confirmDeleteGradientRecipe(int index) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await confirmDelete(
+      context,
+      title: l10n.savedSectionRecipes,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+
+    final updated = [...SettingsService.instance.gradientRecipes]
+      ..removeAt(index);
+    await SettingsService.instance.setGradientRecipes(updated);
+
+    if (!mounted) {
+      return;
+    }
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.deletedMessage)),
+    );
+  }
+
+  Future<void> _confirmDeleteProject(SavedProject project) async {
+    final confirmed = await confirmDelete(context, title: project.name);
+    if (!confirmed || !mounted) {
+      return;
+    }
+
+    widget.onDeleteProject(project);
+
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).deletedMessage),
+      ),
     );
   }
 
@@ -1033,11 +1139,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
             colors: colors,
             trailing: '${(amount * 100).round()}%',
             onTap: () => widget.onApplyMixerRecipe((colors, amount)),
-            onDelete: () {
-              final updated = [...mixerRaw]..removeAt(index);
-              SettingsService.instance.setMixerRecipes(updated);
-              setState(() {});
-            },
+            onDelete: () => unawaited(_confirmDeleteMixerRecipe(index)),
           ),
           const SizedBox(height: MetroLayout.tileGap),
         ],
@@ -1047,11 +1149,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
             positions: stops.map((s) => s.$2).toList(),
             trailing: '${angle.round()}°',
             onTap: () => widget.onApplyGradientRecipe((stops, angle)),
-            onDelete: () {
-              final updated = [...gradientRaw]..removeAt(index);
-              SettingsService.instance.setGradientRecipes(updated);
-              setState(() {});
-            },
+            onDelete: () => unawaited(_confirmDeleteGradientRecipe(index)),
           ),
           const SizedBox(height: MetroLayout.tileGap),
         ],
@@ -1163,6 +1261,10 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: GestureDetector(
                 onTap: () => widget.onApplyProject(project),
+                onSecondaryTapDown: (_) {
+                  MetroSecondaryTapSuppressor.suppressNext = true;
+                  unawaited(_confirmDeleteProject(project));
+                },
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -1224,7 +1326,8 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
                       ),
                       IconButton(
                         tooltip: l10n.commonRemoveColor,
-                        onPressed: () => widget.onDeleteProject(project),
+                        onPressed: () =>
+                            unawaited(_confirmDeleteProject(project)),
                         icon: const Icon(Icons.delete_outline),
                       ),
                     ],

@@ -479,6 +479,19 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                                           }
                                         });
                                       },
+                                      onSecondaryTapDown: (_) {
+                                        MetroSecondaryTapSuppressor
+                                            .suppressNext = true;
+                                        if (_stops!.length <= 2) {
+                                          return;
+                                        }
+                                        setState(() {
+                                          _stops!.removeAt(i);
+                                          if (_selected >= _stops!.length) {
+                                            _selected = _stops!.length - 1;
+                                          }
+                                        });
+                                      },
                                       child: Container(
                                         width: 28,
                                         height: 28,

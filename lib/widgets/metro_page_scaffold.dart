@@ -7,6 +7,13 @@ import '../theme/metro_theme.dart';
 import 'metro_app_bar.dart';
 import 'metro_pivot.dart';
 
+/// Set by widgets that handle a right-click themselves (tiles with a
+/// long-press action, chips, ...) so the scaffold's right-click app-bar
+/// toggle doesn't also fire for the same click.
+class MetroSecondaryTapSuppressor {
+  static bool suppressNext = false;
+}
+
 /// Page chrome shared by every top-level page of the app: the Windows 8
 /// pivot header, plus the top and bottom app bars.
 ///
@@ -97,6 +104,11 @@ class _MetroPageScaffoldState extends State<MetroPageScaffold> {
   }
 
   void _toggleBoth() {
+    if (MetroSecondaryTapSuppressor.suppressNext) {
+      MetroSecondaryTapSuppressor.suppressNext = false;
+      return;
+    }
+
     if (_topVisible || _bottomVisible) {
       _topTimer?.cancel();
       _bottomTimer?.cancel();
@@ -206,12 +218,10 @@ class _MetroPageScaffoldState extends State<MetroPageScaffold> {
                 child: Visibility(
                   visible: !_bottomVisible,
                   child: Tooltip(
-                    message:
-                        AppLocalizations.of(context).commonOpenMenu,
+                    message: AppLocalizations.of(context).commonOpenMenu,
                     child: Semantics(
                       button: true,
-                      label:
-                          AppLocalizations.of(context).commonOpenMenu,
+                      label: AppLocalizations.of(context).commonOpenMenu,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () => _showBottom(timed: true),
@@ -266,8 +276,7 @@ class _MetroPageScaffoldState extends State<MetroPageScaffold> {
                   onEnter: (_) => _showBottom(),
                   onExit: (_) => _scheduleHideBottom(),
                   child: AnimatedSlide(
-                    offset:
-                        _bottomVisible ? Offset.zero : const Offset(0, 1),
+                    offset: _bottomVisible ? Offset.zero : const Offset(0, 1),
                     duration: MetroMotion.pageDuration,
                     curve: MetroMotion.pageCurve,
                     child: MetroAppBar(commands: widget.commands),
