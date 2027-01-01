@@ -32,6 +32,10 @@ class ImageViewer extends StatefulWidget {
   /// Called with the tapped point in scaled-image coordinates.
   final ValueChanged<Offset> onTap;
 
+  /// Called for eyedropper/keyboard commits, which must pick the exact
+  /// pixel (no area averaging). Falls back to [onTap] when null.
+  final ValueChanged<Offset>? onTapExact;
+
   /// Called with a point in the compare image's scaled coordinates.
   final ValueChanged<Offset>? onTapCompare;
 
@@ -67,6 +71,7 @@ class ImageViewer extends StatefulWidget {
     required this.imageKey,
     required this.transformationController,
     required this.onTap,
+    this.onTapExact,
     this.onTapCompare,
     this.maxHeight,
     this.externalMarkerNormalized,
@@ -203,6 +208,7 @@ class _ImageViewerState extends State<ImageViewer> {
     Offset scaledLocal, {
     bool fromCompare = false,
     bool fromKeyboard = false,
+    bool exact = false,
   }) {
     _markerFromCompare = fromCompare;
     if (!fromKeyboard) {
@@ -215,6 +221,8 @@ class _ImageViewerState extends State<ImageViewer> {
 
     if (fromCompare) {
       widget.onTapCompare?.call(scaledLocal);
+    } else if (exact) {
+      (widget.onTapExact ?? widget.onTap)(scaledLocal);
     } else {
       widget.onTap(scaledLocal);
     }
@@ -380,7 +388,7 @@ class _ImageViewerState extends State<ImageViewer> {
       // the exact release position; this is only a fallback.
       if (live != null && !_eyedropperCommitted) {
         _eyedropperCommitted = true;
-        _commitPick(live);
+        _commitPick(live, exact: true);
       }
     }
 
@@ -473,9 +481,9 @@ class _ImageViewerState extends State<ImageViewer> {
       _eyedropperActive = false;
       _livePick = null;
       _eyedropperCommitted = true;
-      // Commit at the exact release position — the same point a tap
-      // at this spot would have produced.
-      _commitPick(event.localPosition - _translation);
+      // Commit at the exact release position, pixel-perfect (no area
+      // averaging) — the same pixel the loupe center is showing.
+      _commitPick(event.localPosition - _translation, exact: true);
     }
   }
 
@@ -574,6 +582,7 @@ class _ImageViewerState extends State<ImageViewer> {
           _commitPick(
             Offset(norm.dx * size.width, norm.dy * size.height),
             fromKeyboard: true,
+            exact: true,
           );
           setState(() {
             _keyboardActive = true;
@@ -1036,8 +1045,14 @@ class _ImageViewerState extends State<ImageViewer> {
             _kbdNorm.dy * scaledHeight,
           );
           final source = widget.imageState.image;
-          final cx = (_kbdNorm.dx * (source.width - 1)).round();
-          final cy = (_kbdNorm.dy * (source.height - 1)).round();
+          final cx = (_kbdNorm.dx * source.width).floor().clamp(
+                0,
+                source.width - 1,
+              );
+          final cy = (_kbdNorm.dy * source.height).floor().clamp(
+                0,
+                source.height - 1,
+              );
           final pixel = source.getPixel(cx, cy);
           markerColor = Color.fromARGB(
             pixel.a.toInt(),
@@ -1071,8 +1086,8 @@ class _ImageViewerState extends State<ImageViewer> {
           loupeImagePoint = Offset(imageX, imageY);
 
           final source = widget.imageState.image;
-          final cx = imageX.round().clamp(0, source.width - 1);
-          final cy = imageY.round().clamp(0, source.height - 1);
+          final cx = imageX.floor().clamp(0, source.width - 1);
+          final cy = imageY.floor().clamp(0, source.height - 1);
           final pixel = source.getPixel(cx, cy);
           final centerColor = Color.fromARGB(
             pixel.a.toInt(),
@@ -1429,8 +1444,8 @@ class _LoupePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const cells = 11;
     final cellSize = size.width / cells;
-    final centerPixelX = centerX.round();
-    final centerPixelY = centerY.round();
+    final centerPixelX = centerX.floor();
+    final centerPixelY = centerY.floor();
     final gridPaint = Paint()..style = PaintingStyle.stroke;
     gridPaint.color = Colors.black.withValues(alpha: 0.15);
 

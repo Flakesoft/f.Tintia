@@ -359,14 +359,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Average color of a 9x9 area around an image pixel.
-  Color _sampleAverage(img.Image source, int centerX, int centerY) {
+  Color _sampleAverage(
+    img.Image source,
+    int centerX,
+    int centerY, {
+    int radius = 4,
+  }) {
     var redSum = 0;
     var greenSum = 0;
     var blueSum = 0;
     var alphaSum = 0;
     var sampleCount = 0;
 
-    const radius = 4;
     for (var dy = -radius; dy <= radius; dy++) {
       for (var dx = -radius; dx <= radius; dx++) {
         final sampleX = (centerX + dx).clamp(0, source.width - 1);
@@ -437,7 +441,11 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_extractPalette(currentImage));
   }
 
-  void _handleImageTap(Offset localPosition, {required bool fromCompare}) {
+  void _handleImageTap(
+    Offset localPosition, {
+    required bool fromCompare,
+    bool exact = false,
+  }) {
     final sourceState = fromCompare ? _compareState : imageState;
     if (sourceState == null) {
       return;
@@ -455,18 +463,25 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    // Floor (not round): scaled point -> the pixel AREA containing it.
+    // Rounding would shift every pick by half a pixel.
     final x = (localPosition.dx * sourceState.image.width / displayedSize.width)
-        .clamp(0, sourceState.image.width - 1)
-        .round();
+        .floor()
+        .clamp(0, sourceState.image.width - 1);
 
     final y =
         (localPosition.dy * sourceState.image.height / displayedSize.height)
-            .clamp(0, sourceState.image.height - 1)
-            .round();
+            .floor()
+            .clamp(0, sourceState.image.height - 1);
 
-    // Average a small area around the tap instead of a single noisy
-    // pixel (JPEG artifacts make one-pixel picks unreliable).
-    final color = _sampleAverage(sourceState.image, x, y);
+    // Taps average a small area (JPEG artifacts make one-pixel picks
+    // unreliable); eyedropper/keyboard commits are pixel-exact.
+    final color = _sampleAverage(
+      sourceState.image,
+      x,
+      y,
+      radius: exact ? 0 : 4,
+    );
 
     final normalized = fromCompare
         ? null
@@ -866,6 +881,8 @@ class _HomeScreenState extends State<HomeScreen> {
           transformationController: _transformationController,
           onImageTap: (local) => _handleImageTap(local, fromCompare: false),
           onTapCompare: (local) => _handleImageTap(local, fromCompare: true),
+          onTapExact: (local) =>
+              _handleImageTap(local, fromCompare: false, exact: true),
           onSelectImage: _selectImage,
           onRefreshPalette: _refreshPalette,
           isPaletteLoading: isPaletteLoading,
@@ -1015,6 +1032,7 @@ class _HomePage extends StatelessWidget {
   final List<Color> recentColors;
   final ValueChanged<Color> onSelectRecentColor;
   final ValueChanged<Offset>? onTapCompare;
+  final ValueChanged<Offset>? onTapExact;
   final VoidCallback onToggleCrop;
   final VoidCallback onRotateImage;
   final VoidCallback onFlipImage;
@@ -1060,6 +1078,7 @@ class _HomePage extends StatelessWidget {
     required this.recentColors,
     required this.onSelectRecentColor,
     this.onTapCompare,
+    this.onTapExact,
     required this.onToggleCrop,
     required this.onRotateImage,
     required this.onFlipImage,
@@ -1201,6 +1220,7 @@ class _HomePage extends StatelessWidget {
           recentImagePaths: recentImagePaths,
           onOpenFilePath: onOpenFilePath,
           onTapCompare: onTapCompare,
+          onTapExact: onTapExact,
           cropMode: cropMode,
           onCropApplied: onCropApplied,
           onCropCancelled: onCropCancelled,
@@ -1233,6 +1253,7 @@ class _HomeBody extends StatelessWidget {
   final List<String> recentImagePaths;
   final ValueChanged<String> onOpenFilePath;
   final ValueChanged<Offset>? onTapCompare;
+  final ValueChanged<Offset>? onTapExact;
   final bool cropMode;
   final ValueChanged<Rect> onCropApplied;
   final VoidCallback onCropCancelled;
@@ -1260,6 +1281,7 @@ class _HomeBody extends StatelessWidget {
     required this.recentImagePaths,
     required this.onOpenFilePath,
     required this.onTapCompare,
+    required this.onTapExact,
     required this.cropMode,
     required this.onCropApplied,
     required this.onCropCancelled,
@@ -1305,6 +1327,7 @@ class _HomeBody extends StatelessWidget {
           compareImageKey: compareImageKey,
           compareImageSize: compareImageSize,
           onTapCompare: onTapCompare,
+          onTapExact: onTapExact,
           dragPickMode: dragPickMode,
         );
 
