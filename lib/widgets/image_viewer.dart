@@ -14,16 +14,18 @@ import 'metro_slider.dart';
 
 /// The picked image, shown large enough to tap colors from.
 ///
-/// Zoom and pan are done with plain layout only: pinch scales a
-/// `Positioned` image inside a clipped viewport stack. There are no
-/// transform widgets, no containers and no InteractiveViewer around
-/// the image — those layers made the preview paint blank gray on
-/// Windows, while the bare explicit-size image paints correctly.
+/// All pointer interaction runs through ONE explicit state machine fed
+/// by raw `Listener` pointer events (down/move/up/cancel by pointer
+/// id). Tap, pan, pinch, press-and-hold eyedropper, and double-tap
+/// reset are states of that machine — no competing gesture recognizers
+/// can disagree about position or timing, which is what made previous
+/// eyedropper attempts imprecise.
 ///
-/// Extras on top of the base stage: mouse-wheel zoom, press-and-hold
-/// drag eyedropper with a pixel loupe, keyboard crosshair, crop mode,
-/// two-image compare, zoom buttons with a percentage badge, and an
-/// adjustments panel (applied by the parent).
+/// Zoom/pan are plain layout (a `Positioned` image at scaled size in a
+/// clipped viewport stack): no transform widgets, no containers and no
+/// InteractiveViewer around the image — those layers made the preview
+/// paint blank gray on Windows, while the bare explicit-size image
+/// paints correctly.
 class ImageViewer extends StatefulWidget {
   final ImageState imageState;
   final GlobalKey imageKey;
@@ -36,7 +38,7 @@ class ImageViewer extends StatefulWidget {
   /// pixel (no area averaging). Falls back to [onTap] when null.
   final ValueChanged<Offset>? onTapExact;
 
-  /// Called with a point in the compare image's scaled coordinates.
+  /// Called with a point in the compare image's coordinates.
   final ValueChanged<Offset>? onTapCompare;
 
   /// Maximum height of the stage. Defaults to 55% of screen height.
@@ -91,34 +93,34 @@ class ImageViewer extends StatefulWidget {
 }
 
 class _ImageViewerState extends State<ImageViewer> {
+  // ----- unified pointer state machine -----
+  final Map<int, Offset> _pointers = {};
+  bool _maybeTap = false;
+  bool _panning = false;
+  bool _pinching = false;
+  bool _eyedropperActive = false;
+  bool _eyedropperCandidate = false;
+  bool _uiHandledGesture = false;
+  Offset _downPos = Offset.zero;
+  DateTime _downAt = DateTime.now();
+  Offset _lastPanPos = Offset.zero;
+  double _pinchStartDist = 0;
+  double _pinchStartScale = 1;
+  Offset _pinchStartMid = Offset.zero;
+  Offset _pinchStartTranslation = Offset.zero;
+  Offset? _lastTapPos;
+  DateTime? _lastTapAt;
+  Timer? _eyedropperTimer;
+
+  // ----- image / marker state -----
   Offset? _markerPosition;
   bool _markerFromCompare = false;
-
-  bool _isMultiTouch = false;
+  Offset? _hoverLocal;
+  Offset _pointerStagePos = Offset.zero;
+  Offset? _livePick;
 
   double _scale = 1;
   Offset _translation = Offset.zero;
-
-  double _startScale = 1;
-  Offset _startTranslation = Offset.zero;
-  Offset _startFocalPoint = Offset.zero;
-
-  // Press-and-hold drag eyedropper + hover loupe state. Eyedropper
-  // tracking runs on raw pointer events (exact down/move/up positions),
-  // not on the scale recognizer, whose focal point only starts moving
-  // after slop and can lag the release position.
-  bool _scaling = false;
-  bool _panIntended = false;
-  bool _eyedropperActive = false;
-  bool _eyedropperCommitted = false;
-  Offset? _livePick;
-  Offset? _hoverLocal;
-  Timer? _eyedropperTimer;
-  bool _pointerDown = false;
-  bool _eyedropperCandidate = false;
-  int _activePointers = 0;
-  Offset _pointerStagePos = Offset.zero;
-  Offset _downPos = Offset.zero;
 
   // Keyboard crosshair.
   final FocusNode _focusNode = FocusNode();
@@ -167,8 +169,9 @@ class _ImageViewerState extends State<ImageViewer> {
       _translation = Offset.zero;
       _markerPosition = null;
       _markerFromCompare = false;
-      _isMultiTouch = false;
       _keyboardActive = false;
+      _eyedropperActive = false;
+      _livePick = null;
     }
 
     if (!oldWidget.cropMode && widget.cropMode) {
@@ -194,6 +197,7 @@ class _ImageViewerState extends State<ImageViewer> {
       _markerFromCompare = false;
       _keyboardActive = false;
       _eyedropperActive = false;
+      _livePick = null;
     }
   }
 
@@ -203,6 +207,8 @@ class _ImageViewerState extends State<ImageViewer> {
     _focusNode.dispose();
     super.dispose();
   }
+
+  // ----- picking -----
 
   void _commitPick(
     Offset scaledLocal, {
@@ -228,227 +234,147 @@ class _ImageViewerState extends State<ImageViewer> {
     }
   }
 
-  void _handleTap(TapUpDetails details) {
-    // The eyedropper already committed this release in _handleScaleEnd;
-    // don't pick twice for one gesture.
-    if (_eyedropperCommitted) {
-      _eyedropperCommitted = false;
-      return;
-    }
-
-    if (_isMultiTouch || widget.cropMode) {
-      return;
-    }
-
-    _focusNode.requestFocus();
-
-    if (_compareOn) {
-      final splitX = _compareSplit * _lastBaseSize.width;
-      if (details.localPosition.dx < splitX) {
-        final rect = _mainFitRect;
-        if (rect == null) {
-          return;
-        }
-        _commitPick(details.localPosition - rect.topLeft);
-      } else {
-        final rect = _compareFitRect;
-        if (rect == null) {
-          return;
-        }
-        _commitPick(
-          details.localPosition - rect.topLeft,
-          fromCompare: true,
-        );
-      }
-      return;
-    }
-
-    // Detector coordinates are viewport coordinates; subtracting the
-    // pan offset lands in the scaled image's coordinate space, which
-    // is what the caller's render-box mapping expects.
-    _commitPick(details.localPosition - _translation);
-  }
-
-  void _handleScaleStart(ScaleStartDetails details) {
-    _focusNode.requestFocus();
-
-    if (widget.cropMode) {
-      setState(() {
-        _cropStart = details.localFocalPoint;
-        _cropCurrent = details.localFocalPoint;
-      });
-      return;
-    }
-
-    if (_compareOn) {
-      return;
-    }
-
-    _startScale = _scale;
-    _startTranslation = _translation;
-    _startFocalPoint = details.localFocalPoint;
-    _scaling = true;
-    _panIntended = false;
-    _eyedropperActive = false;
-    _eyedropperCommitted = false;
-    _livePick = null;
-    _isMultiTouch = details.pointerCount > 1;
-
-    if (_isMultiTouch) {
-      setState(() {
-        _markerPosition = null;
-      });
-    }
-
-    // Eyedropper activation is driven by the Listener's raw pointer
-    // events (see _handlePointerDown), not by this recognizer: the
-    // scale recognizer doesn't start until movement passes slop, so
-    // a stationary hold would never be detected through it.
-  }
-
-  void _handleScaleUpdate(
-    ScaleUpdateDetails details,
-    double viewportWidth,
-    double viewportHeight,
-    double baseWidth,
-    double baseHeight,
-  ) {
-    if (widget.cropMode) {
-      setState(() {
-        _cropCurrent = details.localFocalPoint;
-      });
-      return;
-    }
-
-    if (_compareOn) {
-      return;
-    }
-
-    if (details.pointerCount > 1) {
-      // A second finger means pinch: abandon the eyedropper so the
-      // zoom below takes over instead of being swallowed by it.
-      _isMultiTouch = true;
-      _eyedropperActive = false;
-      _livePick = null;
-      _eyedropperTimer?.cancel();
-      _markerPosition = null;
-    }
-
-    // While the eyedropper is active (tracked by raw pointer events
-    // in the Listener below), the scale recognizer must not pan/zoom.
-    if (_eyedropperActive) {
-      return;
-    }
-
-    if (!_panIntended &&
-        (details.localFocalPoint - _startFocalPoint).distance > 12) {
-      _panIntended = true;
-      _eyedropperTimer?.cancel();
-    }
-
-    final newScale = (_startScale * details.scale).clamp(0.8, 5.0);
-    final ratio = newScale / _startScale;
-    var newTranslation = details.localFocalPoint -
-        (_startFocalPoint - _startTranslation) * ratio;
-
-    // The pivot for zoom is the stage origin: keep the scaled image
-    // reachable inside the viewport with a 50px margin.
-    const margin = 50.0;
-    final scaledWidth = baseWidth * newScale;
-    final scaledHeight = baseHeight * newScale;
-    newTranslation = Offset(
-      newTranslation.dx.clamp(margin - scaledWidth, viewportWidth - margin),
-      newTranslation.dy.clamp(margin - scaledHeight, viewportHeight - margin),
-    );
-
+  void _activateEyedropper(Offset stagePos) {
     setState(() {
-      _scale = newScale;
-      _translation = newTranslation;
+      _eyedropperActive = true;
+      _maybeTap = false;
+      _livePick = stagePos - _translation;
+      _markerPosition = _livePick;
     });
   }
 
-  void _handleScaleEnd(ScaleEndDetails details) {
-    if (widget.cropMode) {
-      _finishCrop();
-      return;
-    }
-
-    if (_compareOn) {
-      return;
-    }
-
-    _scaling = false;
-    _eyedropperTimer?.cancel();
-
-    if (_eyedropperActive) {
-      final live = _livePick;
-      _eyedropperActive = false;
-      _livePick = null;
-      // The Listener's pointer-up handler normally commits first with
-      // the exact release position; this is only a fallback.
-      if (live != null && !_eyedropperCommitted) {
-        _eyedropperCommitted = true;
-        _commitPick(live, exact: true);
-      }
-    }
-
-    _isMultiTouch = false;
+  Offset _clampTranslation(Offset translation, double scale) {
+    const margin = 50.0;
+    final scaledWidth = _lastBaseSize.width * scale;
+    final scaledHeight = _lastBaseSize.height * scale;
+    return Offset(
+      translation.dx.clamp(
+        margin - scaledWidth,
+        _lastBaseSize.width - margin,
+      ),
+      translation.dy.clamp(
+        margin - scaledHeight,
+        _lastBaseSize.height - margin,
+      ),
+    );
   }
+
+  // ----- pointer events (single source of truth) -----
 
   void _handlePointerDown(PointerDownEvent event) {
-    _activePointers++;
+    _focusNode.requestFocus();
+    _pointers[event.pointer] = event.localPosition;
     _pointerStagePos = event.localPosition;
 
-    if (widget.cropMode || _compareOn) {
-      return;
-    }
-
-    if (_activePointers > 1) {
-      _eyedropperCandidate = false;
-      _eyedropperTimer?.cancel();
-      if (_eyedropperActive) {
+    if (widget.cropMode) {
+      if (_pointers.length == 1) {
         setState(() {
-          _eyedropperActive = false;
-          _livePick = null;
+          _cropStart = event.localPosition;
+          _cropCurrent = event.localPosition;
         });
       }
       return;
     }
 
-    _pointerDown = true;
-    _downPos = event.localPosition;
-    _eyedropperCommitted = false;
+    if (_compareOn) {
+      if (_pointers.length == 1) {
+        _downPos = event.localPosition;
+        _downAt = DateTime.now();
+        _maybeTap = true;
+      }
+      return;
+    }
 
-    if (widget.dragPickMode) {
-      setState(() {
-        _eyedropperActive = true;
-        _livePick = _pointerStagePos - _translation;
-        _markerPosition = _livePick;
+    if (_pointers.length == 1) {
+      _downPos = event.localPosition;
+      _downAt = DateTime.now();
+      _maybeTap = true;
+      _panning = false;
+      _pinching = false;
+      _eyedropperActive = false;
+      _livePick = null;
+
+      if (widget.dragPickMode) {
+        _activateEyedropper(event.localPosition);
+        return;
+      }
+
+      _eyedropperCandidate = true;
+      _eyedropperTimer?.cancel();
+      _eyedropperTimer = Timer(const Duration(milliseconds: 250), () {
+        if (mounted &&
+            _pointers.length == 1 &&
+            _eyedropperCandidate &&
+            (_pointerStagePos - _downPos).distance < 6) {
+          _activateEyedropper(_pointerStagePos);
+        }
       });
       return;
     }
 
-    _eyedropperCandidate = true;
-    _eyedropperTimer?.cancel();
-    _eyedropperTimer = Timer(const Duration(milliseconds: 250), () {
-      if (mounted &&
-          _pointerDown &&
-          _eyedropperCandidate &&
-          _activePointers == 1 &&
-          (_pointerStagePos - _downPos).distance < 6) {
-        setState(() {
-          _eyedropperActive = true;
-          _livePick = _pointerStagePos - _translation;
-          _markerPosition = _livePick;
-        });
-      }
-    });
+    if (_pointers.length == 2) {
+      _maybeTap = false;
+      _eyedropperCandidate = false;
+      _eyedropperTimer?.cancel();
+
+      final points = _pointers.values.toList();
+      _pinching = true;
+      _pinchStartDist = (points[0] - points[1]).distance;
+      _pinchStartScale = _scale;
+      _pinchStartMid = (points[0] + points[1]) / 2;
+      _pinchStartTranslation = _translation;
+
+      setState(() {
+        _eyedropperActive = false;
+        _livePick = null;
+        _markerPosition = null;
+        _keyboardActive = false;
+      });
+    }
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
+    _pointers[event.pointer] = event.localPosition;
     _pointerStagePos = event.localPosition;
 
-    if (widget.cropMode || _compareOn) {
+    if (_uiHandledGesture) {
+      return;
+    }
+
+    if (widget.cropMode) {
+      if (_pointers.length == 1) {
+        setState(() {
+          _cropCurrent = event.localPosition;
+        });
+      }
+      return;
+    }
+
+    if (_compareOn) {
+      if (_maybeTap && (event.localPosition - _downPos).distance > 12) {
+        _maybeTap = false;
+      }
+      return;
+    }
+
+    if (_pinching && _pointers.length >= 2) {
+      final points = _pointers.values.toList();
+      final distance = (points[0] - points[1]).distance;
+      final mid = (points[0] + points[1]) / 2;
+      if (_pinchStartDist <= 0) {
+        return;
+      }
+      final newScale =
+          (_pinchStartScale * distance / _pinchStartDist).clamp(0.8, 5.0);
+      final ratio = newScale / _pinchStartScale;
+      final newTranslation = _clampTranslation(
+        mid - (_pinchStartMid - _pinchStartTranslation) * ratio,
+        newScale,
+      );
+      setState(() {
+        _scale = newScale;
+        _translation = newTranslation;
+      });
       return;
     }
 
@@ -461,29 +387,152 @@ class _ImageViewerState extends State<ImageViewer> {
       return;
     }
 
-    if (_eyedropperCandidate &&
-        (event.localPosition - _downPos).distance > 12) {
-      _eyedropperCandidate = false;
-      _eyedropperTimer?.cancel();
+    if (_panning) {
+      final delta = event.localPosition - _lastPanPos;
+      _lastPanPos = event.localPosition;
+      setState(() {
+        _translation = _clampTranslation(_translation + delta, _scale);
+      });
+      return;
+    }
+
+    if (_maybeTap) {
+      if ((event.localPosition - _downPos).distance > 12) {
+        // Genuine drag: become a pan, cancel tap/eyedropper candidacy.
+        _maybeTap = false;
+        _eyedropperCandidate = false;
+        _eyedropperTimer?.cancel();
+        _panning = true;
+        _lastPanPos = event.localPosition;
+      } else if (DateTime.now().difference(_downAt) >=
+          const Duration(milliseconds: 250)) {
+        _activateEyedropper(event.localPosition);
+      }
     }
   }
 
   void _handlePointerUp(PointerUpEvent event) {
-    _activePointers = (_activePointers - 1).clamp(0, 999);
+    _pointers.remove(event.pointer);
     _pointerStagePos = event.localPosition;
 
-    final wasEyedropper = _eyedropperActive && !widget.cropMode && !_compareOn;
-    _pointerDown = false;
-    _eyedropperCandidate = false;
-    _eyedropperTimer?.cancel();
+    final uiHandled = _uiHandledGesture;
+    _uiHandledGesture = false;
+    if (uiHandled) {
+      if (_pointers.isEmpty) {
+        _maybeTap = false;
+        _panning = false;
+        _pinching = false;
+        _eyedropperCandidate = false;
+        _eyedropperTimer?.cancel();
+      }
+      return;
+    }
 
-    if (wasEyedropper) {
+    if (widget.cropMode) {
+      if (_pointers.isEmpty) {
+        _finishCrop();
+      }
+      return;
+    }
+
+    if (_compareOn) {
+      if (_pointers.isEmpty &&
+          _maybeTap &&
+          (event.localPosition - _downPos).distance < 12 &&
+          DateTime.now().difference(_downAt) <
+              const Duration(milliseconds: 400)) {
+        _maybeTap = false;
+        _handleCompareTap(event.localPosition);
+      } else {
+        _maybeTap = false;
+      }
+      return;
+    }
+
+    if (_pinching) {
+      if (_pointers.length < 2) {
+        _pinching = false;
+      }
+      return;
+    }
+
+    if (_eyedropperActive) {
       _eyedropperActive = false;
       _livePick = null;
-      _eyedropperCommitted = true;
       // Commit at the exact release position, pixel-perfect (no area
       // averaging) — the same pixel the loupe center is showing.
       _commitPick(event.localPosition - _translation, exact: true);
+      return;
+    }
+
+    if (_maybeTap && _pointers.isEmpty) {
+      _maybeTap = false;
+      final isDoubleTap = _lastTapAt != null &&
+          DateTime.now().difference(_lastTapAt!) <
+              const Duration(milliseconds: 300) &&
+          _lastTapPos != null &&
+          (event.localPosition - _lastTapPos!).distance < 24;
+      _lastTapAt = DateTime.now();
+      _lastTapPos = event.localPosition;
+
+      if (isDoubleTap) {
+        setState(() {
+          _scale = 1;
+          _translation = Offset.zero;
+          _markerPosition = null;
+          _keyboardActive = false;
+        });
+        return;
+      }
+
+      _commitPick(event.localPosition - _translation);
+      return;
+    }
+
+    if (_pointers.isEmpty) {
+      _panning = false;
+    }
+  }
+
+  void _handleCompareTap(Offset stageLocal) {
+    final splitX = _compareSplit * _lastBaseSize.width;
+    if (stageLocal.dx < splitX) {
+      final rect = _mainFitRect;
+      if (rect == null) {
+        return;
+      }
+      _commitPick(stageLocal - rect.topLeft);
+    } else {
+      final rect = _compareFitRect;
+      if (rect == null) {
+        return;
+      }
+      _commitPick(stageLocal - rect.topLeft, fromCompare: true);
+    }
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    _pointers.clear();
+    _eyedropperTimer?.cancel();
+    _maybeTap = false;
+    _panning = false;
+    _pinching = false;
+    _eyedropperCandidate = false;
+    _uiHandledGesture = false;
+
+    if (widget.cropMode) {
+      _cropStart = null;
+      _cropCurrent = null;
+      widget.onCropCancelled?.call();
+      return;
+    }
+
+    if (_eyedropperActive || _livePick != null) {
+      setState(() {
+        _eyedropperActive = false;
+        _livePick = null;
+        _markerPosition = null;
+      });
     }
   }
 
@@ -677,6 +726,9 @@ class _ImageViewerState extends State<ImageViewer> {
 
   Widget _buildZoomButton(IconData icon, VoidCallback onTap) {
     return GestureDetector(
+      onTapDown: (_) {
+        _uiHandledGesture = true;
+      },
       onTap: onTap,
       child: Container(
         width: 44,
@@ -702,9 +754,7 @@ class _ImageViewerState extends State<ImageViewer> {
         top: top,
         width: width,
         height: height,
-        child: ColoredBox(
-          color: Colors.black.withValues(alpha: 0.55),
-        ),
+        child: ColoredBox(color: Colors.black.withValues(alpha: 0.55)),
       );
     }
 
@@ -712,19 +762,9 @@ class _ImageViewerState extends State<ImageViewer> {
       clipBehavior: Clip.none,
       children: [
         dimBox(0, 0, rect.left, baseHeight),
-        dimBox(
-          rect.right,
-          0,
-          baseWidth - rect.right,
-          baseHeight,
-        ),
+        dimBox(rect.right, 0, baseWidth - rect.right, baseHeight),
         dimBox(rect.left, 0, rect.width, rect.top),
-        dimBox(
-          rect.left,
-          rect.bottom,
-          rect.width,
-          baseHeight - rect.bottom,
-        ),
+        dimBox(rect.left, rect.bottom, rect.width, baseHeight - rect.bottom),
         Positioned.fromRect(
           rect: rect,
           child: Container(
@@ -763,20 +803,22 @@ class _ImageViewerState extends State<ImageViewer> {
           child: Row(
             children: [
               GestureDetector(
+                onTapDown: (_) {
+                  _uiHandledGesture = true;
+                },
                 onTap: _finishCrop,
                 child: Container(
                   width: 44,
                   height: 44,
                   color: metro.accent,
-                  child: Icon(
-                    Icons.check,
-                    color: metro.onAccent,
-                    size: 24,
-                  ),
+                  child: Icon(Icons.check, color: metro.onAccent, size: 24),
                 ),
               ),
               const SizedBox(width: 4),
               GestureDetector(
+                onTapDown: (_) {
+                  _uiHandledGesture = true;
+                },
                 onTap: () {
                   setState(() {
                     _cropStart = null;
@@ -788,11 +830,7 @@ class _ImageViewerState extends State<ImageViewer> {
                   width: 44,
                   height: 44,
                   color: Colors.black,
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 24,
-                  ),
+                  child: const Icon(Icons.close, color: Colors.white, size: 24),
                 ),
               ),
             ],
@@ -816,9 +854,17 @@ class _ImageViewerState extends State<ImageViewer> {
             ),
           ),
           Expanded(
-            child: MetroSlider(
-              value: (param + 1) / 2,
-              onChanged: (value) => onParam(value * 2 - 1),
+            child: GestureDetector(
+              onTapDown: (_) {
+                _uiHandledGesture = true;
+              },
+              onHorizontalDragStart: (_) {
+                _uiHandledGesture = true;
+              },
+              child: MetroSlider(
+                value: (param + 1) / 2,
+                onChanged: (value) => onParam(value * 2 - 1),
+              ),
             ),
           ),
         ],
@@ -855,9 +901,7 @@ class _ImageViewerState extends State<ImageViewer> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
                   onPressed: () {
                     setState(() {
                       _pendBrightness = 0;
@@ -919,92 +963,71 @@ class _ImageViewerState extends State<ImageViewer> {
     _mainFitRect = mainRect;
     _compareFitRect = compareRect;
 
-    return SizedBox(
-      key: _viewportKey,
-      width: baseWidth,
-      height: baseHeight,
-      child: Focus(
-        focusNode: _focusNode,
-        onKeyEvent: _handleKeyEvent,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: _handleTap,
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned.fromRect(
-                rect: mainRect,
-                child: Image.memory(
-                  key: widget.imageKey,
-                  widget.imageState.previewBytes,
-                  width: mainRect.width,
-                  height: mainRect.height,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _buildImageError(context, error),
-                ),
-              ),
-              Positioned.fromRect(
-                rect: compareRect,
-                child: Image.memory(
-                  key: widget.compareImageKey,
-                  widget.comparePreviewBytes!,
-                  width: compareRect.width,
-                  height: compareRect.height,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _buildImageError(context, error),
-                ),
-              ),
-              Positioned(
-                left: splitX - 1,
-                top: 0,
-                bottom: 0,
-                width: 2,
-                child: ColoredBox(
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
-              ),
-              Positioned(
-                left: splitX - 14,
-                top: 0,
-                bottom: 0,
-                width: 28,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragUpdate: (details) {
-                    final box = _viewportKey.currentContext?.findRenderObject()
-                        as RenderBox?;
-                    if (box == null || !box.hasSize) {
-                      return;
-                    }
-                    final local = box.globalToLocal(details.globalPosition);
-                    setState(() {
-                      _compareSplit = (local.dx / baseWidth).clamp(0.15, 0.85);
-                    });
-                  },
-                  child: Center(
-                    child: Container(
-                      width: 4,
-                      height: 64,
-                      color: metro.accent,
-                    ),
-                  ),
-                ),
-              ),
-              if (effectiveMarker != null && markerColor != null)
-                _buildMarker(
-                  effectiveMarker +
-                      (_markerFromCompare
-                          ? compareRect.topLeft
-                          : mainRect.topLeft),
-                  1,
-                  markerColor,
-                ),
-            ],
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        Positioned.fromRect(
+          rect: mainRect,
+          child: Image.memory(
+            key: widget.imageKey,
+            widget.imageState.previewBytes,
+            width: mainRect.width,
+            height: mainRect.height,
+            fit: BoxFit.fill,
+            errorBuilder: (context, error, stackTrace) =>
+                _buildImageError(context, error),
           ),
         ),
-      ),
+        Positioned.fromRect(
+          rect: compareRect,
+          child: Image.memory(
+            key: widget.compareImageKey,
+            widget.comparePreviewBytes!,
+            width: compareRect.width,
+            height: compareRect.height,
+            fit: BoxFit.fill,
+            errorBuilder: (context, error, stackTrace) =>
+                _buildImageError(context, error),
+          ),
+        ),
+        Positioned(
+          left: splitX - 1,
+          top: 0,
+          bottom: 0,
+          width: 2,
+          child: ColoredBox(color: Colors.white.withValues(alpha: 0.85)),
+        ),
+        Positioned(
+          left: splitX - 14,
+          top: 0,
+          bottom: 0,
+          width: 28,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: (details) {
+              final box =
+                  _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+              if (box == null || !box.hasSize) {
+                return;
+              }
+              final local = box.globalToLocal(details.globalPosition);
+              setState(() {
+                _compareSplit = (local.dx / baseWidth).clamp(0.15, 0.85);
+              });
+            },
+            child: Center(
+              child: Container(width: 4, height: 64, color: metro.accent),
+            ),
+          ),
+        ),
+        if (effectiveMarker != null && markerColor != null)
+          _buildMarker(
+            effectiveMarker +
+                (_markerFromCompare ? compareRect.topLeft : mainRect.topLeft),
+            1,
+            markerColor,
+          ),
+      ],
     );
   }
 
@@ -1072,11 +1095,11 @@ class _ImageViewerState extends State<ImageViewer> {
         }
 
         // Loupe: follows the mouse hover, or the finger while the
-        // press-and-hold eyedropper is dragging.
+        // press-and-hold eyedropper is dragging. Hidden while panning.
         final loupeCursor = (!_compareOn && !widget.cropMode)
             ? (_eyedropperActive
                 ? _pointerStagePos
-                : (_scaling ? null : _hoverLocal))
+                : (_panning || _pinching ? null : _hoverLocal))
             : null;
         Offset? loupeImagePoint;
         String? loupeLabel;
@@ -1110,229 +1133,187 @@ class _ImageViewerState extends State<ImageViewer> {
                 baseHeight > 154 ? baseHeight - 154 : 0.0,
               );
 
-        final stage = _compareOn
+        final stageContent = _compareOn
             ? _buildCompareStage(
                 baseWidth,
                 baseHeight,
                 effectiveMarker,
                 markerColor,
               )
-            : SizedBox(
-                key: _viewportKey,
-                width: baseWidth,
-                height: baseHeight,
-                child: Focus(
-                  focusNode: _focusNode,
-                  onKeyEvent: _handleKeyEvent,
-                  child: MouseRegion(
-                    onExit: (_) {
-                      if (_hoverLocal != null) {
-                        setState(() {
-                          _hoverLocal = null;
-                        });
-                      }
-                    },
-                    child: Listener(
-                      onPointerDown: _handlePointerDown,
-                      onPointerMove: _handlePointerMove,
-                      onPointerUp: _handlePointerUp,
-                      onPointerSignal: (event) => _handlePointerSignal(
-                        event,
-                        baseWidth,
-                        baseHeight,
+            : Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  Positioned(
+                    left: _translation.dx,
+                    top: _translation.dy,
+                    child: SizedBox(
+                      width: scaledWidth,
+                      height: scaledHeight,
+                      child: Stack(
+                        children: [
+                          Image.memory(
+                            key: widget.imageKey,
+                            widget.imageState.previewBytes,
+                            width: scaledWidth,
+                            height: scaledHeight,
+                            fit: BoxFit.fill,
+                            errorBuilder: (context, error, stackTrace) =>
+                                _buildImageError(context, error),
+                          ),
+                          if (effectiveMarker != null && markerColor != null)
+                            _buildMarker(
+                              effectiveMarker,
+                              _scale,
+                              markerColor,
+                            ),
+                        ],
                       ),
-                      onPointerHover: (event) {
-                        setState(() {
-                          _hoverLocal = event.localPosition;
-                        });
-                      },
-                      onPointerCancel: (_) {
-                        // System stole the gesture: drop any pending
-                        // eyedropper state instead of leaving it stuck.
-                        _eyedropperTimer?.cancel();
-                        _pointerDown = false;
-                        _eyedropperCandidate = false;
-                        _activePointers = 0;
-                        _scaling = false;
-                        if (_eyedropperActive || _livePick != null) {
-                          setState(() {
-                            _eyedropperActive = false;
-                            _livePick = null;
-                            _markerPosition = null;
-                          });
-                        }
-                        _isMultiTouch = false;
-                      },
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTapUp: _handleTap,
-                        onDoubleTap: () {
-                          setState(() {
-                            _scale = 1;
-                            _translation = Offset.zero;
-                            _markerPosition = null;
-                          });
-                        },
-                        onScaleStart: _handleScaleStart,
-                        onScaleUpdate: (details) => _handleScaleUpdate(
-                          details,
-                          baseWidth,
-                          baseHeight,
-                          baseWidth,
-                          baseHeight,
+                    ),
+                  ),
+                  if (widget.cropMode) _buildCropOverlay(baseWidth, baseHeight),
+                  if (_scale != 1.0 && !_compareOn)
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: Container(
+                        color: Colors.black,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                        onScaleEnd: _handleScaleEnd,
-                        child: Stack(
-                          clipBehavior: Clip.hardEdge,
+                        child: Text(
+                          '${(_scale * 100).round()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!widget.cropMode &&
+                      !widget.showAdjustments &&
+                      !_compareOn)
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildZoomButton(
+                            Icons.add,
+                            () => _zoomAtPoint(
+                              Offset(baseWidth / 2, baseHeight / 2),
+                              1.3,
+                              baseWidth,
+                              baseHeight,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _buildZoomButton(
+                            Icons.remove,
+                            () => _zoomAtPoint(
+                              Offset(baseWidth / 2, baseHeight / 2),
+                              0.77,
+                              baseWidth,
+                              baseHeight,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _buildZoomButton(Icons.fit_screen_outlined, () {
+                            setState(() {
+                              _scale = 1;
+                              _translation = Offset.zero;
+                              _markerPosition = null;
+                              _keyboardActive = false;
+                            });
+                          }),
+                        ],
+                      ),
+                    ),
+                  if (widget.showAdjustments && !widget.cropMode)
+                    _buildAdjustmentsPanel(),
+                  if (loupeCursor != null && loupeImagePoint != null)
+                    Positioned(
+                      left: loupeLeft,
+                      top: loupeTop,
+                      child: IgnorePointer(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Positioned(
-                              left: _translation.dx,
-                              top: _translation.dy,
-                              child: SizedBox(
-                                width: scaledWidth,
-                                height: scaledHeight,
-                                child: Stack(
-                                  children: [
-                                    Image.memory(
-                                      key: widget.imageKey,
-                                      widget.imageState.previewBytes,
-                                      width: scaledWidth,
-                                      height: scaledHeight,
-                                      fit: BoxFit.fill,
-                                      errorBuilder:
-                                          (context, error, stackTrace) =>
-                                              _buildImageError(
-                                        context,
-                                        error,
-                                      ),
-                                    ),
-                                    if (effectiveMarker != null &&
-                                        markerColor != null)
-                                      _buildMarker(
-                                        effectiveMarker,
-                                        _scale,
-                                        markerColor,
-                                      ),
-                                  ],
+                            Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: metro.accent,
+                                  width: 2,
+                                ),
+                              ),
+                              child: CustomPaint(
+                                size: const Size(132, 132),
+                                painter: _LoupePainter(
+                                  image: widget.imageState.image,
+                                  centerX: loupeImagePoint.dx,
+                                  centerY: loupeImagePoint.dy,
+                                  accent: metro.accent,
                                 ),
                               ),
                             ),
-                            if (widget.cropMode)
-                              _buildCropOverlay(baseWidth, baseHeight),
-                            if (_scale != 1.0)
-                              Positioned(
-                                left: 8,
-                                top: 8,
-                                child: Container(
-                                  color: Colors.black,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    '${(_scale * 100).round()}%',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+                            Container(
+                              color: Colors.black,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                loupeLabel ?? '',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
                                 ),
                               ),
-                            if (!widget.cropMode && !widget.showAdjustments)
-                              Positioned(
-                                right: 8,
-                                bottom: 8,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _buildZoomButton(
-                                      Icons.add,
-                                      () => _zoomAtPoint(
-                                        Offset(baseWidth / 2, baseHeight / 2),
-                                        1.3,
-                                        baseWidth,
-                                        baseHeight,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    _buildZoomButton(
-                                      Icons.remove,
-                                      () => _zoomAtPoint(
-                                        Offset(baseWidth / 2, baseHeight / 2),
-                                        0.77,
-                                        baseWidth,
-                                        baseHeight,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    _buildZoomButton(
-                                      Icons.fit_screen_outlined,
-                                      () {
-                                        setState(() {
-                                          _scale = 1;
-                                          _translation = Offset.zero;
-                                          _markerPosition = null;
-                                          _keyboardActive = false;
-                                        });
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (widget.showAdjustments && !widget.cropMode)
-                              _buildAdjustmentsPanel(),
-                            if (loupeCursor != null && loupeImagePoint != null)
-                              Positioned(
-                                left: loupeLeft,
-                                top: loupeTop,
-                                child: IgnorePointer(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                            color: metro.accent,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        child: CustomPaint(
-                                          size: const Size(132, 132),
-                                          painter: _LoupePainter(
-                                            image: widget.imageState.image,
-                                            centerX: loupeImagePoint.dx,
-                                            centerY: loupeImagePoint.dy,
-                                            accent: metro.accent,
-                                          ),
-                                        ),
-                                      ),
-                                      Container(
-                                        color: Colors.black,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        child: Text(
-                                          loupeLabel ?? '',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                            ),
                           ],
                         ),
                       ),
                     ),
-                  ),
-                ),
+                ],
               );
+
+        final stage = SizedBox(
+          key: _viewportKey,
+          width: baseWidth,
+          height: baseHeight,
+          child: Focus(
+            focusNode: _focusNode,
+            onKeyEvent: _handleKeyEvent,
+            child: MouseRegion(
+              onExit: (_) {
+                if (_hoverLocal != null) {
+                  setState(() {
+                    _hoverLocal = null;
+                  });
+                }
+              },
+              child: Listener(
+                onPointerDown: _handlePointerDown,
+                onPointerMove: _handlePointerMove,
+                onPointerUp: _handlePointerUp,
+                onPointerCancel: _handlePointerCancel,
+                onPointerSignal: (event) => _handlePointerSignal(
+                  event,
+                  baseWidth,
+                  baseHeight,
+                ),
+                onPointerHover: (event) {
+                  setState(() {
+                    _hoverLocal = event.localPosition;
+                  });
+                },
+                child: stageContent,
+              ),
+            ),
+          ),
+        );
 
         return Column(
           children: [
