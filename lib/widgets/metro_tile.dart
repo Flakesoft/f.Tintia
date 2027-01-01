@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 
 import '../theme/metro_theme.dart';
@@ -57,7 +60,7 @@ class _MetroTileState extends State<MetroTile>
   void _onPointerDown(PointerDownEvent event) {
     // Desktop right-click mirrors long-press (and must not also toggle
     // the scaffold app bars or start a tilt).
-    if (event.kind == PointerDeviceKind.mouse &&
+    if (event.kind == ui.PointerDeviceKind.mouse &&
         event.buttons & kSecondaryMouseButton != 0) {
       if (widget.onLongPress != null) {
         MetroSecondaryTapSuppressor.suppressNext = true;
