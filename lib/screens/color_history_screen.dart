@@ -961,24 +961,35 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
     required VoidCallback onTap,
     required VoidCallback onDelete,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onDelete,
-      child: Container(
-        height: 56,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: colors, stops: positions),
-        ),
-        alignment: Alignment.bottomRight,
-        child: Container(
-          color: Colors.black,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: Text(
-            trailing,
-            style: const TextStyle(color: Colors.white, fontSize: 11),
+    return Row(
+      children: [
+        Expanded(
+          child: GestureDetector(
+            onTap: onTap,
+            onLongPress: onDelete,
+            child: Container(
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: colors, stops: positions),
+              ),
+              alignment: Alignment.bottomRight,
+              child: Container(
+                color: Colors.black,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  trailing,
+                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+        IconButton(
+          tooltip: AppLocalizations.of(context).commonRemoveColor,
+          onPressed: onDelete,
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ],
     );
   }
 

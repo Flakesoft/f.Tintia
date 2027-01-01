@@ -127,6 +127,17 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
       ...SettingsService.instance.gradientRecipes,
       entry,
     ]);
+
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).recipeSaved),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   final GlobalKey _barKey = GlobalKey();

@@ -567,6 +567,12 @@ class _MixerScreenState extends State<MixerScreen> {
                               _recipes.add((List.of(_wells), _amount));
                             });
                             _persistRecipes();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.recipeSaved),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
                           },
                           icon: const Icon(Icons.bookmark_add_outlined),
                         ),
@@ -579,28 +585,46 @@ class _MixerScreenState extends State<MixerScreen> {
                         runSpacing: MetroLayout.tileGap,
                         children: [
                           for (var i = 0; i < _recipes.length; i++)
-                            GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _wells = List.of(_recipes[i].$1);
-                                  _amount = _recipes[i].$2;
-                                });
-                              },
-                              onLongPress: () {
-                                setState(() {
-                                  _recipes.removeAt(i);
-                                });
-                                _persistRecipes();
-                              },
-                              child: Container(
-                                width: 96,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: _recipes[i].$1,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _wells = List.of(_recipes[i].$1);
+                                      _amount = _recipes[i].$2;
+                                    });
+                                  },
+                                  onLongPress: () {
+                                    setState(() {
+                                      _recipes.removeAt(i);
+                                    });
+                                    _persistRecipes();
+                                  },
+                                  child: Container(
+                                    width: 96,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: _recipes[i].$1,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                IconButton(
+                                  tooltip: l10n.commonRemoveColor,
+                                  onPressed: () {
+                                    setState(() {
+                                      _recipes.removeAt(i);
+                                    });
+                                    _persistRecipes();
+                                  },
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                  ),
+                                ),
+                              ],
                             ),
                         ],
                       ),
