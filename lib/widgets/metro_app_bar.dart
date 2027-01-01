@@ -137,36 +137,41 @@ class MetroTopAppBar extends StatelessWidget {
                   color: foreground,
                 ),
               ),
-              const Spacer(),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      InkWell(
-                        onTap: i == selectedIndex ? null : () => onNavigate(i),
-                        hoverColor: foreground.withValues(alpha: 0.10),
-                        highlightColor: foreground.withValues(alpha: 0.16),
-                        splashFactory: NoSplash.splashFactory,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 22,
-                          ),
-                          child: Text(
-                            labels[i],
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: i == selectedIndex
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              color: foreground.withValues(
-                                alpha: i == selectedIndex ? 0.95 : 0.62,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < labels.length; i++)
+                          InkWell(
+                            onTap:
+                                i == selectedIndex ? null : () => onNavigate(i),
+                            hoverColor: foreground.withValues(alpha: 0.10),
+                            highlightColor: foreground.withValues(alpha: 0.16),
+                            splashFactory: NoSplash.splashFactory,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 22,
+                              ),
+                              child: Text(
+                                labels[i],
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: i == selectedIndex
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: foreground.withValues(
+                                    alpha: i == selectedIndex ? 0.95 : 0.62,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
