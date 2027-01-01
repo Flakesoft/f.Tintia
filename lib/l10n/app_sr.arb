@@ -554,6 +554,30 @@
     "@settingsWizardTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings row reopening the setup wizard. Keep it lowercase."
     },
+    "paletteSortExtracted": "издвојене",
+    "@paletteSortExtracted": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSort mode keeping palette extraction order. Keep it lowercase."
+    },
+    "paletteSortHue": "нијанса",
+    "@paletteSortHue": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSort mode ordering palette colors by hue. Keep it lowercase."
+    },
+    "paletteSortLuminance": "осветљеност",
+    "@paletteSortLuminance": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSort mode ordering palette colors by luminance. Keep it lowercase."
+    },
+    "paletteMergeSaved": "спој у сачуване",
+    "@paletteMergeSaved": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton merging palette colors into saved colors. Keep it lowercase."
+    },
+    "paletteLock": "закључај боју",
+    "@paletteLock": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTooltip locking a palette color across rebuilds. Keep it lowercase."
+    },
+    "paletteUnlock": "откључај боју",
+    "@paletteUnlock": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTooltip unlocking a palette color. Keep it lowercase."
+    },
     "settingsDynamicColorTitle": "динамичне боје",
     "@settingsDynamicColorTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

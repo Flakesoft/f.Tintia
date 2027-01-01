@@ -12,6 +12,9 @@ class MetroColorTile extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final IconData? secondaryActionIcon;
+  final String? secondaryActionTooltip;
+  final VoidCallback? onSecondaryAction;
   final IconData? actionIcon;
   final String? actionTooltip;
   final VoidCallback? onAction;
@@ -22,6 +25,9 @@ class MetroColorTile extends StatelessWidget {
     required this.label,
     this.onTap,
     this.onLongPress,
+    this.secondaryActionIcon,
+    this.secondaryActionTooltip,
+    this.onSecondaryAction,
     this.actionIcon,
     this.actionTooltip,
     this.onAction,
@@ -56,6 +62,33 @@ class MetroColorTile extends StatelessWidget {
                 ),
               ),
             ),
+            if (secondaryActionIcon != null)
+              Positioned(
+                top: 2,
+                left: 2,
+                child: IconButton(
+                  tooltip: secondaryActionTooltip,
+                  padding: const EdgeInsets.all(4),
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  style: IconButton.styleFrom(
+                    foregroundColor: inkOnColor,
+                    overlayColor: inkOnColor.withValues(alpha: 0.18),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: onSecondaryAction,
+                  icon: Icon(
+                    secondaryActionIcon,
+                    size: 16,
+                    color: inkOnColor,
+                  ),
+                ),
+              ),
             if (actionIcon != null)
               Positioned(
                 top: 2,
