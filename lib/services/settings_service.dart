@@ -25,6 +25,7 @@ class SettingsService extends ChangeNotifier {
   static const String _dragPickModeKey = 'settings_drag_pick_mode';
   static const String _coachSeenKey = 'coach_seen';
   static const String _wizardSeenKey = 'wizard_seen';
+  static const String _mixerRecipesKey = 'mixer_recipes';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -45,6 +46,7 @@ class SettingsService extends ChangeNotifier {
   bool _dragPickMode = false;
   bool _coachSeen = false;
   bool _wizardSeen = false;
+  List<String> _mixerRecipes = const [];
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -63,6 +65,7 @@ class SettingsService extends ChangeNotifier {
   bool get dragPickMode => _dragPickMode;
   bool get coachSeen => _coachSeen;
   bool get wizardSeen => _wizardSeen;
+  List<String> get mixerRecipes => _mixerRecipes;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -95,6 +98,7 @@ class SettingsService extends ChangeNotifier {
     _dragPickMode = preferences.getBool(_dragPickModeKey) ?? false;
     _coachSeen = preferences.getBool(_coachSeenKey) ?? false;
     _wizardSeen = preferences.getBool(_wizardSeenKey) ?? false;
+    _mixerRecipes = preferences.getStringList(_mixerRecipesKey) ?? const [];
     _isLoaded = true;
 
     notifyListeners();
@@ -263,6 +267,13 @@ class SettingsService extends ChangeNotifier {
     await preferences.setBool(_wizardSeenKey, true);
   }
 
+  Future<void> setMixerRecipes(List<String> entries) async {
+    _mixerRecipes = entries;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_mixerRecipesKey, entries);
+  }
+
   Future<void> resetSettings() async {
     _themeMode = ThemeMode.system;
     _accentColor = MetroColors.defaultAccent;
@@ -273,6 +284,7 @@ class SettingsService extends ChangeNotifier {
     _simpleMode = true;
     _dragPickMode = false;
     _wizardSeen = false;
+    _mixerRecipes = const [];
     notifyListeners();
 
     final preferences = await SharedPreferences.getInstance();
@@ -285,6 +297,7 @@ class SettingsService extends ChangeNotifier {
     await preferences.remove(_simpleModeKey);
     await preferences.remove(_dragPickModeKey);
     await preferences.remove(_wizardSeenKey);
+    await preferences.remove(_mixerRecipesKey);
   }
 
   static Locale _localeFromCode(String? code) {

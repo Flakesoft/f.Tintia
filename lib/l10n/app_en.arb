@@ -579,6 +579,10 @@
   "@paletteUnlock": {
     "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nTooltip unlocking a palette color. Keep it lowercase."
   },
+  "mixerSaveRecipe": "save recipe",
+  "@mixerSaveRecipe": {
+    "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton saving the current mixer wells and blend amount as a recipe. Keep it lowercase."
+  },
   "settingsDynamicColorTitle": "dynamic color",
   "@settingsDynamicColorTitle": {
     "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

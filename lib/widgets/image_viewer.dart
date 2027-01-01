@@ -1083,6 +1083,26 @@ class _ImageViewerState extends State<ImageViewer> {
             pixel.g.toInt(),
             pixel.b.toInt(),
           );
+        } else if (_eyedropperActive && _livePick != null) {
+          // During an eyedropper drag the marker follows the finger
+          // and shows the live sampled color, not the previous pick.
+          effectiveMarker = _livePick;
+          final source = widget.imageState.image;
+          final liveX =
+              ((_livePick!.dx / _scale) * (source.width / baseWidth))
+                  .floor()
+                  .clamp(0, source.width - 1);
+          final liveY =
+              ((_livePick!.dy / _scale) * (source.height / baseHeight))
+                  .floor()
+                  .clamp(0, source.height - 1);
+          final sampled = source.getPixel(liveX, liveY);
+          markerColor = Color.fromARGB(
+            sampled.a.toInt(),
+            sampled.r.toInt(),
+            sampled.g.toInt(),
+            sampled.b.toInt(),
+          );
         } else {
           effectiveMarker = _markerPosition ??
               (widget.externalMarkerNormalized == null
@@ -1104,8 +1124,19 @@ class _ImageViewerState extends State<ImageViewer> {
         Offset? loupeImagePoint;
         String? loupeLabel;
         if (loupeCursor != null) {
-          final imageX = (loupeCursor.dx - _translation.dx) / _scale;
-          final imageY = (loupeCursor.dy - _translation.dy) / _scale;
+          // Convert stage coordinates to IMAGE pixel coordinates:
+          // divide out pan/zoom, then scale stage fractions by the
+          // image's true dimensions. (Sampling in stage coordinates
+          // was the bug: the loupe showed a different part of the
+          // image than the one under the cursor.)
+          final imageX =
+              (loupeCursor.dx - _translation.dx) /
+              _scale *
+              (widget.imageState.image.width / baseWidth);
+          final imageY =
+              (loupeCursor.dy - _translation.dy) /
+              _scale *
+              (widget.imageState.image.height / baseHeight);
           loupeImagePoint = Offset(imageX, imageY);
 
           final source = widget.imageState.image;

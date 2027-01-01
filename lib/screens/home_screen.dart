@@ -474,14 +474,9 @@ class _HomeScreenState extends State<HomeScreen> {
             .floor()
             .clamp(0, sourceState.image.height - 1);
 
-    // Taps average a small area (JPEG artifacts make one-pixel picks
-    // unreliable); eyedropper/keyboard commits are pixel-exact.
-    final color = _sampleAverage(
-      sourceState.image,
-      x,
-      y,
-      radius: exact ? 0 : 4,
-    );
+    // Pixel-exact everywhere: what the loupe center shows is what a
+    // tap or eyedropper release at that point picks.
+    final color = _sampleAverage(sourceState.image, x, y, radius: 0);
 
     final normalized = fromCompare
         ? null
