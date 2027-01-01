@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -20,12 +21,23 @@ import '../widgets/metro_slider.dart';
 /// Drag stop thumbs along the bar, tap the bar to add a stop,
 /// long-press a thumb to remove it, tap a stop then the color button
 /// to recolor it. Exports as CSS `linear-gradient()` or a PNG image.
+const List<List<Color>> _gradientPresets = [
+  [Color(0xFFFF512F), Color(0xFFDD2476)],
+  [Color(0xFF1BA1E2), Color(0xFF0050EF)],
+  [Color(0xFF228B22), Color(0xFF003300)],
+  [Color(0xFF704214), Color(0xFFF3E5AB)],
+  [Color(0xFF00FFFF), Color(0xFFFF00FF)],
+  [Color(0xFF000000), Color(0xFFFFFFFF)],
+];
+
 class GradientLabScreen extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onNavigate;
   final Color? pickedColor;
   final List<Color> palette;
   final VoidCallback onSelectImage;
+  final List<(Color, double)>? initialStops;
+  final double? initialAngle;
 
   const GradientLabScreen({
     super.key,
@@ -34,6 +46,8 @@ class GradientLabScreen extends StatefulWidget {
     required this.pickedColor,
     required this.palette,
     required this.onSelectImage,
+    this.initialStops,
+    this.initialAngle,
   });
 
   @override
@@ -44,6 +58,76 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
   List<(Color, double)>? _stops;
   int _selected = 0;
   double _angle = 90;
+  bool _angleInitDone = false;
+  int _visionMode = 0;
+
+  static const List<List<double>> _visionMatrices = [
+    [0.567, 0.433, 0, 0.558, 0.442, 0, 0, 0.242, 0.758],
+    [0.625, 0.375, 0, 0.700, 0.300, 0, 0, 0.300, 0.700],
+    [0.950, 0.050, 0, 0.000, 0.433, 0.567, 0, 0.475, 0.525],
+  ];
+
+  Color _simColor(Color color, int mode) {
+    if (mode == 0) {
+      return color;
+    }
+    final m = _visionMatrices[mode - 1];
+    final r = color.r * 255;
+    final g = color.g * 255;
+    final b = color.b * 255;
+    int channel(double value) => value.round().clamp(0, 255);
+    return Color.fromARGB(
+      (color.a * 255).round(),
+      channel(m[0] * r + m[1] * g + m[2] * b),
+      channel(m[3] * r + m[4] * g + m[5] * b),
+      channel(m[6] * r + m[7] * g + m[8] * b),
+    );
+  }
+
+  String _visionLabel(int mode) {
+    switch (mode) {
+      case 1:
+        return 'protan';
+      case 2:
+        return 'deutan';
+      case 3:
+        return 'tritan';
+      default:
+        return 'off';
+    }
+  }
+
+  List<Color> get _displayColors =>
+      _sortedStops.map((stop) => _simColor(stop.$1, _visionMode)).toList();
+
+  bool get _hasDeutanClash {
+    final simulated =
+        _sortedStops.map((stop) => _simColor(stop.$1, 2)).toList();
+    for (var i = 0; i < simulated.length - 1; i++) {
+      final a = simulated[i];
+      final b = simulated[i + 1];
+      final dr = (a.r - b.r) * 255;
+      final dg = (a.g - b.g) * 255;
+      final db = (a.b - b.b) * 255;
+      if (math.sqrt(dr * dr + dg * dg + db * db) < 24) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _persistGradientRecipes(List<String> entries) {
+    unawaited(SettingsService.instance.setGradientRecipes(entries));
+  }
+
+  void _saveRecipe() {
+    final entry =
+        '${_angle.round()};${_sortedStops.map((s) => '${s.$1.toARGB32()}@${s.$2}').join(',')}';
+    _persistGradientRecipes([
+      ...SettingsService.instance.gradientRecipes,
+      entry,
+    ]);
+  }
 
   final GlobalKey _barKey = GlobalKey();
 
@@ -230,20 +314,31 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
     final metro = MetroColors.of(context);
     final l10n = AppLocalizations.of(context);
 
-    _stops ??= () {
-      final accent = metro.accent;
-      final first = widget.pickedColor ??
-          (widget.palette.isNotEmpty ? widget.palette.first : accent);
-      final second = widget.palette.length > 1
-          ? widget.palette[1]
-          : HSVColor.fromColor(
-              first,
-            ).withHue((HSVColor.fromColor(first).hue + 180) % 360).toColor();
-      return <(Color, double)>[
-        (first, 0.0),
-        (second, 1.0),
-      ];
-    }();
+    if (!_angleInitDone) {
+      _angleInitDone = true;
+      if (widget.initialAngle != null) {
+        _angle = widget.initialAngle!;
+      }
+    }
+
+    _stops ??= widget.initialStops != null
+        ? List.of(widget.initialStops!)
+        : () {
+            final accent = metro.accent;
+            final first = widget.pickedColor ??
+                (widget.palette.isNotEmpty ? widget.palette.first : accent);
+            final second = widget.palette.length > 1
+                ? widget.palette[1]
+                : HSVColor.fromColor(
+                    first,
+                  )
+                    .withHue((HSVColor.fromColor(first).hue + 180) % 360)
+                    .toColor();
+            return <(Color, double)>[
+              (first, 0.0),
+              (second, 1.0),
+            ];
+          }();
 
     final selectedStop = _stops![_selected];
     final quickColors = [
@@ -291,6 +386,21 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Container(
+                      height: 160,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: _displayColors,
+                          stops: _sortedPositions,
+                          transform: GradientRotation(
+                            (_angle - 90) * math.pi / 180,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     LayoutBuilder(
                       builder: (context, barConstraints) {
                         final width = barConstraints.maxWidth;
@@ -315,7 +425,7 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                               gradient: LinearGradient(
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
-                                colors: _sortedColors,
+                                colors: _displayColors,
                                 stops: _sortedPositions,
                                 transform: GradientRotation(
                                   (_angle - 90) * math.pi / 180,
@@ -382,6 +492,86 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                       },
                     ),
                     const SizedBox(height: 20),
+                    Wrap(
+                      spacing: MetroLayout.tileGap,
+                      runSpacing: MetroLayout.tileGap,
+                      children: [
+                        for (final preset in _gradientPresets)
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _stops = [
+                                  (preset.first, 0.0),
+                                  (preset.last, 1.0),
+                                ];
+                                _selected = 0;
+                              });
+                            },
+                            child: Container(
+                              width: 120,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(colors: preset),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (var mode = 0; mode < 4; mode++)
+                          if (mode == _visionMode)
+                            FilledButton(
+                              onPressed: () {
+                                setState(() {
+                                  _visionMode = mode;
+                                });
+                              },
+                              child: Text(_visionLabel(mode)),
+                            )
+                          else
+                            OutlinedButton(
+                              onPressed: () {
+                                setState(() {
+                                  _visionMode = mode;
+                                });
+                              },
+                              child: Text(_visionLabel(mode)),
+                            ),
+                      ],
+                    ),
+                    if (_hasDeutanClash) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: metro.subtle,
+                          border: Border.all(color: metro.divider, width: 1),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_outlined,
+                              size: 18,
+                              color: metro.inkSecondary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.gradientClashWarning,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: metro.inkSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
                     Row(
                       children: [
                         Container(
@@ -389,9 +579,7 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            SettingsService.instance.formatColor(
-                              selectedStop.$1,
-                            ),
+                            '${SettingsService.instance.formatColor(selectedStop.$1)} · ${(selectedStop.$2 * 100).round()}%',
                             style: theme.textTheme.titleMedium,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -447,6 +635,32 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                     ),
                     const SizedBox(height: 20),
                     Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final chipAngle in [0, 45, 90, 135, 180])
+                          if (_angle == chipAngle)
+                            FilledButton(
+                              onPressed: () {
+                                setState(() {
+                                  _angle = chipAngle.toDouble();
+                                });
+                              },
+                              child: Text('$chipAngle°'),
+                            )
+                          else
+                            OutlinedButton(
+                              onPressed: () {
+                                setState(() {
+                                  _angle = chipAngle.toDouble();
+                                });
+                              },
+                              child: Text('$chipAngle°'),
+                            ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Wrap(
                       spacing: 12,
                       runSpacing: 8,
                       children: [
@@ -459,6 +673,75 @@ class _GradientLabScreenState extends State<GradientLabScreen> {
                           onPressed: _randomize,
                           icon: const Icon(Icons.casino_outlined, size: 18),
                           label: Text(l10n.gradientRandom),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: widget.palette.isEmpty
+                              ? null
+                              : () {
+                                  setState(() {
+                                    final colors =
+                                        widget.palette.take(8).toList();
+                                    _stops = [
+                                      for (var i = 0; i < colors.length; i++)
+                                        (
+                                          colors[i],
+                                          colors.length == 1
+                                              ? 0.0
+                                              : i / (colors.length - 1),
+                                        ),
+                                    ];
+                                    _selected = 0;
+                                  });
+                                },
+                          icon: const Icon(Icons.palette_outlined, size: 18),
+                          label: Text(l10n.navColorPalette),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final base = _stops![_selected].$1;
+                            setState(() {
+                              _stops = [
+                                for (var k = -4; k <= 4; k++)
+                                  (
+                                    k < 0
+                                        ? Color.lerp(
+                                            base,
+                                            Colors.black,
+                                            -k / 4,
+                                          )!
+                                        : Color.lerp(
+                                            base,
+                                            Colors.white,
+                                            k / 4,
+                                          )!,
+                                    (k + 4) / 8,
+                                  ),
+                              ];
+                              _selected = 4;
+                            });
+                          },
+                          icon: const Icon(Icons.gradient, size: 18),
+                          label: Text(l10n.gradientTintShade),
+                        ),
+                        IconButton(
+                          tooltip: l10n.mixerSwap,
+                          onPressed: () {
+                            setState(() {
+                              _stops = [
+                                for (final stop in _stops!)
+                                  (stop.$1, 1 - stop.$2),
+                              ];
+                            });
+                          },
+                          icon: const Icon(Icons.swap_horiz),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _saveRecipe,
+                          icon: const Icon(
+                            Icons.bookmark_add_outlined,
+                            size: 18,
+                          ),
+                          label: Text(l10n.mixerSaveRecipe),
                         ),
                       ],
                     ),

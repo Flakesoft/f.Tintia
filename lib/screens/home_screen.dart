@@ -11,6 +11,7 @@ import 'package:image/image.dart' as img;
 
 import '../l10n/app_localizations.dart';
 import '../models/image_state.dart';
+import '../models/saved_project.dart';
 import '../services/color_history_service.dart';
 import '../services/image_picker_service.dart';
 import '../services/image_processing_service.dart';
@@ -75,6 +76,12 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _showCoach = !SettingsService.instance.coachSeen;
   bool _showWizard = !SettingsService.instance.wizardSeen;
   List<String> _recentImagePaths = [];
+  List<SavedProject> _projects = [];
+  List<Color>? _paletteOverride;
+  (List<Color>, double)? _pendingMixerRecipe;
+  (List<(Color, double)>, double)? _pendingGradientRecipe;
+
+  List<Color> get _effectivePalette => _paletteOverride ?? palette;
   Offset? _selectedMarkerNorm;
 
   final GlobalKey _imageKey = GlobalKey();
@@ -111,6 +118,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     _recentPicks = parsed;
+    _projects = SettingsService.instance.projects
+        .map(SavedProject.decode)
+        .whereType<SavedProject>()
+        .toList();
     _recentImagePaths =
         List.unmodifiable(SettingsService.instance.recentImagePaths);
   }
@@ -175,6 +186,49 @@ class _HomeScreenState extends State<HomeScreen> {
                   '${entry.$1.toARGB32()}:${entry.$2?.dx ?? -1}:${entry.$2?.dy ?? -1}',
             )
             .toList(),
+      ),
+    );
+  }
+
+  void _applyProject(SavedProject project) {
+    setState(() {
+      _paletteOverride = project.colors;
+    });
+    _selectPage(1);
+  }
+
+  void _saveProject(String name, String note) {
+    final colors = List<Color>.of(_effectivePalette);
+    if (colors.isEmpty) {
+      return;
+    }
+
+    final project = SavedProject(
+      name: name,
+      note: note,
+      imagePath: imageState != null && _isFilePath(imageState!.path)
+          ? imageState!.path
+          : '',
+      colors: colors,
+    );
+
+    setState(() {
+      _projects = [..._projects, project];
+    });
+    unawaited(
+      SettingsService.instance.setProjects(
+        _projects.map((entry) => entry.encode()).toList(),
+      ),
+    );
+  }
+
+  void _deleteProject(SavedProject project) {
+    setState(() {
+      _projects.remove(project);
+    });
+    unawaited(
+      SettingsService.instance.setProjects(
+        _projects.map((entry) => entry.encode()).toList(),
       ),
     );
   }
@@ -280,6 +334,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedMarkerNorm = null;
       _pickHistory.clear();
       _recentImagePaths = updatedRecentImages;
+      _paletteOverride = null;
+      _pendingMixerRecipe = null;
+      _pendingGradientRecipe = null;
     });
 
     if (isFilePath) {
@@ -836,7 +893,7 @@ class _HomeScreenState extends State<HomeScreen> {
           selectedIndex: 1,
           onNavigate: _selectPage,
           imageState: imageState,
-          palette: palette,
+          palette: _effectivePalette,
           isPaletteLoading: isPaletteLoading,
           isLoadingImage: isLoading,
           onSelectImage: _selectImage,
@@ -846,22 +903,46 @@ class _HomeScreenState extends State<HomeScreen> {
         return MixerScreen(
           selectedIndex: 2,
           onNavigate: _selectPage,
-          palette: palette,
+          palette: _effectivePalette,
           pickedColor: imageState?.selectedColor,
           onSelectImage: _selectImage,
+          initialWells: _pendingMixerRecipe?.$1,
+          initialAmount: _pendingMixerRecipe?.$2,
         );
       case 3:
         return GradientLabScreen(
           selectedIndex: 3,
           onNavigate: _selectPage,
           pickedColor: imageState?.selectedColor,
-          palette: palette,
+          palette: _effectivePalette,
           onSelectImage: _selectImage,
+          initialStops: _pendingGradientRecipe?.$1,
+          initialAngle: _pendingGradientRecipe?.$2,
         );
       case 4:
         return ColorHistoryScreen(
           selectedIndex: 4,
           onNavigate: _selectPage,
+          currentPalette: _effectivePalette,
+          currentImagePath: imageState != null && _isFilePath(imageState!.path)
+              ? imageState!.path
+              : null,
+          projects: _projects,
+          onApplyMixerRecipe: (recipe) {
+            setState(() {
+              _pendingMixerRecipe = recipe;
+            });
+            _selectPage(2);
+          },
+          onApplyGradientRecipe: (recipe) {
+            setState(() {
+              _pendingGradientRecipe = recipe;
+            });
+            _selectPage(3);
+          },
+          onApplyProject: _applyProject,
+          onSaveProject: _saveProject,
+          onDeleteProject: _deleteProject,
         );
       case 5:
         return SettingsScreen(

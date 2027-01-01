@@ -26,6 +26,9 @@ class SettingsService extends ChangeNotifier {
   static const String _coachSeenKey = 'coach_seen';
   static const String _wizardSeenKey = 'wizard_seen';
   static const String _mixerRecipesKey = 'mixer_recipes';
+  static const String _gradientRecipesKey = 'gradient_recipes';
+  static const String _projectsKey = 'saved_projects';
+  static const String _savedFoldersKey = 'saved_folders';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -47,6 +50,9 @@ class SettingsService extends ChangeNotifier {
   bool _coachSeen = false;
   bool _wizardSeen = false;
   List<String> _mixerRecipes = const [];
+  List<String> _gradientRecipes = const [];
+  List<String> _projects = const [];
+  List<String> _savedFolders = const [];
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -66,6 +72,9 @@ class SettingsService extends ChangeNotifier {
   bool get coachSeen => _coachSeen;
   bool get wizardSeen => _wizardSeen;
   List<String> get mixerRecipes => _mixerRecipes;
+  List<String> get gradientRecipes => _gradientRecipes;
+  List<String> get projects => _projects;
+  List<String> get savedFolders => _savedFolders;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -99,6 +108,10 @@ class SettingsService extends ChangeNotifier {
     _coachSeen = preferences.getBool(_coachSeenKey) ?? false;
     _wizardSeen = preferences.getBool(_wizardSeenKey) ?? false;
     _mixerRecipes = preferences.getStringList(_mixerRecipesKey) ?? const [];
+    _gradientRecipes =
+        preferences.getStringList(_gradientRecipesKey) ?? const [];
+    _projects = preferences.getStringList(_projectsKey) ?? const [];
+    _savedFolders = preferences.getStringList(_savedFoldersKey) ?? const [];
     _isLoaded = true;
 
     notifyListeners();
@@ -274,6 +287,27 @@ class SettingsService extends ChangeNotifier {
     await preferences.setStringList(_mixerRecipesKey, entries);
   }
 
+  Future<void> setGradientRecipes(List<String> entries) async {
+    _gradientRecipes = entries;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_gradientRecipesKey, entries);
+  }
+
+  Future<void> setProjects(List<String> entries) async {
+    _projects = entries;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_projectsKey, entries);
+  }
+
+  Future<void> setSavedFolders(List<String> folders) async {
+    _savedFolders = folders;
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_savedFoldersKey, folders);
+  }
+
   Future<void> resetSettings() async {
     _themeMode = ThemeMode.system;
     _accentColor = MetroColors.defaultAccent;
@@ -285,6 +319,9 @@ class SettingsService extends ChangeNotifier {
     _dragPickMode = false;
     _wizardSeen = false;
     _mixerRecipes = const [];
+    _gradientRecipes = const [];
+    _projects = const [];
+    _savedFolders = const [];
     notifyListeners();
 
     final preferences = await SharedPreferences.getInstance();
@@ -298,6 +335,9 @@ class SettingsService extends ChangeNotifier {
     await preferences.remove(_dragPickModeKey);
     await preferences.remove(_wizardSeenKey);
     await preferences.remove(_mixerRecipesKey);
+    await preferences.remove(_gradientRecipesKey);
+    await preferences.remove(_projectsKey);
+    await preferences.remove(_savedFoldersKey);
   }
 
   static Locale _localeFromCode(String? code) {

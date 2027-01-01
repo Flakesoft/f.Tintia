@@ -582,6 +582,58 @@
     "@mixerSaveRecipe": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton saving the current mixer wells and blend amount as a recipe. Keep it lowercase."
     },
+    "savedSortNewest": "récentes",
+    "@savedSortNewest": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSort mode showing newest saved colors first. Keep it lowercase."
+    },
+    "savedSortOldest": "anciennes",
+    "@savedSortOldest": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSort mode showing oldest saved colors first. Keep it lowercase."
+    },
+    "savedSortMostUsed": "les plus utilisées",
+    "@savedSortMostUsed": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSort mode showing most copied saved colors first. Keep it lowercase."
+    },
+    "savedSectionColors": "couleurs",
+    "@savedSectionColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSection tab label for saved colors. Keep it lowercase."
+    },
+    "savedSectionRecipes": "recettes",
+    "@savedSectionRecipes": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSection tab label for saved mixer and gradient recipes. Keep it lowercase."
+    },
+    "savedSectionProjects": "projets",
+    "@savedSectionProjects": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSection tab label for saved color projects. Keep it lowercase."
+    },
+    "savedRecipesEmpty": "aucune recette pour l'instant. enregistrez un mélange depuis le mixeur ou le labo dégradés.",
+    "@savedRecipesEmpty": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nEmpty message in the recipes section. Keep it lowercase."
+    },
+    "gradientTintShade": "teintes et nuances",
+    "@gradientTintShade": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton building a tint/shade scale gradient from the selected stop. Keep it lowercase."
+    },
+    "gradientClashWarning": "couleurs trop proches en deutéranopie",
+    "@gradientClashWarning": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nWarning that adjacent gradient stops become indistinguishable under deuteranopia. Keep it lowercase."
+    },
+    "savedNearDuplicates": "trouver les doublons",
+    "@savedNearDuplicates": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton scanning saved colors for near-duplicates. Keep it lowercase."
+    },
+    "savedNoDuplicates": "aucun doublon proche trouvé",
+    "@savedNoDuplicates": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nMessage when the duplicate finder finds none. Keep it lowercase."
+    },
+    "savedImportColors": "importer des couleurs",
+    "@savedImportColors": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nButton importing colors from a .gpl, .css or .txt file. Keep it lowercase."
+    },
+    "savedRestored": "bibliothèque restaurée",
+    "@savedRestored": {
+        "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nConfirmation after restoring a backup. Keep it lowercase."
+    },
     "settingsDynamicColorTitle": "couleur dynamique",
     "@settingsDynamicColorTitle": {
         "description": "WARNING: Use lowercase for all text except proper nouns, the app name \"f.Tintia\", color format acronyms (HEX, RGB, HSV, HSL) and the license name \"GNU GPL v3.0\". Keep placeholders and punctuation unchanged.\nSettings toggle title for Material You dynamic colors."

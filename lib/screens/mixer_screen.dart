@@ -28,6 +28,8 @@ class MixerScreen extends StatefulWidget {
   final List<Color> palette;
   final Color? pickedColor;
   final VoidCallback onSelectImage;
+  final List<Color>? initialWells;
+  final double? initialAmount;
 
   const MixerScreen({
     super.key,
@@ -36,6 +38,8 @@ class MixerScreen extends StatefulWidget {
     required this.palette,
     required this.pickedColor,
     required this.onSelectImage,
+    this.initialWells,
+    this.initialAmount,
   });
 
   @override
@@ -308,10 +312,15 @@ class _MixerScreenState extends State<MixerScreen> {
     final l10n = AppLocalizations.of(context);
     final sources = _sourceColors(context);
     if (_wells.isEmpty) {
-      _wells = [
-        sources.first,
-        sources.length > 1 ? sources[1] : sources.first,
-      ];
+      _wells = widget.initialWells != null && widget.initialWells!.length >= 2
+          ? List.of(widget.initialWells!)
+          : [
+              sources.first,
+              sources.length > 1 ? sources[1] : sources.first,
+            ];
+      if (widget.initialAmount != null) {
+        _amount = widget.initialAmount!.clamp(0.0, 1.0);
+      }
     }
     final blended = _blended();
     final blendedValue = SettingsService.instance.formatColor(blended);
