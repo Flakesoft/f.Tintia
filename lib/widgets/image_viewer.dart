@@ -98,15 +98,22 @@ class _ImageViewerState extends State<ImageViewer> {
   Offset _startTranslation = Offset.zero;
   Offset _startFocalPoint = Offset.zero;
 
-  // Press-and-hold drag eyedropper + hover loupe state.
+  // Press-and-hold drag eyedropper + hover loupe state. Eyedropper
+  // tracking runs on raw pointer events (exact down/move/up positions),
+  // not on the scale recognizer, whose focal point only starts moving
+  // after slop and can lag the release position.
   bool _scaling = false;
   bool _panIntended = false;
   bool _eyedropperActive = false;
   bool _eyedropperCommitted = false;
   Offset? _livePick;
   Offset? _hoverLocal;
-  Offset _currentFocal = Offset.zero;
   Timer? _eyedropperTimer;
+  bool _pointerDown = false;
+  bool _eyedropperCandidate = false;
+  int _activePointers = 0;
+  Offset _pointerStagePos = Offset.zero;
+  Offset _downPos = Offset.zero;
 
   // Keyboard crosshair.
   final FocusNode _focusNode = FocusNode();
@@ -272,7 +279,6 @@ class _ImageViewerState extends State<ImageViewer> {
     _startScale = _scale;
     _startTranslation = _translation;
     _startFocalPoint = details.localFocalPoint;
-    _currentFocal = details.localFocalPoint;
     _scaling = true;
     _panIntended = false;
     _eyedropperActive = false;
@@ -286,32 +292,10 @@ class _ImageViewerState extends State<ImageViewer> {
       });
     }
 
-    if (widget.dragPickMode && !_isMultiTouch) {
-      setState(() {
-        _eyedropperActive = true;
-        _livePick = _currentFocal - _translation;
-        _markerPosition = _livePick;
-      });
-      return;
-    }
-
-    // Press-and-hold turns the drag into an eyedropper: if the pointer
-    // stays (nearly) still for 250 ms, the loupe grabs the pick and
-    // the release commits it. Moving early means pan, as before.
-    _eyedropperTimer?.cancel();
-    _eyedropperTimer = Timer(const Duration(milliseconds: 250), () {
-      if (mounted &&
-          _scaling &&
-          !_panIntended &&
-          !_isMultiTouch &&
-          (_currentFocal - _startFocalPoint).distance < 6) {
-        setState(() {
-          _eyedropperActive = true;
-          _livePick = _currentFocal - _translation;
-          _markerPosition = _livePick;
-        });
-      }
-    });
+    // Eyedropper activation is driven by the Listener's raw pointer
+    // events (see _handlePointerDown), not by this recognizer: the
+    // scale recognizer doesn't start until movement passes slop, so
+    // a stationary hold would never be detected through it.
   }
 
   void _handleScaleUpdate(
@@ -321,8 +305,6 @@ class _ImageViewerState extends State<ImageViewer> {
     double baseWidth,
     double baseHeight,
   ) {
-    _currentFocal = details.localFocalPoint;
-
     if (widget.cropMode) {
       setState(() {
         _cropCurrent = details.localFocalPoint;
@@ -344,12 +326,9 @@ class _ImageViewerState extends State<ImageViewer> {
       _markerPosition = null;
     }
 
+    // While the eyedropper is active (tracked by raw pointer events
+    // in the Listener below), the scale recognizer must not pan/zoom.
     if (_eyedropperActive) {
-      final live = details.localFocalPoint - _translation;
-      setState(() {
-        _livePick = live;
-        _markerPosition = live;
-      });
       return;
     }
 
@@ -397,13 +376,107 @@ class _ImageViewerState extends State<ImageViewer> {
       final live = _livePick;
       _eyedropperActive = false;
       _livePick = null;
-      if (live != null) {
+      // The Listener's pointer-up handler normally commits first with
+      // the exact release position; this is only a fallback.
+      if (live != null && !_eyedropperCommitted) {
         _eyedropperCommitted = true;
         _commitPick(live);
       }
     }
 
     _isMultiTouch = false;
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    _activePointers++;
+    _pointerStagePos = event.localPosition;
+
+    if (widget.cropMode || _compareOn) {
+      return;
+    }
+
+    if (_activePointers > 1) {
+      _eyedropperCandidate = false;
+      _eyedropperTimer?.cancel();
+      if (_eyedropperActive) {
+        setState(() {
+          _eyedropperActive = false;
+          _livePick = null;
+        });
+      }
+      return;
+    }
+
+    _pointerDown = true;
+    _downPos = event.localPosition;
+    _eyedropperCommitted = false;
+
+    if (widget.dragPickMode) {
+      setState(() {
+        _eyedropperActive = true;
+        _livePick = _pointerStagePos - _translation;
+        _markerPosition = _livePick;
+      });
+      return;
+    }
+
+    _eyedropperCandidate = true;
+    _eyedropperTimer?.cancel();
+    _eyedropperTimer = Timer(const Duration(milliseconds: 250), () {
+      if (mounted &&
+          _pointerDown &&
+          _eyedropperCandidate &&
+          _activePointers == 1 &&
+          (_pointerStagePos - _downPos).distance < 6) {
+        setState(() {
+          _eyedropperActive = true;
+          _livePick = _pointerStagePos - _translation;
+          _markerPosition = _livePick;
+        });
+      }
+    });
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    _pointerStagePos = event.localPosition;
+
+    if (widget.cropMode || _compareOn) {
+      return;
+    }
+
+    if (_eyedropperActive) {
+      final live = event.localPosition - _translation;
+      setState(() {
+        _livePick = live;
+        _markerPosition = live;
+      });
+      return;
+    }
+
+    if (_eyedropperCandidate &&
+        (event.localPosition - _downPos).distance > 12) {
+      _eyedropperCandidate = false;
+      _eyedropperTimer?.cancel();
+    }
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    _activePointers = (_activePointers - 1).clamp(0, 999);
+    _pointerStagePos = event.localPosition;
+
+    final wasEyedropper = _eyedropperActive && !widget.cropMode && !_compareOn;
+    _pointerDown = false;
+    _eyedropperCandidate = false;
+    _eyedropperTimer?.cancel();
+
+    if (wasEyedropper) {
+      _eyedropperActive = false;
+      _livePick = null;
+      _eyedropperCommitted = true;
+      // Commit at the exact release position — the same point a tap
+      // at this spot would have produced.
+      _commitPick(event.localPosition - _translation);
+    }
   }
 
   void _finishCrop() {
@@ -987,7 +1060,7 @@ class _ImageViewerState extends State<ImageViewer> {
         // press-and-hold eyedropper is dragging.
         final loupeCursor = (!_compareOn && !widget.cropMode)
             ? (_eyedropperActive
-                ? _currentFocal
+                ? _pointerStagePos
                 : (_scaling ? null : _hoverLocal))
             : null;
         Offset? loupeImagePoint;
@@ -1045,6 +1118,9 @@ class _ImageViewerState extends State<ImageViewer> {
                       }
                     },
                     child: Listener(
+                      onPointerDown: _handlePointerDown,
+                      onPointerMove: _handlePointerMove,
+                      onPointerUp: _handlePointerUp,
                       onPointerSignal: (event) => _handlePointerSignal(
                         event,
                         baseWidth,
@@ -1059,6 +1135,9 @@ class _ImageViewerState extends State<ImageViewer> {
                         // System stole the gesture: drop any pending
                         // eyedropper state instead of leaving it stuck.
                         _eyedropperTimer?.cancel();
+                        _pointerDown = false;
+                        _eyedropperCandidate = false;
+                        _activePointers = 0;
                         _scaling = false;
                         if (_eyedropperActive || _livePick != null) {
                           setState(() {
