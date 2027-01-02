@@ -66,25 +66,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final l10n = AppLocalizations.of(context);
 
-    final shouldClear = await showMetroDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(l10n.settingsClearSavedColorsTitle),
-          content: Text(l10n.settingsClearSavedColorsMessage),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.commonClear),
-            ),
-          ],
-        );
-      },
-    );
+    final bool? shouldClear;
+    if (!SettingsService.instance.askBeforeDelete) {
+      shouldClear = true;
+    } else {
+      shouldClear = await showMetroDialog<bool>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: Text(l10n.settingsClearSavedColorsTitle),
+            content: Text(l10n.settingsClearSavedColorsMessage),
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.commonClear),
+              ),
+            ],
+          );
+        },
+      );
+    }
 
     if (shouldClear != true) {
       return;
@@ -297,25 +302,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _resetSettings() async {
     final l10n = AppLocalizations.of(context);
 
-    final shouldReset = await showMetroDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(l10n.settingsResetTitle),
-          content: Text(l10n.settingsResetMessage),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.commonClear),
-            ),
-          ],
-        );
-      },
-    );
+    final bool? shouldReset;
+    if (!SettingsService.instance.askBeforeDelete) {
+      shouldReset = true;
+    } else {
+      shouldReset = await showMetroDialog<bool>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: Text(l10n.settingsResetTitle),
+            content: Text(l10n.settingsResetMessage),
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.commonClear),
+              ),
+            ],
+          );
+        },
+      );
+    }
 
     if (shouldReset != true) {
       return;

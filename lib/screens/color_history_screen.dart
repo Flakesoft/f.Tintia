@@ -224,25 +224,30 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
 
     final l10n = AppLocalizations.of(context);
 
-    final shouldClear = await showMetroDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(l10n.historyClearTitle),
-          content: Text(l10n.historyClearMessage),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.commonClear),
-            ),
-          ],
-        );
-      },
-    );
+    final bool? shouldClear;
+    if (!SettingsService.instance.askBeforeDelete) {
+      shouldClear = true;
+    } else {
+      shouldClear = await showMetroDialog<bool>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: Text(l10n.historyClearTitle),
+            content: Text(l10n.historyClearMessage),
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.commonClear),
+              ),
+            ],
+          );
+        },
+      );
+    }
 
     if (shouldClear != true) {
       return;
