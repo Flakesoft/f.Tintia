@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 
 /// A Windows Phone turnstile page switcher.
@@ -24,8 +25,7 @@ class MetroTurnstileSwitcher extends StatefulWidget {
   });
 
   @override
-  State<MetroTurnstileSwitcher> createState() =>
-      _MetroTurnstileSwitcherState();
+  State<MetroTurnstileSwitcher> createState() => _MetroTurnstileSwitcherState();
 }
 
 class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher>
@@ -50,14 +50,19 @@ class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher>
       vsync: this,
       duration: const Duration(milliseconds: _totalMs),
     )..addListener(_tick);
-    _controller.forward();
+
+    if (SettingsService.instance.reduceMotion) {
+      _pendingIndex = null;
+      _initial = false;
+    } else {
+      _controller.forward();
+    }
   }
 
   void _tick() {
     // At the 128 ms mark the outgoing page is gone: swap to the
     // incoming page, which then plays its entrance.
-    if (_pendingIndex != null &&
-        _controller.value * _totalMs >= _outMs) {
+    if (_pendingIndex != null && _controller.value * _totalMs >= _outMs) {
       final pending = _pendingIndex!;
       _pendingIndex = null;
       _displayIndex = pending;
@@ -71,6 +76,14 @@ class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher>
   @override
   void didUpdateWidget(covariant MetroTurnstileSwitcher oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    if (SettingsService.instance.reduceMotion) {
+      _controller.stop();
+      _displayIndex = widget.index;
+      _pendingIndex = null;
+      _initial = false;
+      return;
+    }
 
     final target = _pendingIndex ?? _displayIndex;
     if (widget.index == target) {
@@ -99,8 +112,7 @@ class _MetroTurnstileSwitcherState extends State<MetroTurnstileSwitcher>
   }
 
   double _angleDegrees(double elapsedMs) {
-    final outPhase =
-        _pendingIndex != null && !_initial && elapsedMs < _outMs;
+    final outPhase = _pendingIndex != null && !_initial && elapsedMs < _outMs;
     if (outPhase) {
       final p = MetroMotion.turnstileOutCurve
           .transform((elapsedMs / _outMs).clamp(0.0, 1.0));

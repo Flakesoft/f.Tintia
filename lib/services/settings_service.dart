@@ -29,6 +29,18 @@ class SettingsService extends ChangeNotifier {
   static const String _gradientRecipesKey = 'gradient_recipes';
   static const String _projectsKey = 'saved_projects';
   static const String _savedFoldersKey = 'saved_folders';
+  static const String _textScaleKey = 'settings_text_scale';
+  static const String _highContrastKey = 'settings_high_contrast';
+  static const String _reduceMotionKey = 'settings_reduce_motion';
+  static const String _startPageKey = 'settings_start_page';
+  static const String _askBeforeDeleteKey = 'settings_ask_before_delete';
+  static const String _tapAveragingKey = 'settings_tap_averaging';
+  static const String _hapticsKey = 'settings_haptics';
+  static const String _colorNamesKey = 'settings_color_names';
+  static const String _showRecentPicksKey = 'settings_show_recent_picks';
+  static const String _showFilmstripKey = 'settings_show_filmstrip';
+  static const String _restoreLastImageKey = 'settings_restore_last_image';
+  static const String _zoom100Key = 'settings_zoom_100';
 
   static const Locale defaultLocale = Locale('en');
 
@@ -53,6 +65,18 @@ class SettingsService extends ChangeNotifier {
   List<String> _gradientRecipes = const [];
   List<String> _projects = const [];
   List<String> _savedFolders = const [];
+  double _textScale = 1.0;
+  bool _highContrast = false;
+  bool _reduceMotion = false;
+  int _startPage = 0;
+  bool _askBeforeDelete = true;
+  bool _tapAveraging = false;
+  bool _haptics = true;
+  bool _colorNames = true;
+  bool _showRecentPicks = true;
+  bool _showFilmstrip = true;
+  bool _restoreLastImage = true;
+  bool _zoomTo100 = false;
 
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
@@ -75,6 +99,18 @@ class SettingsService extends ChangeNotifier {
   List<String> get gradientRecipes => _gradientRecipes;
   List<String> get projects => _projects;
   List<String> get savedFolders => _savedFolders;
+  double get textScale => _textScale;
+  bool get highContrast => _highContrast;
+  bool get reduceMotion => _reduceMotion;
+  int get startPage => _startPage;
+  bool get askBeforeDelete => _askBeforeDelete;
+  bool get tapAveraging => _tapAveraging;
+  bool get haptics => _haptics;
+  bool get colorNames => _colorNames;
+  bool get showRecentPicks => _showRecentPicks;
+  bool get showFilmstrip => _showFilmstrip;
+  bool get restoreLastImage => _restoreLastImage;
+  bool get zoomTo100 => _zoomTo100;
 
   String formatColor(Color color) {
     return _colorFormat.format(color);
@@ -112,6 +148,18 @@ class SettingsService extends ChangeNotifier {
         preferences.getStringList(_gradientRecipesKey) ?? const [];
     _projects = preferences.getStringList(_projectsKey) ?? const [];
     _savedFolders = preferences.getStringList(_savedFoldersKey) ?? const [];
+    _textScale = preferences.getDouble(_textScaleKey) ?? 1.0;
+    _highContrast = preferences.getBool(_highContrastKey) ?? false;
+    _reduceMotion = preferences.getBool(_reduceMotionKey) ?? false;
+    _startPage = preferences.getInt(_startPageKey) ?? 0;
+    _askBeforeDelete = preferences.getBool(_askBeforeDeleteKey) ?? true;
+    _tapAveraging = preferences.getBool(_tapAveragingKey) ?? false;
+    _haptics = preferences.getBool(_hapticsKey) ?? true;
+    _colorNames = preferences.getBool(_colorNamesKey) ?? true;
+    _showRecentPicks = preferences.getBool(_showRecentPicksKey) ?? true;
+    _showFilmstrip = preferences.getBool(_showFilmstripKey) ?? true;
+    _restoreLastImage = preferences.getBool(_restoreLastImageKey) ?? true;
+    _zoomTo100 = preferences.getBool(_zoom100Key) ?? false;
     _isLoaded = true;
 
     notifyListeners();
@@ -308,6 +356,255 @@ class SettingsService extends ChangeNotifier {
     await preferences.setStringList(_savedFoldersKey, folders);
   }
 
+  Future<void> _setBool(String key, bool value) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(key, value);
+  }
+
+  Future<void> setTextScale(double value) async {
+    final clamped = value.clamp(0.9, 1.3);
+    if (_textScale == clamped) {
+      return;
+    }
+
+    _textScale = clamped;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setDouble(_textScaleKey, clamped);
+  }
+
+  Future<void> setHighContrast(bool value) async {
+    if (_highContrast == value) {
+      return;
+    }
+    _highContrast = value;
+    notifyListeners();
+    await _setBool(_highContrastKey, value);
+  }
+
+  Future<void> setReduceMotion(bool value) async {
+    if (_reduceMotion == value) {
+      return;
+    }
+    _reduceMotion = value;
+    notifyListeners();
+    await _setBool(_reduceMotionKey, value);
+  }
+
+  Future<void> setStartPage(int value) async {
+    final clamped = value.clamp(0, 5);
+    if (_startPage == clamped) {
+      return;
+    }
+    _startPage = clamped;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setInt(_startPageKey, clamped);
+  }
+
+  Future<void> setAskBeforeDelete(bool value) async {
+    if (_askBeforeDelete == value) {
+      return;
+    }
+    _askBeforeDelete = value;
+    notifyListeners();
+    await _setBool(_askBeforeDeleteKey, value);
+  }
+
+  Future<void> setTapAveraging(bool value) async {
+    if (_tapAveraging == value) {
+      return;
+    }
+    _tapAveraging = value;
+    notifyListeners();
+    await _setBool(_tapAveragingKey, value);
+  }
+
+  Future<void> setHaptics(bool value) async {
+    if (_haptics == value) {
+      return;
+    }
+    _haptics = value;
+    notifyListeners();
+    await _setBool(_hapticsKey, value);
+  }
+
+  Future<void> setColorNames(bool value) async {
+    if (_colorNames == value) {
+      return;
+    }
+    _colorNames = value;
+    notifyListeners();
+    await _setBool(_colorNamesKey, value);
+  }
+
+  Future<void> setShowRecentPicks(bool value) async {
+    if (_showRecentPicks == value) {
+      return;
+    }
+    _showRecentPicks = value;
+    notifyListeners();
+    await _setBool(_showRecentPicksKey, value);
+  }
+
+  Future<void> setShowFilmstrip(bool value) async {
+    if (_showFilmstrip == value) {
+      return;
+    }
+    _showFilmstrip = value;
+    notifyListeners();
+    await _setBool(_showFilmstripKey, value);
+  }
+
+  Future<void> setRestoreLastImage(bool value) async {
+    if (_restoreLastImage == value) {
+      return;
+    }
+    _restoreLastImage = value;
+    notifyListeners();
+    await _setBool(_restoreLastImageKey, value);
+  }
+
+  Future<void> setZoomTo100(bool value) async {
+    if (_zoomTo100 == value) {
+      return;
+    }
+    _zoomTo100 = value;
+    notifyListeners();
+    await _setBool(_zoom100Key, value);
+  }
+
+  /// Serializes the user-facing settings (not recipes/projects/folders
+  /// or last-image state) for the settings export/import actions.
+  Map<String, dynamic> exportSettings() {
+    return {
+      'theme_mode': _themeModeName(_themeMode),
+      'accent': _accentColor.toARGB32(),
+      'color_format': _colorFormat.name,
+      'auto_save': _autoSaveColors,
+      'locale': _locale.languageCode,
+      'palette_color_count': _paletteColorCount,
+      'simple_mode': _simpleMode,
+      'drag_pick_mode': _dragPickMode,
+      'text_scale': _textScale,
+      'high_contrast': _highContrast,
+      'reduce_motion': _reduceMotion,
+      'start_page': _startPage,
+      'ask_before_delete': _askBeforeDelete,
+      'tap_averaging': _tapAveraging,
+      'haptics': _haptics,
+      'color_names': _colorNames,
+      'show_recent_picks': _showRecentPicks,
+      'show_filmstrip': _showFilmstrip,
+      'restore_last_image': _restoreLastImage,
+      'zoom_to_100': _zoomTo100,
+    };
+  }
+
+  Future<void> importSettings(Map<String, dynamic> data) async {
+    final themeMode = data['theme_mode'];
+    if (themeMode is String) {
+      await setThemeMode(_themeModeFromName(themeMode));
+    }
+
+    final accent = data['accent'];
+    if (accent is num) {
+      await setAccentColor(Color(accent.toInt()));
+    }
+
+    final colorFormat = data['color_format'];
+    if (colorFormat is String) {
+      await setColorFormat(colorFormatFromName(colorFormat));
+    }
+
+    final autoSave = data['auto_save'];
+    if (autoSave is bool) {
+      await setAutoSaveColors(autoSave);
+    }
+
+    final locale = data['locale'];
+    if (locale is String && locale.isNotEmpty) {
+      await setLocale(Locale(locale));
+    }
+
+    final paletteCount = data['palette_color_count'];
+    if (paletteCount is num) {
+      await setPaletteColorCount(paletteCount.toInt());
+    }
+
+    final simpleMode = data['simple_mode'];
+    if (simpleMode is bool) {
+      await setSimpleMode(simpleMode);
+    }
+
+    final dragPickMode = data['drag_pick_mode'];
+    if (dragPickMode is bool) {
+      await setDragPickMode(dragPickMode);
+    }
+
+    final textScale = data['text_scale'];
+    if (textScale is num) {
+      await setTextScale(textScale.toDouble());
+    }
+
+    final highContrast = data['high_contrast'];
+    if (highContrast is bool) {
+      await setHighContrast(highContrast);
+    }
+
+    final reduceMotion = data['reduce_motion'];
+    if (reduceMotion is bool) {
+      await setReduceMotion(reduceMotion);
+    }
+
+    final startPage = data['start_page'];
+    if (startPage is num) {
+      await setStartPage(startPage.toInt());
+    }
+
+    final askBeforeDelete = data['ask_before_delete'];
+    if (askBeforeDelete is bool) {
+      await setAskBeforeDelete(askBeforeDelete);
+    }
+
+    final tapAveraging = data['tap_averaging'];
+    if (tapAveraging is bool) {
+      await setTapAveraging(tapAveraging);
+    }
+
+    final haptics = data['haptics'];
+    if (haptics is bool) {
+      await setHaptics(haptics);
+    }
+
+    final colorNames = data['color_names'];
+    if (colorNames is bool) {
+      await setColorNames(colorNames);
+    }
+
+    final showRecentPicks = data['show_recent_picks'];
+    if (showRecentPicks is bool) {
+      await setShowRecentPicks(showRecentPicks);
+    }
+
+    final showFilmstrip = data['show_filmstrip'];
+    if (showFilmstrip is bool) {
+      await setShowFilmstrip(showFilmstrip);
+    }
+
+    final restoreLastImage = data['restore_last_image'];
+    if (restoreLastImage is bool) {
+      await setRestoreLastImage(restoreLastImage);
+    }
+
+    final zoomTo100 = data['zoom_to_100'];
+    if (zoomTo100 is bool) {
+      await setZoomTo100(zoomTo100);
+    }
+  }
+
   Future<void> resetSettings() async {
     _themeMode = ThemeMode.system;
     _accentColor = MetroColors.defaultAccent;
@@ -322,6 +619,18 @@ class SettingsService extends ChangeNotifier {
     _gradientRecipes = const [];
     _projects = const [];
     _savedFolders = const [];
+    _textScale = 1.0;
+    _highContrast = false;
+    _reduceMotion = false;
+    _startPage = 0;
+    _askBeforeDelete = true;
+    _tapAveraging = false;
+    _haptics = true;
+    _colorNames = true;
+    _showRecentPicks = true;
+    _showFilmstrip = true;
+    _restoreLastImage = true;
+    _zoomTo100 = false;
     notifyListeners();
 
     final preferences = await SharedPreferences.getInstance();
@@ -338,6 +647,18 @@ class SettingsService extends ChangeNotifier {
     await preferences.remove(_gradientRecipesKey);
     await preferences.remove(_projectsKey);
     await preferences.remove(_savedFoldersKey);
+    await preferences.remove(_textScaleKey);
+    await preferences.remove(_highContrastKey);
+    await preferences.remove(_reduceMotionKey);
+    await preferences.remove(_startPageKey);
+    await preferences.remove(_askBeforeDeleteKey);
+    await preferences.remove(_tapAveragingKey);
+    await preferences.remove(_hapticsKey);
+    await preferences.remove(_colorNamesKey);
+    await preferences.remove(_showRecentPicksKey);
+    await preferences.remove(_showFilmstripKey);
+    await preferences.remove(_restoreLastImageKey);
+    await preferences.remove(_zoom100Key);
   }
 
   static Locale _localeFromCode(String? code) {

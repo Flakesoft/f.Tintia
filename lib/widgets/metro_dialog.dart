@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 
 /// Asks before a destructive action ("delete this?" / "this cannot be
@@ -11,6 +12,10 @@ Future<bool> confirmDelete(
   BuildContext context, {
   required String title,
 }) async {
+  if (!SettingsService.instance.askBeforeDelete) {
+    return true;
+  }
+
   final l10n = AppLocalizations.of(context);
   final confirmed = await showMetroDialog<bool>(
     context: context,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 
 /// A Windows Phone feather entrance for one element: it turns in about
@@ -40,8 +41,7 @@ class _MetroFeatherState extends State<MetroFeather>
     );
     _controller = AnimationController(
       vsync: this,
-      duration: MetroMotion.featherDuration +
-          Duration(milliseconds: _delayMs),
+      duration: MetroMotion.featherDuration + Duration(milliseconds: _delayMs),
     )..forward();
 
     // Share the screen's vertical center as the vanishing point, like
@@ -67,8 +67,11 @@ class _MetroFeatherState extends State<MetroFeather>
 
   @override
   Widget build(BuildContext context) {
-    final totalMs =
-        MetroMotion.featherDuration.inMilliseconds + _delayMs;
+    if (SettingsService.instance.reduceMotion) {
+      return widget.child;
+    }
+
+    final totalMs = MetroMotion.featherDuration.inMilliseconds + _delayMs;
     final startDegrees = widget.forward ? -80.0 : 50.0;
 
     return LayoutBuilder(

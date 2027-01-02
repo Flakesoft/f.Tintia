@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 
 /// Windows 8 Pivot header used at the top of every top-level page.
@@ -81,7 +82,9 @@ class MetroPivotHeader extends StatelessWidget {
                             horizontal: 2,
                           ),
                           child: AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 180),
+                            duration: SettingsService.instance.reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 180),
                             curve: MetroMotion.pageCurve,
                             style: index == selectedIndex
                                 ? theme.textTheme.displaySmall!.copyWith(

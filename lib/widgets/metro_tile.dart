@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import 'metro_page_scaffold.dart';
 
@@ -73,7 +74,9 @@ class _MetroTileState extends State<MetroTile>
       return;
     }
 
-    HapticFeedback.selectionClick();
+    if (SettingsService.instance.haptics) {
+      HapticFeedback.selectionClick();
+    }
 
     final box = context.findRenderObject() as RenderBox?;
     setState(() {

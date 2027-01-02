@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import 'metro_app_bar.dart';
 import 'metro_pivot.dart';
@@ -255,7 +256,9 @@ class _MetroPageScaffoldState extends State<MetroPageScaffold> {
                   onExit: (_) => _scheduleHideTop(),
                   child: AnimatedSlide(
                     offset: _topVisible ? Offset.zero : const Offset(0, -1),
-                    duration: MetroMotion.pageDuration,
+                    duration: SettingsService.instance.reduceMotion
+                        ? Duration.zero
+                        : MetroMotion.pageDuration,
                     curve: MetroMotion.pageCurve,
                     child: MetroTopAppBar(
                       selectedIndex: widget.selectedIndex,
@@ -277,7 +280,9 @@ class _MetroPageScaffoldState extends State<MetroPageScaffold> {
                   onExit: (_) => _scheduleHideBottom(),
                   child: AnimatedSlide(
                     offset: _bottomVisible ? Offset.zero : const Offset(0, 1),
-                    duration: MetroMotion.pageDuration,
+                    duration: SettingsService.instance.reduceMotion
+                        ? Duration.zero
+                        : MetroMotion.pageDuration,
                     curve: MetroMotion.pageCurve,
                     child: MetroAppBar(commands: widget.commands),
                   ),

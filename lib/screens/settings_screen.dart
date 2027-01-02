@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:file_selector/file_selector.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/color_format.dart';
@@ -8,6 +12,7 @@ import '../theme/metro_theme.dart';
 import '../widgets/metro_app_bar.dart';
 import '../widgets/metro_dialog.dart';
 import '../widgets/metro_page_scaffold.dart';
+import '../widgets/metro_slider.dart';
 import '../widgets/metro_toggle.dart';
 
 /// Settings, styled after the Windows 8 Settings pages: flat sections
@@ -30,6 +35,10 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   int _savedColorCount = 0;
   bool _isLoadingCount = true;
+
+  // Active pane in the wide two-pane layout: 0 appearance,
+  // 1 picker, 2 colors, 3 accessibility, 4 data, 5 about.
+  int _section = 0;
 
   @override
   void initState() {
@@ -372,6 +381,119 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  String _startPageLabel(AppLocalizations l10n, int index) {
+    switch (index) {
+      case 1:
+        return l10n.navColorPalette;
+      case 2:
+        return l10n.navMixer;
+      case 3:
+        return l10n.navGradientLab;
+      case 4:
+        return l10n.navSavedColors;
+      case 5:
+        return l10n.navSettings;
+      default:
+        return l10n.navHome;
+    }
+  }
+
+  Future<void> _chooseStartPage(AppLocalizations l10n) async {
+    final settings = SettingsService.instance;
+
+    final result = await _showChoiceDialog<int>(
+      title: l10n.settingsStartPage,
+      cancelLabel: l10n.commonCancel,
+      selected: settings.startPage.clamp(0, 5),
+      options: [
+        for (var i = 0; i <= 5; i++)
+          _ChoiceOption<int>(i, _startPageLabel(l10n, i)),
+      ],
+    );
+
+    if (result != null) {
+      await settings.setStartPage(result);
+    }
+  }
+
+  Future<void> _exportSettings() async {
+    final l10n = AppLocalizations.of(context);
+
+    try {
+      final location = await getSaveLocation(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'JSON', extensions: ['json']),
+        ],
+        suggestedName: 'f-tintia-settings.json',
+      );
+      if (location == null || !mounted) {
+        return;
+      }
+
+      await File(
+        location.path,
+      ).writeAsString(jsonEncode(SettingsService.instance.exportSettings()));
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.settingsExport),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _importSettings() async {
+    final l10n = AppLocalizations.of(context);
+
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'JSON', extensions: ['json']),
+        ],
+      );
+      if (file == null || !mounted) {
+        return;
+      }
+
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('invalid settings');
+      }
+
+      await SettingsService.instance.importSettings(decoded);
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.settingsImport),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
   Widget _buildSection(String title, List<Widget> children) {
     final theme = Theme.of(context);
 
@@ -414,7 +536,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _choiceRow({
     required String title,
-    required String subtitle,
+    String? subtitle,
     required String value,
     required VoidCallback onTap,
   }) {
@@ -430,13 +552,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.bodyLarge),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: metro.inkSecondary,
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: metro.inkSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -460,7 +584,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _toggleRow({
     required String title,
-    required String subtitle,
+    String? subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
@@ -477,13 +601,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.bodyLarge),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: metro.inkSecondary,
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: metro.inkSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -496,7 +622,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _actionRow({
     required String title,
-    required String subtitle,
+    String? subtitle,
     required VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
@@ -517,8 +643,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: enabled ? metro.ink : metro.inkSecondary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(subtitle, style: theme.textTheme.bodySmall),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: theme.textTheme.bodySmall),
+                ],
               ],
             ),
           ),
@@ -528,6 +656,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
             size: 20,
             color: metro.inkSecondary,
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sliderRow({
+    required String title,
+    required String valueLabel,
+    required double normalized,
+    required ValueChanged<double> onChanged,
+  }) {
+    final theme = Theme.of(context);
+
+    return _rowShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: theme.textTheme.bodyLarge),
+              ),
+              Text(
+                valueLabel,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: MetroColors.of(context).inkSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          MetroSlider(value: normalized, onChanged: onChanged),
         ],
       ),
     );
@@ -598,6 +758,230 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  List<String> _sectionTitles(AppLocalizations l10n) {
+    return [
+      l10n.settingsAppearanceSection,
+      l10n.settingsPickerSection,
+      l10n.settingsColorsSection,
+      l10n.settingsAccessibilitySection,
+      l10n.settingsDataSection,
+      l10n.settingsAboutSection,
+    ];
+  }
+
+  Widget _pane({
+    required int index,
+    required AppLocalizations l10n,
+    required SettingsService settings,
+    required Locale currentLocale,
+    required String savedCountLabel,
+  }) {
+    switch (index) {
+      case 1:
+        return _buildSection(l10n.settingsPickerSection, [
+          _toggleRow(
+            title: l10n.settingsSimpleMode,
+            subtitle: l10n.settingsSimpleModeSubtitle,
+            value: settings.simpleMode,
+            onChanged: settings.setSimpleMode,
+          ),
+          _toggleRow(
+            title: l10n.settingsDragPickTitle,
+            subtitle: l10n.settingsDragPickSubtitle,
+            value: settings.dragPickMode,
+            onChanged: settings.setDragPickMode,
+          ),
+          _toggleRow(
+            title: l10n.settingsTapAveraging,
+            value: settings.tapAveraging,
+            onChanged: settings.setTapAveraging,
+          ),
+          _toggleRow(
+            title: l10n.settingsRestoreLastImage,
+            value: settings.restoreLastImage,
+            onChanged: settings.setRestoreLastImage,
+          ),
+          _toggleRow(
+            title: l10n.settingsZoom100,
+            value: settings.zoomTo100,
+            onChanged: settings.setZoomTo100,
+          ),
+          _toggleRow(
+            title: l10n.settingsShowRecentPicks,
+            value: settings.showRecentPicks,
+            onChanged: settings.setShowRecentPicks,
+          ),
+          _toggleRow(
+            title: l10n.settingsShowFilmstrip,
+            value: settings.showFilmstrip,
+            onChanged: settings.setShowFilmstrip,
+          ),
+        ]);
+      case 2:
+        return _buildSection(l10n.settingsColorsSection, [
+          _choiceRow(
+            title: l10n.settingsCopyFormatTitle,
+            subtitle: l10n.settingsCopyFormatSubtitle,
+            value: settings.colorFormat.label,
+            onTap: () => _chooseColorFormat(l10n),
+          ),
+          _choiceRow(
+            title: l10n.settingsPaletteSizeTitle,
+            subtitle: l10n.settingsPaletteSizeSubtitle,
+            value: '${settings.paletteColorCount}',
+            onTap: () => _choosePaletteSize(l10n),
+          ),
+          _toggleRow(
+            title: l10n.settingsAutoSaveTitle,
+            subtitle: l10n.settingsAutoSaveSubtitle,
+            value: settings.autoSaveColors,
+            onChanged: settings.setAutoSaveColors,
+          ),
+          _toggleRow(
+            title: l10n.settingsColorNames,
+            value: settings.colorNames,
+            onChanged: settings.setColorNames,
+          ),
+        ]);
+      case 3:
+        return _buildSection(l10n.settingsAccessibilitySection, [
+          _sliderRow(
+            title: l10n.settingsTextScale,
+            valueLabel: '${(settings.textScale * 100).round()}%',
+            normalized: ((settings.textScale - 0.9) / 0.4).clamp(0.0, 1.0),
+            onChanged: (value) {
+              final raw = 0.9 + value * 0.4;
+              final snapped = (raw * 20).round() / 20;
+              settings.setTextScale(snapped);
+            },
+          ),
+          _toggleRow(
+            title: l10n.settingsHighContrast,
+            value: settings.highContrast,
+            onChanged: settings.setHighContrast,
+          ),
+          _toggleRow(
+            title: l10n.settingsReduceMotion,
+            value: settings.reduceMotion,
+            onChanged: settings.setReduceMotion,
+          ),
+          _toggleRow(
+            title: l10n.settingsHaptics,
+            value: settings.haptics,
+            onChanged: settings.setHaptics,
+          ),
+        ]);
+      case 4:
+        return _buildSection(l10n.settingsDataSection, [
+          _toggleRow(
+            title: l10n.settingsAskBeforeDelete,
+            value: settings.askBeforeDelete,
+            onChanged: settings.setAskBeforeDelete,
+          ),
+          _actionRow(
+            title: l10n.settingsSavedColorsTitle,
+            subtitle: savedCountLabel,
+            onTap:
+                widget.onNavigate == null ? null : () => widget.onNavigate!(4),
+          ),
+          _actionRow(
+            title: l10n.commonClear,
+            subtitle: l10n.settingsSavedColorsTitle,
+            onTap: _isLoadingCount || _savedColorCount == 0
+                ? null
+                : _clearSavedColors,
+          ),
+          _actionRow(title: l10n.settingsExport, onTap: _exportSettings),
+          _actionRow(title: l10n.settingsImport, onTap: _importSettings),
+          _actionRow(
+            title: l10n.settingsResetTitle,
+            subtitle: l10n.settingsResetMessage,
+            onTap: _resetSettings,
+          ),
+        ]);
+      case 5:
+        return _buildSection(l10n.settingsAboutSection, [
+          _actionRow(
+            title: l10n.settingsWizardTitle,
+            subtitle: l10n.wizardTagline,
+            onTap: widget.onReplayWizard,
+          ),
+          _actionRow(
+            title: l10n.settingsAboutSection,
+            subtitle: l10n.settingsTagline,
+            onTap: _showAbout,
+          ),
+        ]);
+      default:
+        return _buildSection(l10n.settingsAppearanceSection, [
+          _buildAccentPicker(l10n),
+          _choiceRow(
+            title: l10n.settingsThemeTitle,
+            subtitle: l10n.settingsThemeSubtitle('f.Tintia'),
+            value: _themeModeLabel(settings.themeMode, l10n),
+            onTap: () => _chooseThemeMode(l10n),
+          ),
+          _choiceRow(
+            title: l10n.settingsLanguageTitle,
+            subtitle: l10n.settingsLanguageSubtitle,
+            value: _localeLabel(currentLocale),
+            onTap: () => _chooseLanguage(l10n),
+          ),
+          _choiceRow(
+            title: l10n.settingsStartPage,
+            value: _startPageLabel(l10n, settings.startPage),
+            onTap: () => _chooseStartPage(l10n),
+          ),
+        ]);
+    }
+  }
+
+  Widget _navItem({
+    required int index,
+    required String label,
+  }) {
+    final theme = Theme.of(context);
+    final metro = MetroColors.of(context);
+    final selected = index == _section;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => setState(() => _section = index),
+        hoverColor: metro.hover,
+        highlightColor: metro.hover,
+        splashFactory: NoSplash.splashFactory,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: selected ? metro.accent : Colors.transparent,
+                  border: Border.all(
+                    color: selected ? metro.accent : metro.divider,
+                    width: 1,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = SettingsService.instance;
@@ -639,6 +1023,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final margin = MetroLayout.pageMargin(constraints.maxWidth);
+              final wide = constraints.maxWidth >= 900;
+              final titles = _sectionTitles(l10n);
+
+              Widget paneFor(int index) => _pane(
+                    index: index,
+                    l10n: l10n,
+                    settings: settings,
+                    currentLocale: currentLocale,
+                    savedCountLabel: savedCountLabel,
+                  );
+
+              if (wide) {
+                final metro = MetroColors.of(context);
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 280,
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(margin, 20, 8, 48),
+                        children: [
+                          for (var index = 0; index < titles.length; index++)
+                            _navItem(index: index, label: titles[index]),
+                        ],
+                      ),
+                    ),
+                    VerticalDivider(width: 1, color: metro.divider),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(32, 4, margin, 48),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: paneFor(_section),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
 
               return SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(margin, 4, margin, 48),
@@ -648,89 +1074,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildSection(l10n.settingsAppearanceSection, [
-                          _buildAccentPicker(l10n),
-                          _choiceRow(
-                            title: l10n.settingsThemeTitle,
-                            subtitle: l10n.settingsThemeSubtitle('f.Tintia'),
-                            value: _themeModeLabel(
-                              settings.themeMode,
-                              l10n,
-                            ),
-                            onTap: () => _chooseThemeMode(l10n),
-                          ),
-                          _choiceRow(
-                            title: l10n.settingsLanguageTitle,
-                            subtitle: l10n.settingsLanguageSubtitle,
-                            value: _localeLabel(currentLocale),
-                            onTap: () => _chooseLanguage(l10n),
-                          ),
-                          _toggleRow(
-                            title: l10n.settingsSimpleMode,
-                            subtitle: l10n.settingsSimpleModeSubtitle,
-                            value: settings.simpleMode,
-                            onChanged: settings.setSimpleMode,
-                          ),
-                          _toggleRow(
-                            title: l10n.settingsDragPickTitle,
-                            subtitle: l10n.settingsDragPickSubtitle,
-                            value: settings.dragPickMode,
-                            onChanged: settings.setDragPickMode,
-                          ),
-                        ]),
-                        _buildSection(l10n.settingsColorsSection, [
-                          _choiceRow(
-                            title: l10n.settingsCopyFormatTitle,
-                            subtitle: l10n.settingsCopyFormatSubtitle,
-                            value: settings.colorFormat.label,
-                            onTap: () => _chooseColorFormat(l10n),
-                          ),
-                          _choiceRow(
-                            title: l10n.settingsPaletteSizeTitle,
-                            subtitle: l10n.settingsPaletteSizeSubtitle,
-                            value: '${settings.paletteColorCount}',
-                            onTap: () => _choosePaletteSize(l10n),
-                          ),
-                          _toggleRow(
-                            title: l10n.settingsAutoSaveTitle,
-                            subtitle: l10n.settingsAutoSaveSubtitle,
-                            value: settings.autoSaveColors,
-                            onChanged: settings.setAutoSaveColors,
-                          ),
-                        ]),
-                        _buildSection(l10n.settingsDataSection, [
-                          _actionRow(
-                            title: l10n.settingsSavedColorsTitle,
-                            subtitle: savedCountLabel,
-                            onTap: widget.onNavigate == null
-                                ? null
-                                : () => widget.onNavigate!(4),
-                          ),
-                          _actionRow(
-                            title: l10n.commonClear,
-                            subtitle: l10n.settingsSavedColorsTitle,
-                            onTap: _isLoadingCount || _savedColorCount == 0
-                                ? null
-                                : _clearSavedColors,
-                          ),
-                          _actionRow(
-                            title: l10n.settingsResetTitle,
-                            subtitle: l10n.settingsResetMessage,
-                            onTap: _resetSettings,
-                          ),
-                        ]),
-                        _buildSection(l10n.settingsAboutSection, [
-                          _actionRow(
-                            title: l10n.settingsWizardTitle,
-                            subtitle: l10n.wizardTagline,
-                            onTap: widget.onReplayWizard,
-                          ),
-                          _actionRow(
-                            title: l10n.settingsAboutSection,
-                            subtitle: l10n.settingsTagline,
-                            onTap: _showAbout,
-                          ),
-                        ]),
+                        for (var index = 0; index < titles.length; index++)
+                          paneFor(index),
                       ],
                     ),
                   ),

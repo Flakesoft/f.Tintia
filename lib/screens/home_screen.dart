@@ -65,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool isPaletteLoading = false;
   int _paletteGeneration = 0;
 
-  int _selectedIndex = 0;
+  int _selectedIndex = SettingsService.instance.startPage.clamp(0, 5);
 
   final List<(Color, Offset?)> _pickHistory = [];
   final List<(Color, Offset?)> _redoStack = [];
@@ -362,6 +362,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _restoreLastImage() async {
     final settings = SettingsService.instance;
+
+    if (!settings.restoreLastImage) {
+      return;
+    }
+
     final path = settings.lastImagePath;
 
     if (path == null || path.isEmpty) {
@@ -531,9 +536,14 @@ class _HomeScreenState extends State<HomeScreen> {
             .floor()
             .clamp(0, sourceState.image.height - 1);
 
-    // Pixel-exact everywhere: what the loupe center shows is what a
-    // tap or eyedropper release at that point picks.
-    final color = _sampleAverage(sourceState.image, x, y, radius: 0);
+    // Eyedropper/keyboard commits are pixel-exact; plain taps average
+    // a small area unless the user turned tap averaging off.
+    final color = _sampleAverage(
+      sourceState.image,
+      x,
+      y,
+      radius: (exact || !SettingsService.instance.tapAveraging) ? 0 : 4,
+    );
 
     final normalized = fromCompare
         ? null
@@ -1306,6 +1316,7 @@ class _HomePage extends StatelessWidget {
           compareImageKey: compareImageKey,
           compareImageSize: compareImageSize,
           dragPickMode: SettingsService.instance.dragPickMode,
+          zoomTo100OnOpen: SettingsService.instance.zoomTo100,
           showCoach: showCoach,
           onDismissCoach: onDismissCoach,
           onSelectMultipleImages: onSelectMultipleImages,
@@ -1339,6 +1350,7 @@ class _HomeBody extends StatelessWidget {
   final GlobalKey compareImageKey;
   final Size? compareImageSize;
   final bool dragPickMode;
+  final bool zoomTo100OnOpen;
   final bool showCoach;
   final VoidCallback onDismissCoach;
   final VoidCallback onSelectMultipleImages;
@@ -1367,6 +1379,7 @@ class _HomeBody extends StatelessWidget {
     required this.compareImageKey,
     required this.compareImageSize,
     required this.dragPickMode,
+    required this.zoomTo100OnOpen,
     required this.showCoach,
     required this.onDismissCoach,
     required this.onSelectMultipleImages,
@@ -1405,6 +1418,7 @@ class _HomeBody extends StatelessWidget {
           onTapCompare: onTapCompare,
           onTapExact: onTapExact,
           dragPickMode: dragPickMode,
+          zoomTo100OnOpen: zoomTo100OnOpen,
         );
 
         final detailsColumn = _buildDetails(context);
@@ -1466,6 +1480,7 @@ class _HomeBody extends StatelessWidget {
                     detailsColumn,
                   ],
                   if (!simpleMode &&
+                      SettingsService.instance.showRecentPicks &&
                       imageState != null &&
                       recentColors.isNotEmpty) ...[
                     const SizedBox(height: 28),
@@ -1496,7 +1511,9 @@ class _HomeBody extends StatelessWidget {
                       ],
                     ),
                   ],
-                  if (!simpleMode && recentImagePaths.isNotEmpty) ...[
+                  if (!simpleMode &&
+                      SettingsService.instance.showFilmstrip &&
+                      recentImagePaths.isNotEmpty) ...[
                     const SizedBox(height: 28),
                     Text(
                       AppLocalizations.of(context).imagesRecentTitle,

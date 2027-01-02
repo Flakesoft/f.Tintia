@@ -32,6 +32,7 @@ class ImageSection extends StatelessWidget {
   final ValueChanged<Offset>? onTapCompare;
   final ValueChanged<Offset>? onTapExact;
   final bool dragPickMode;
+  final bool zoomTo100OnOpen;
 
   const ImageSection({
     super.key,
@@ -54,6 +55,7 @@ class ImageSection extends StatelessWidget {
     this.onTapCompare,
     this.onTapExact,
     this.dragPickMode = false,
+    this.zoomTo100OnOpen = false,
   });
 
   @override
@@ -81,6 +83,7 @@ class ImageSection extends StatelessWidget {
         onTapCompare: onTapCompare,
         onTapExact: onTapExact,
         dragPickMode: dragPickMode,
+        zoomTo100OnOpen: zoomTo100OnOpen,
       );
     }
 

@@ -9,6 +9,7 @@ import 'package:image/image.dart' as img;
 import '../l10n/app_localizations.dart';
 import '../models/color_format.dart';
 import '../models/image_state.dart';
+import '../services/settings_service.dart';
 import '../theme/metro_theme.dart';
 import 'metro_slider.dart';
 
@@ -67,6 +68,9 @@ class ImageViewer extends StatefulWidget {
   /// instead of panning (no press-and-hold needed).
   final bool dragPickMode;
 
+  /// Open each new image at actual pixel size instead of fitted.
+  final bool zoomTo100OnOpen;
+
   const ImageViewer({
     super.key,
     required this.imageState,
@@ -86,6 +90,7 @@ class ImageViewer extends StatefulWidget {
     this.compareImageKey,
     this.compareImageSize,
     this.dragPickMode = false,
+    this.zoomTo100OnOpen = false,
   });
 
   @override
@@ -140,6 +145,7 @@ class _ImageViewerState extends State<ImageViewer> {
   // Last computed stage sizes, for handlers without layout context.
   Size _lastBaseSize = Size.zero;
   Size _lastScaledSize = Size.zero;
+  bool _zoomInitDone = false;
 
   // Pending adjustment deltas (-1..1) while the panel is open.
   double _pendBrightness = 0;
@@ -172,6 +178,7 @@ class _ImageViewerState extends State<ImageViewer> {
       _keyboardActive = false;
       _eyedropperActive = false;
       _livePick = null;
+      _zoomInitDone = false;
     }
 
     if (!oldWidget.cropMode && widget.cropMode) {
@@ -1058,6 +1065,32 @@ class _ImageViewerState extends State<ImageViewer> {
         _lastBaseSize = Size(baseWidth, baseHeight);
         _lastScaledSize = Size(scaledWidth, scaledHeight);
 
+        if (widget.zoomTo100OnOpen &&
+            !_zoomInitDone &&
+            baseWidth > 0 &&
+            !_compareOn &&
+            !widget.cropMode) {
+          _zoomInitDone = true;
+          final target = (widget.imageState.image.width / baseWidth).clamp(
+            0.8,
+            5.0,
+          );
+          if (target != 1.0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) {
+                return;
+              }
+              setState(() {
+                _scale = target;
+                _translation = Offset(
+                  (baseWidth - baseWidth * target) / 2,
+                  (baseHeight - baseHeight * target) / 2,
+                );
+              });
+            });
+          }
+        }
+
         // Marker: keyboard cursor wins (sampled live), then the local
         // tap marker, then the externally imposed (undo/restore) one.
         Offset? effectiveMarker;
@@ -1088,10 +1121,9 @@ class _ImageViewerState extends State<ImageViewer> {
           // and shows the live sampled color, not the previous pick.
           effectiveMarker = _livePick;
           final source = widget.imageState.image;
-          final liveX =
-              ((_livePick!.dx / _scale) * (source.width / baseWidth))
-                  .floor()
-                  .clamp(0, source.width - 1);
+          final liveX = ((_livePick!.dx / _scale) * (source.width / baseWidth))
+              .floor()
+              .clamp(0, source.width - 1);
           final liveY =
               ((_livePick!.dy / _scale) * (source.height / baseHeight))
                   .floor()
@@ -1129,12 +1161,10 @@ class _ImageViewerState extends State<ImageViewer> {
           // image's true dimensions. (Sampling in stage coordinates
           // was the bug: the loupe showed a different part of the
           // image than the one under the cursor.)
-          final imageX =
-              (loupeCursor.dx - _translation.dx) /
+          final imageX = (loupeCursor.dx - _translation.dx) /
               _scale *
               (widget.imageState.image.width / baseWidth);
-          final imageY =
-              (loupeCursor.dy - _translation.dy) /
+          final imageY = (loupeCursor.dy - _translation.dy) /
               _scale *
               (widget.imageState.image.height / baseHeight);
           loupeImagePoint = Offset(imageX, imageY);
@@ -1408,6 +1438,26 @@ class _PulsingMarkerState extends State<_PulsingMarker>
     final scale = widget.scale;
     final markerSize = 34 * scale;
 
+    final box = Container(
+      width: markerSize,
+      height: markerSize,
+      padding: EdgeInsets.all(3 * scale),
+      color: Colors.black,
+      child: Container(
+        width: 28 * scale,
+        height: 28 * scale,
+        padding: EdgeInsets.all(2 * scale),
+        color: Colors.white,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: widget.color),
+        ),
+      ),
+    );
+
+    if (SettingsService.instance.reduceMotion) {
+      return box;
+    }
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -1418,21 +1468,7 @@ class _PulsingMarkerState extends State<_PulsingMarker>
           child: child,
         );
       },
-      child: Container(
-        width: markerSize,
-        height: markerSize,
-        padding: EdgeInsets.all(3 * scale),
-        color: Colors.black,
-        child: Container(
-          width: 28 * scale,
-          height: 28 * scale,
-          padding: EdgeInsets.all(2 * scale),
-          color: Colors.white,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: widget.color),
-          ),
-        ),
-      ),
+      child: box,
     );
   }
 }

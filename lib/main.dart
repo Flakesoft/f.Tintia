@@ -43,8 +43,7 @@ class FTintraApp extends StatelessWidget {
             // Windows Phone style system bars: a black navigation bar
             // with light glyphs, and a status bar that follows the
             // page canvas (dark glyphs on white, light on black).
-            final platformBrightness =
-                MediaQuery.platformBrightnessOf(context);
+            final platformBrightness = MediaQuery.platformBrightnessOf(context);
             final brightness = settings.themeMode == ThemeMode.dark
                 ? Brightness.dark
                 : settings.themeMode == ThemeMode.light
@@ -55,8 +54,7 @@ class FTintraApp extends StatelessWidget {
               statusBarColor: Colors.transparent,
               statusBarIconBrightness:
                   isDark ? Brightness.light : Brightness.dark,
-              statusBarBrightness:
-                  isDark ? Brightness.dark : Brightness.light,
+              statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
               systemNavigationBarColor:
                   isDark ? const Color(0xFF1F1F1F) : const Color(0xFF000000),
               systemNavigationBarIconBrightness: Brightness.light,
@@ -64,15 +62,26 @@ class FTintraApp extends StatelessWidget {
             );
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: overlayStyle,
-              // ignore: deprecated_member_use
-              child: MaterialUiCompatibilityBridge(
-                child: child!,
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(settings.textScale),
+                ),
+                // ignore: deprecated_member_use
+                child: MaterialUiCompatibilityBridge(
+                  child: child!,
+                ),
               ),
             );
           },
           themeMode: settings.themeMode,
-          theme: MetroTheme.light(accent: settings.accentColor),
-          darkTheme: MetroTheme.dark(accent: settings.accentColor),
+          theme: MetroTheme.light(
+            accent: settings.accentColor,
+            highContrast: settings.highContrast,
+          ),
+          darkTheme: MetroTheme.dark(
+            accent: settings.accentColor,
+            highContrast: settings.highContrast,
+          ),
           home: const HomeScreen(),
         );
       },

@@ -342,12 +342,13 @@ class _ColorInfoCardState extends State<ColorInfoCard> {
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 2),
-        Text(
-          ColorPickerService.colorName(widget.color),
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: metro.inkSecondary,
+        if (SettingsService.instance.colorNames)
+          Text(
+            ColorPickerService.colorName(widget.color),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: metro.inkSecondary,
+            ),
           ),
-        ),
         const SizedBox(height: 8),
         for (var i = 0; i < formats.length; i++)
           MetroFeather(

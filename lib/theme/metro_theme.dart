@@ -62,14 +62,15 @@ class MetroColors {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    // Derived from the color scheme so theme variants (e.g. high
+    // contrast) flow through automatically.
     return MetroColors(
-      canvas: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-      subtle: isDark ? const Color(0xFF1F1F1F) : const Color(0xFFF2F2F2),
-      rowAlt: isDark ? const Color(0xFF111111) : const Color(0xFFF2F2F2),
-      ink: isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
-      inkSecondary:
-          isDark ? const Color(0xFFA6A6A6) : const Color(0xFF595959),
-      divider: isDark ? const Color(0xFF333333) : const Color(0xFFE6E6E6),
+      canvas: scheme.surface,
+      subtle: scheme.surfaceContainerHigh,
+      rowAlt: scheme.surfaceContainerLow,
+      ink: scheme.onSurface,
+      inkSecondary: scheme.onSurfaceVariant,
+      divider: scheme.outlineVariant,
       accent: scheme.primary,
       onAccent: scheme.onPrimary,
       hover: isDark ? const Color(0x14FFFFFF) : const Color(0x0D000000),
@@ -80,8 +81,7 @@ class MetroColors {
 
   /// Picks black or white ink for an arbitrary background color (tiles).
   static Color inkOn(Color background) {
-    return ThemeData.estimateBrightnessForColor(background) ==
-            Brightness.dark
+    return ThemeData.estimateBrightnessForColor(background) == Brightness.dark
         ? Colors.white
         : Colors.black;
   }
@@ -161,17 +161,26 @@ class MetroMotion {
 class MetroTheme {
   const MetroTheme._();
 
-  static ThemeData light({required Color accent}) {
-    return _build(brightness: Brightness.light, accent: accent);
+  static ThemeData light({required Color accent, bool highContrast = false}) {
+    return _build(
+      brightness: Brightness.light,
+      accent: accent,
+      highContrast: highContrast,
+    );
   }
 
-  static ThemeData dark({required Color accent}) {
-    return _build(brightness: Brightness.dark, accent: accent);
+  static ThemeData dark({required Color accent, bool highContrast = false}) {
+    return _build(
+      brightness: Brightness.dark,
+      accent: accent,
+      highContrast: highContrast,
+    );
   }
 
   static ThemeData _build({
     required Brightness brightness,
     required Color accent,
+    required bool highContrast,
   }) {
     final isDark = brightness == Brightness.dark;
     final onAccent = MetroColors.inkOn(accent);
@@ -181,12 +190,14 @@ class MetroTheme {
     final subtleStrong =
         isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E5E5);
     final ink = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
-    final inkSecondary =
-        isDark ? const Color(0xFFA6A6A6) : const Color(0xFF595959);
-    final divider = isDark ? const Color(0xFF333333) : const Color(0xFFE6E6E6);
+    final inkSecondary = highContrast
+        ? (isDark ? const Color(0xFFD9D9D9) : const Color(0xFF262626))
+        : (isDark ? const Color(0xFFA6A6A6) : const Color(0xFF595959));
+    final divider = highContrast
+        ? (isDark ? const Color(0xFF6E6E6E) : const Color(0xFF8A8A8A))
+        : (isDark ? const Color(0xFF333333) : const Color(0xFFE6E6E6));
     final hover = isDark ? const Color(0x14FFFFFF) : const Color(0x0D000000);
-    final dialogBg =
-        isDark ? const Color(0xFF1F1F1F) : const Color(0xFFFFFFFF);
+    final dialogBg = isDark ? const Color(0xFF1F1F1F) : const Color(0xFFFFFFFF);
     // Toast / tooltip colors invert against the canvas.
     final inverseBg = ink;
     final inverseInk = canvas;
